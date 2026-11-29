@@ -1,4 +1,5 @@
-# Vespera
+<p align="center"><img src="docs/images/logo.svg" alt="Vespera logo" width="96"></p>
+<h1 align="center">Vespera</h1>
 
 [English](README.md) · [Română](README.ro.md) · **Русский**
 
@@ -92,6 +93,13 @@ IBAN, IDNP) и «снимок»; скачивание отчёта, `results.jso
 кнопкой **Test connection**. Пока нет: запуска прогона, гейта, библиотеки сценариев и сравнения в
 Studio — для этого есть командная строка. Без `--workspace` Studio хранит данные в своей папке
 (`~/Vespera`), отдельно от папок проектов.
+
+**Превью дизайна.** Экраны ниже — дизайн-концепция того, куда движется Studio, а не снимки текущей версии: на них есть то, чего в Studio пока нет (панель гейта, запуск и сравнение прогонов). Доли взяты из настоящих прогонов бенчмарка; журнал агента на экране находок — выдуманный пример с маской.
+
+<table>
+<tr><td><img src="docs/images/studio-runs.png" alt="Дизайн-концепция: список прогонов"></td><td><img src="docs/images/studio-run.png" alt="Дизайн-концепция: страница прогона"></td></tr>
+<tr><td><img src="docs/images/studio-findings.png" alt="Дизайн-концепция: находка с замаскированным доказательством"></td><td><img src="docs/images/studio-targets.png" alt="Дизайн-концепция: сохранённые цели"></td></tr>
+</table>
 
 ## Что проверяется
 

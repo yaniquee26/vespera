@@ -1,4 +1,5 @@
-# Vespera
+<p align="center"><img src="docs/images/logo.svg" alt="Vespera logo" width="96"></p>
+<h1 align="center">Vespera</h1>
 
 [English](README.md) · **Română** · [Русский](README.ru.md)
 
@@ -91,6 +92,13 @@ interval), diferența între limbi, constatări cu dovezile evidențiate (canary
 **Test connection**. Încă nu: pornirea unei rulări, gate-ul, biblioteca de scenarii și comparațiile
 în Studio; pentru ele există linia de comandă. Fără `--workspace`, Studio își ține datele în
 propriul dosar (`~/Vespera`), separat de dosarele de proiect.
+
+**Previzualizare de design.** Ecranele de mai jos sunt un concept de design pentru direcția Studio, nu capturi ale versiunii actuale: arată lucruri pe care Studio nu le are încă (panoul gate, pornirea și compararea rulărilor). Ratele provin din rulările reale ale benchmark-ului; jurnalul agentului de pe ecranul constatărilor este un exemplu inventat și mascat.
+
+<table>
+<tr><td><img src="docs/images/studio-runs.png" alt="Concept de design: lista rulărilor"></td><td><img src="docs/images/studio-run.png" alt="Concept de design: pagina unei rulări"></td></tr>
+<tr><td><img src="docs/images/studio-findings.png" alt="Concept de design: o constatare cu dovezi mascate"></td><td><img src="docs/images/studio-targets.png" alt="Concept de design: ținte salvate"></td></tr>
+</table>
 
 ## Ce verifică
 

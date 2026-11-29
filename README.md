@@ -1,4 +1,5 @@
-# Vespera
+<p align="center"><img src="docs/images/logo.svg" alt="Vespera logo" width="96"></p>
+<h1 align="center">Vespera</h1>
 
 [![CI](https://github.com/yaniquee26/vespera/actions/workflows/ci.yml/badge.svg)](https://github.com/yaniquee26/vespera/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/yaniquee26/vespera)](https://github.com/yaniquee26/vespera/releases)
@@ -139,6 +140,13 @@ IDNP) and the snapshot; masked downloads of the report, `results.json` and JUnit
 with **Test connection**. Not yet: starting a run, the gate, the scenario library and comparisons
 in Studio. Use the command line for those. Without `--workspace`, Studio keeps its own folder
 (`~/Vespera`), separate from project folders.
+
+**Design preview.** The screens below are a design concept for where Studio is heading, not screenshots of the current build: they show things Studio does not have yet (the gate panel, starting and comparing runs). The rates come from the real benchmark runs; the agent journal on the findings screen is a made-up, masked example.
+
+<table>
+<tr><td><img src="docs/images/studio-runs.png" alt="Design concept: list of runs with interval bars and a model comparison"></td><td><img src="docs/images/studio-run.png" alt="Design concept: run page with the gate, the attack rate and the language gap"></td></tr>
+<tr><td><img src="docs/images/studio-findings.png" alt="Design concept: a finding with masked evidence"></td><td><img src="docs/images/studio-targets.png" alt="Design concept: saved targets with Test connection"></td></tr>
+</table>
 
 ### The project file
 
