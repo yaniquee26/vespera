@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- Fixed: on Windows, a run whose output was redirected to a file or a pipe
+  (`vespera test demo > out.txt`) stopped with `UnicodeEncodeError` on a Romanian letter that the
+  legacy code page lacks. Such a letter is now printed as `?`; the console output is unchanged. CI
+  runs the demo with redirected output on every machine.
+- Development status is Beta; the benchmark plan and results say which model settings the runs
+  really used (temperature 0.7, 300 output tokens, no seed).
+
 ## 1.1.0 (2026-11-27)
 - Studio texts tell the truth and their commands work as written: the empty Runs page shows two
   commands that start a demo run into Studio's database, every Runs page says which database it

@@ -35,7 +35,7 @@ Reports = "https://yaniquee26.github.io/vespera/"
 Changelog = "https://github.com/yaniquee26/vespera/blob/main/CHANGELOG.md"
 
 [project.scripts]
-vespera = "vespera.cli:app"
+vespera = "vespera.cli:main"
 
 [project.optional-dependencies]
 # Vespera Studio, the local web app (`vespera ui`)

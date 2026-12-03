@@ -5,6 +5,7 @@ here and ends the command with exit code 1.
 """
 
 import functools
+import io
 import os
 import sys
 import webbrowser
@@ -102,6 +103,18 @@ class _VesperaGroup(typer.core.TyperGroup):
 app = typer.Typer(
     help="Evidence-based reliability testing for LLMs.", no_args_is_help=True, cls=_VesperaGroup
 )
+
+
+def main() -> None:
+    """Entry point of the installed `vespera` command.
+
+    Redirected output on Windows uses a legacy code page (cp1251, cp1252) that lacks some
+    Romanian letters; such a letter is printed as "?" instead of stopping the run.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="replace")
+    app()
 
 
 def _fail(exc: ServiceError) -> NoReturn:

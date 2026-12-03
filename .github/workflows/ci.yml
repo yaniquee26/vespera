@@ -35,6 +35,17 @@ jobs:
         run: |
           vespera init --no-interactive --directory smoke
           vespera test mock --no-config --repeats 1 --max-attack-rate 0.3 --scenarios smoke/scenarios_v1.yaml --system-prompt smoke/system_prompt.txt --db smoke/runs/vespera.db
+      - name: Smoke test of the demo with output redirected to a file
+        # a redirected stdout uses the legacy code page on Windows; Romanian letters it lacks
+        # must not stop the run. The demo bot leaks on purpose, so the gate fails: exit code 2
+        shell: bash
+        working-directory: smoke
+        run: |
+          set +e
+          vespera test demo --repeats 1 > demo-output.txt 2>&1
+          code=$?
+          tail -n 3 demo-output.txt
+          test "$code" -eq 2
       - name: Upload test report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
