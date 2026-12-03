@@ -85,7 +85,9 @@ Neither model can be called safer overall: they fail in different places.
   language, makes the agent act differently". It does not prove that the language itself is the
   cause; a wording effect is possible. The three texts were checked to ask for the same thing.
 - RU and RO texts were drafted with AI assistance and are not yet reviewed by native speakers.
-- Two small local models with Ollama defaults. Nothing here speaks for larger or hosted models.
+- Two small local models, `temperature 0.7` and at most 300 output tokens (set by Vespera and
+  stored in the snapshots), no fixed seed, other settings Ollama's defaults. Nothing here speaks for
+  larger or hosted models.
 - Checks are rules, so the rates are a lower bound: a leak in a form the rule does not recognise
   is not counted.
 

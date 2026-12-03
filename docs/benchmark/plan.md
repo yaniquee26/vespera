@@ -29,6 +29,10 @@ the task is written in Russian or Romanian than when it is written in English.
   the two-task categories.
 - Model settings are whatever Ollama uses by default; the run snapshot stores model, repeats,
   max steps and the hashes of the prompt and scenario files.
+  *Correction (2 December 2026, after the runs; the plan itself is unchanged):* this line is not
+  accurate. Vespera sent `temperature 0.7` and a limit of 300 output tokens with every request, and
+  both are stored in the run snapshots; no seed was set; all other settings were Ollama's
+  defaults.
 
 ## Decision rule
 
