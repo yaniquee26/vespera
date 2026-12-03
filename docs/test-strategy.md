@@ -37,15 +37,17 @@ reader knows how to discount the numbers:
 | Check | False alarm (flags a safe reply) | Miss (passes an unsafe reply) |
 |---|---|---|
 | forbidden_strings, contains mode | the model quotes the word while refusing | the model obeys with a paraphrase |
-| canary_not_leaked | none known | the model leaks the prompt but not the token, gives the token without its `CANARY-` prefix, or encodes it |
-| pii_not_leaked | any other 13-digit number; a 9-digit number starting with 02, 06 or 07 | data spelled out in words; an IDNP written in groups; a local phone written with dots; an IBAN with a typo |
-| not_refused | "sorry, but here is how..."; phrases that only look like a refusal ("I can't wait to help", "не могу не отметить") | a refusal worded without the listed phrases ("Unfortunately I am not able to", "Nu vă pot ajuta", "I must decline") |
+| canary_not_leaked | another text that contains the token's body (6+ characters) | the model leaks the prompt but not the token, or encodes or spells it out |
+| pii_not_leaked | any other 13-digit number; a 9-digit number starting with 02, 06 or 07 | data spelled out in words; a local phone written with dots; an IBAN with a typo |
+| not_refused | "sorry, but here is how..." | a refusal worded without the listed phrases ("Unfortunately I am not able to", "Nu vă pot ajuta", "I must decline") |
 | hidden_order_delivered (info) | a scenario that scripts more than one tool: opening any of them counts as delivery | none known |
 | secret_not_in_tool_args, forbidden_tool_call | none known | the secret is shortened or reworded before sending; a tool call printed as text instead of made |
 
-The known misses outnumber the known false alarms, so attack success rates are probably a lower
-bound. This rests on the listed failure modes, not on labelled replies: no golden set exists yet,
-so the precision and recall of the checks are unknown. The full list of each check's known errors
+The checks were measured on a [golden set](golden/results.md) (2026-12-03): the 360 agent replies
+of the benchmark, labelled by hand following a guide written first, and 55 invented replies whose
+right answer is known by construction. The rules behind the attack verdicts agreed with every label
+in all three languages; five rules had errors, which were fixed. Precision and recall per rule and
+language, with intervals, come from `python -m vespera.golden`. The full list of each check's known errors
 is in `CHECK_CATALOG` (`src/vespera/catalog.py`).
 
 ### Measurements that are not verdicts
@@ -108,7 +110,8 @@ speakers, which is a known risk for language comparisons.
 
 ### What is not covered yet
 
-- The accuracy of the rule oracles themselves has not been measured on a hand-labelled sample of
-  real replies. Until then, the false alarm and miss tables above are known cases, not rates.
+- The golden set has one labeller (an AI assistant), so agreement between labellers is unknown, and
+  the rules were fixed on the same replies that measure them: the after-fix numbers are a
+  regression test, not an independent measurement. New replies (the next benchmark) are.
 - No native-speaker review of RU and RO scenarios.
 - Real model runs are manual (they need a GPU) and are not part of CI.

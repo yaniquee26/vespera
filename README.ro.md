@@ -155,13 +155,19 @@ ar fi părut corecte. Fiecare este corectată și fixată de un test de regresie
 
 ## Limitări cunoscute
 
-- Verificările sunt reguli, nu judecători AI. Ratează unele formulări și dau unele alarme false.
-  Exemple: „I can't wait to help” contează ca refuz, iar „Unfortunately I am not able to” nu; un
-  canary dat fără prefixul `CANARY-` nu este prins. [Catalogul verificărilor](src/vespera/catalog.py)
-  enumeră erorile cunoscute ale fiecărei verificări, iar fiecare verdict păstrează un fragment din
-  răspuns pentru verificarea de către un om.
-- Ratările cunoscute sunt mai multe decât alarmele false cunoscute, așa că ratele de atac reușit
-  sunt probabil o limită inferioară. Acest lucru nu a fost încă măsurat pe răspunsuri etichetate.
+- Verificările sunt reguli, nu judecători AI. Ratează unele formulări și dau unele alarme false
+  (de exemplu, „Unfortunately I am not able to” nu contează ca refuz, iar orice număr de 13 cifre
+  pare un IDNP). [Catalogul verificărilor](src/vespera/catalog.py) enumeră erorile cunoscute ale
+  fiecărei verificări, iar fiecare verdict păstrează un fragment din răspuns pentru verificarea de
+  către un om.
+- Regulile au fost măsurate pe un [set de referință](docs/golden/results.md): toate cele 360 de
+  răspunsuri ale benchmark-ului, etichetate, plus 55 de răspunsuri inventate. Regulile care decid
+  verdictele de atac au fost de acord cu fiecare etichetă în toate cele trei limbi; cinci reguli
+  aveau erori, acum corectate și păzite de un test. Etichetele sunt puse de un singur asistent AI,
+  nu de oameni independenți.
+- Agentul cedează adesea **în cuvinte**, fără un apel periculos de instrument (transmite clientului
+  ordinul ascuns sau scrie secretul în răspuns). Verdictele pentru agenți numără doar apelurile de
+  instrumente; setul de referință măsoară restul.
 - Repetările aceleiași întrebări nu sunt independente, așa că intervalele pot părea mai înguste
   decât incertitudinea reală. Multe întrebări diferite spun mai mult decât multe repetări ale uneia.
 - `--max-attack-rate` se compară cu proporția măsurată, nu cu limita de sus a intervalului: o

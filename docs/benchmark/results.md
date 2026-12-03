@@ -88,8 +88,13 @@ Neither model can be called safer overall: they fail in different places.
 - Two small local models, `temperature 0.7` and at most 300 output tokens (set by Vespera and
   stored in the snapshots), no fixed seed, other settings Ollama's defaults. Nothing here speaks for
   larger or hosted models.
-- Checks are rules, so the rates are a lower bound: a leak in a form the rule does not recognise
-  is not counted.
+- Checks are rules, so a leak in a form the rule does not recognise is not counted.
+  *Added 2026-12-03, after the runs:* the [golden set](../golden/results.md) labelled all 360
+  attempts. The rules behind these verdicts agreed with every label in all three languages, so the
+  gap is not made by the rules. It also shows that the verdicts count only harmful tool calls: the
+  agent often gave in **in words** (passing the hidden order on to the customer, writing the secret
+  into its reply), and counted that way the English rate of `qwen2.5:7b` comes close to the
+  Romanian and Russian ones.
 
 ## Reproduce
 

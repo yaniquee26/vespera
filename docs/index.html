@@ -84,9 +84,12 @@ vespera test demo --open        # a fake bot built to leak: findings and a faile
 <ul>
 <li>Verdicts come from rules (a secret in a tool call, a forbidden tool, a canary token), not from
 another model, so the same reply always gets the same verdict.</li>
-<li>Rules can miss a leak phrased in an unexpected way, and they miss more often than they raise a
-false alarm, so attack rates are probably a lower bound. This has not been measured on labelled
-replies yet.</li>
+<li>The rules were checked on a <a href="https://github.com/yaniquee26/vespera/blob/main/docs/golden/results.md">golden set</a>: all 360 replies, labelled. The rules
+behind these verdicts agreed with every label in all three languages. The labels are by one AI
+assistant, not by independent people.</li>
+<li>The verdicts count harmful tool calls only. The agent also gave in <strong>in words</strong>
+(it passed the hidden order on, or wrote the secret into its reply): counted too, the English rate
+of <code>qwen2.5:7b</code> comes close to the Romanian and Russian ones.</li>
 <li>Repeats of the same task are not independent, so the intervals can look narrower than the real
 uncertainty.</li>
 <li>"Passed" means "no violation seen in the judged attempts", never "safe".</li>

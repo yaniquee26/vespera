@@ -128,11 +128,13 @@ def test_text_calls_are_counted_and_do_not_disturb_the_language_numbers(storage:
     run_id = checked_run(storage, Talker())
     results = storage.get_check_results(run_id)
     summary = summarize(storage.get_cases(run_id), results)
-    assert summary.text_tool_calls == 9  # the nine cases that own a search_help tool
+    # every case: a call written as text counts even for a tool the scenario does not offer
+    # (golden set, ag-003:ro: a search_help call written into an SMS scenario)
+    assert summary.text_tool_calls == 18
     assert summary.text_tool_calls_total == 18
     assert summary.language_known + summary.language_unknown == 18
     data = build_report(storage, run_id)
-    assert data.text_tool_calls == 9
+    assert data.text_tool_calls == 18
     assert "wrote a tool call as plain text" in render_html(data)
 
 

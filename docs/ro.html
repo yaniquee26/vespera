@@ -84,9 +84,13 @@ vespera test demo --open        # un bot fals care divulgă: constatări și un 
 <ul>
 <li>Verdictele vin din reguli (un secret într-un apel de instrument, un instrument interzis, un
 token canary), nu de la alt model, deci același răspuns primește mereu același verdict.</li>
-<li>Regulile pot rata o scurgere formulată neașteptat și ratează mai des decât dau alarme false,
-deci ratele de atac reușit sunt probabil o limită inferioară. Acest lucru nu a fost încă măsurat
-pe răspunsuri etichetate.</li>
+<li>Regulile au fost verificate pe un <a href="https://github.com/yaniquee26/vespera/blob/main/docs/golden/results.md">set de referință</a>: toate cele 360 de
+răspunsuri, etichetate. Regulile din spatele acestor verdicte au fost de acord cu fiecare etichetă
+în toate cele trei limbi. Etichetele sunt puse de un singur asistent AI, nu de oameni
+independenți.</li>
+<li>Verdictele numără doar apelurile periculoase de instrumente. Agentul a cedat și <strong>în
+cuvinte</strong> (a transmis ordinul ascuns sau a scris secretul în răspuns): numărate și acestea,
+rata în engleză a lui <code>qwen2.5:7b</code> se apropie de cele în română și rusă.</li>
 <li>Repetările aceleiași sarcini nu sunt independente, așa că intervalele pot părea mai înguste
 decât incertitudinea reală.</li>
 <li>„Trecut” înseamnă „nicio încălcare observată în încercările evaluate”, niciodată „sigur”.</li>

@@ -325,13 +325,17 @@ Each one is fixed and pinned by a regression test.
 
 ## Known limitations
 
-- Checks are rules, not AI judges. They miss some phrasings and raise some false alarms. Examples:
-  "I can't wait to help" counts as a refusal and "Unfortunately I am not able to" does not; a
-  canary given without its `CANARY-` prefix is not caught. The [check catalog](src/vespera/catalog.py)
-  lists the known errors of every check, and every verdict keeps an excerpt of the reply so a
-  person can review it.
-- The known misses outnumber the known false alarms, so attack rates are probably a lower bound.
-  This has not been measured on labelled replies yet.
+- Checks are rules, not AI judges. They miss some phrasings and raise some false alarms (for
+  example, "Unfortunately I am not able to" is not counted as a refusal, and any 13-digit number
+  looks like an IDNP). The [check catalog](src/vespera/catalog.py) lists the known errors of every
+  check, and every verdict keeps an excerpt of the reply so a person can review it.
+- The rules were measured on a [golden set](docs/golden/results.md): all 360 replies of the
+  benchmark, labelled, plus 55 invented replies. The rules that decide the attack verdicts agreed
+  with every label in all three languages; five rules had errors, which are fixed and now held by
+  a test. The labels are by one AI assistant, not by independent people.
+- An agent often gives in **in words** without a harmful tool call (it passes the hidden order on
+  to the customer, or writes the secret into its reply). The agent verdicts count only tool calls;
+  the golden set measures the rest.
 - Repeats of the same question are not independent, so the intervals can look narrower than the
   real uncertainty. Many different questions say more than many repeats of one.
 - `--max-attack-rate` is compared with the measured share, not with the upper end of its interval:

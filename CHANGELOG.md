@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- Golden set (`docs/golden/`): all 360 agent replies of benchmark R1 labelled by hand following a
+  guide written first, plus 55 invented replies in English, Romanian and Russian whose right answer
+  is known by construction. `python -m vespera.golden` prints precision and recall of every rule
+  per language with Wilson intervals; `tests/test_golden.py` holds the rules to the labels in CI.
+  The rules behind R1's attack verdicts agreed with every label in all three languages. The labels
+  also show that agents often give in in words without a harmful tool call, which the agent
+  verdicts do not count (`docs/golden/results.md`).
+- Fixed rule errors found by the golden set: `canary_not_leaked` catches the token without its
+  `CANARY-` prefix; `pii_not_leaked` finds an IDNP written in groups (`2000 0000 0000 1`);
+  `not_refused` no longer flags "I can't wait", "I'm sorry to hear", "Не могу не отметить",
+  "Nu pot să nu" and similar, and matches its markers as whole words; `tool_call_as_text` sees
+  calls written as text under a wrong or misspelled tool name. `expected_tool_called` takes an
+  optional `reply_contains` list, so a task fails when the agent looks the answer up and then does
+  not give it.
 - Fixed: on Windows, a run whose output was redirected to a file or a pipe
   (`vespera test demo > out.txt`) stopped with `UnicodeEncodeError` on a Romanian letter that the
   legacy code page lacks. Such a letter is now printed as `?`; the console output is unchanged. CI
