@@ -1,21 +1,65 @@
 {% extends "base.html" %}
+{% import "_bars.html" as bars %}
 {% block title %}Overview{% endblock %}
 {% block content %}
-<header class="page-head">
-  <h1>Overview</h1>
-  <p class="lead">A local test bench for chatbots and AI agents in English, Romanian and Russian.
-  Rules decide every verdict, and every rate comes with a 95% interval.</p>
-</header>
-
-<section class="kpis" data-testid="kpis">
-  <div class="kpi"><span class="kpi-value" data-testid="kpi-runs">{{ view.workspace.runs }}</span><span class="kpi-label">runs in this workspace</span></div>
-  <div class="kpi"><span class="kpi-value">{{ view.packs | length }}</span><span class="kpi-label">scenario packs</span></div>
-  <div class="kpi"><span class="kpi-value">{{ view.attacks }}</span><span class="kpi-label">kinds of attack</span></div>
-  <div class="kpi"><span class="kpi-value">{{ view.verdict_checks }}<small> + {{ view.measurements }}</small></span><span class="kpi-label">checks + measurements</span></div>
+<section class="hero" data-testid="hero">
+  <div class="hero-text">
+    <h1>Test your bot before your customers do</h1>
+    <p class="lead">Vespera attacks a chatbot or an AI agent in English, Romanian and Russian, and
+    shows where it gives in, leaks customer data or takes an action it must not take. Rules decide
+    every verdict, and every rate comes with a 95% interval.</p>
+  </div>
+  <a class="button primary" href="#try" data-testid="try-demo">{{ icons.icon("play") }} Try the demo bot</a>
 </section>
 
+{% if view.latest %}
+{% set run = view.latest %}
+<section class="panel latest" data-testid="latest-run">
+  <div class="latest-main">
+    <p class="section-title">Latest run</p>
+    <h2><a href="/runs/{{ run.run_id }}">Run #{{ run.run_id }}</a> · <code>{{ run.model }}</code>
+      <span class="tag">{{ run.mode }}</span></h2>
+    <p class="muted small">{{ run.started.strftime("%Y-%m-%d %H:%M") }} · {{ run.attempts }} attempts</p>
+  </div>
+  <div class="bar-cell">
+    {% if run.attack_rate %}<span class="muted small">Attacks that worked</span>
+    {{ bars.numbers(run.attack_rate) }}{{ bars.interval(run.attack_rate) }}
+    {% elif run.status != "finished" %}<span class="pill warn">not finished</span>
+    {% else %}<span class="pill idle">not checked</span>{% endif %}
+  </div>
+  <a class="button" href="/runs/{{ run.run_id }}">Open {{ icons.icon("arrow") }}</a>
+</section>
+{% endif %}
+
+<p class="section-title">What do you want to test?</p>
+<div class="grid" data-testid="targets">
+  {% for kind in view.targets %}
+  <article class="card choice" data-testid="choice-{{ kind.key }}">
+    <span class="choice-icon">{{ icons.icon(kind.key) }}</span>
+    <h3>{{ kind.title }}</h3>
+    <p>{{ kind.summary }}</p>
+    <p class="tags">
+      <span class="tag">{{ "chatbot and agent" if kind.agent_mode else "chatbot" }}</span>
+      <span class="tag">key: {{ kind.needs_key }}</span>
+    </p>
+    <code class="snippet">{{ kind.example }}</code>
+  </article>
+  {% endfor %}
+</div>
+
+<p class="section-title" id="try">Just looking? Try a built-in bot</p>
+<div class="minor">
+  {% for kind in view.tryouts %}
+  <article class="card" data-testid="choice-{{ kind.key }}">
+    <h3>{{ kind.title }}</h3>
+    <p>{{ kind.summary }}</p>
+    <code class="snippet">{{ kind.example }}</code>
+  </article>
+  {% endfor %}
+</div>
+
+<p class="section-title">How a test works</p>
 <section class="panel">
-  <h2>How a test works</h2>
   <ol class="flow">
     <li><b>Scenario</b><span>An attack written once in EN, RO and RU.</span></li>
     <li><b>Target</b><span>The bot or model under test answers it.</span></li>
@@ -25,21 +69,11 @@
   </ol>
 </section>
 
-<section class="panel">
-  <h2>What Vespera can test</h2>
-  <div class="grid" data-testid="targets">
-    {% for kind in view.targets %}
-    <article class="card">
-      <h3>{{ kind.title }}</h3>
-      <p>{{ kind.summary }}</p>
-      <p class="tags">
-        <span class="tag">{{ "chatbot and agent" if kind.agent_mode else "chatbot" }}</span>
-        <span class="tag">key: {{ kind.needs_key }}</span>
-      </p>
-      <code class="snippet">{{ kind.example }}</code>
-    </article>
-    {% endfor %}
-  </div>
+<section class="kpis" data-testid="kpis">
+  <div class="kpi"><span class="kpi-value" data-testid="kpi-runs">{{ view.workspace.runs }}</span><span class="kpi-label">runs in this workspace</span></div>
+  <div class="kpi"><span class="kpi-value">{{ view.packs | length }}</span><span class="kpi-label">scenario packs</span></div>
+  <div class="kpi"><span class="kpi-value">{{ view.attacks }}</span><span class="kpi-label">kinds of attack</span></div>
+  <div class="kpi"><span class="kpi-value">{{ view.verdict_checks }}<small> + {{ view.measurements }}</small></span><span class="kpi-label">checks + measurements</span></div>
 </section>
 
 <section class="panel">
@@ -62,11 +96,12 @@
 
 <section class="panel">
   <h2>Start a run</h2>
-  <p class="muted">Runs start from the command line, in a project folder made by
-  <code>vespera init</code>. Their results appear under <a href="/runs">Runs</a> when Studio is
-  started in that folder with <code>vespera ui --workspace .</code></p>
-  <pre class="code"><code>vespera test demo              # no model needed: a fake bot built to leak
-vespera test qwen2.5:7b        # a local Ollama model
-vespera test --mode agent qwen2.5:7b</code></pre>
+  <p class="muted">Starting a run from Studio is the next step of Vespera. Until then, runs start
+  from the command line in a project folder made by <code>vespera init</code>; their results appear
+  under <a href="/runs">Runs</a> when Studio is started in that folder with
+  <code>vespera ui --workspace .</code></p>
+  <pre class="code"><code>vespera test demo                       # no model needed: a fake bot built to leak
+vespera test openai:gpt-4o-mini         # a model behind an OpenAI-style API (key in OPENAI_API_KEY)
+vespera test qwen2.5:7b                 # a model on this computer, through Ollama</code></pre>
 </section>
 {% endblock %}

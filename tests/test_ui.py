@@ -85,6 +85,39 @@ def test_overview_counts_the_runs_of_the_workspace(
     assert 'data-testid="kpi-runs">1<' in client.get("/").text
 
 
+def test_overview_puts_your_own_bot_first_and_ollama_is_one_choice_of_three(
+    client: TestClient,
+) -> None:
+    page = client.get("/").text
+    order = [page.index(f'data-testid="choice-{key}"') for key in ("http", "openai", "ollama")]
+    assert order == sorted(order)
+    assert 'data-testid="choice-demo"' in page and 'data-testid="choice-mock"' in page
+    assert page.index('data-testid="choice-ollama"') < page.index('data-testid="choice-demo"')
+
+
+def test_overview_without_runs_offers_the_demo_and_no_latest_card(client: TestClient) -> None:
+    page = client.get("/").text
+    assert 'data-testid="latest-run"' not in page
+    assert 'data-testid="try-demo"' in page
+
+
+def test_overview_shows_the_latest_run(
+    client: TestClient, space: Workspace, tmp_path: Path
+) -> None:
+    seed_checked_run(space, tmp_path)
+    page = client.get("/").text
+    assert 'data-testid="latest-run"' in page
+    assert 'href="/runs/1"' in page
+
+
+def test_studio_logo_is_the_blue_planet_and_the_accent_matches_it() -> None:
+    static = Path(server.__file__).parent / "static"
+    assert "#7CC4FF" in (static / "logo.svg").read_text(encoding="utf-8")
+    css = (static / "vespera.css").read_text(encoding="utf-8")
+    assert _tokens(css, 1)["accent"].lower() == "#7cc4ff"
+    assert re.search(r"\.button\.primary \{[^}]*color: var\(--on-accent\)", css)
+
+
 def test_settings_show_the_workspace_checks_and_keys_but_never_a_key_value(
     client: TestClient, space: Workspace, monkeypatch: pytest.MonkeyPatch
 ) -> None:

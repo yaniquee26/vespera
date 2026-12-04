@@ -58,17 +58,32 @@ def workspace_view(space: Workspace) -> WorkspaceView:
 @dataclass(frozen=True)
 class OverviewView:
     workspace: WorkspaceView
-    targets: tuple[TargetKind, ...]
+    targets: tuple[TargetKind, ...]  # the bots and models people bring, their own bot first
+    tryouts: tuple[TargetKind, ...]  # built-in fakes for trying Vespera out
     packs: list[PackOverview]
     attacks: int
     verdict_checks: int
     measurements: int
+    latest: RunRow | None = None  # the newest run, None in an empty workspace
+
+
+# The first screen leads with the user's own bot; a local Ollama model is one choice of three.
+OVERVIEW_ORDER = ("http", "openai", "ollama")
+TRYOUTS = ("demo", "mock")
+
+
+def _kinds(keys: tuple[str, ...]) -> tuple[TargetKind, ...]:
+    by_key = {kind.key: kind for kind in TARGET_KINDS}
+    return tuple(by_key[key] for key in keys)
 
 
 def overview_view(space: Workspace) -> OverviewView:
+    runs = runs_view(space)
     return OverviewView(
         workspace=workspace_view(space),
-        targets=TARGET_KINDS,
+        targets=_kinds(OVERVIEW_ORDER),
+        tryouts=_kinds(TRYOUTS),
+        latest=runs[0] if runs else None,
         packs=[load_pack_overview(item) for item in PACKS],
         attacks=len(ATTACKS),
         verdict_checks=sum(1 for info in CHECK_CATALOG if info.verdict),

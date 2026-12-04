@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Studio and the HTML report have a new look: achromatic surfaces with one blue accent (the logo
+  colour), translucent panels over a soft glow, the system font, light and dark themes following
+  the system setting, and the planet logo in place of the "V" mark. The first screen leads with
+  your own bot and an API model; a local Ollama model is one choice of three, the demo bot is one
+  click away, and the latest run is shown with its interval. A test keeps Studio a thin layer:
+  no Studio module imports the runners, statistics or the CLI. Design:
+  `docs/superpowers/specs/2026-12-04-studio-app-design.md`.
 - Golden set (`docs/golden/`): all 360 agent replies of benchmark R1 labelled by hand following a
   guide written first, plus 55 invented replies in English, Romanian and Russian whose right answer
   is known by construction. `python -m vespera.golden` prints precision and recall of every rule
