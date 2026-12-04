@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- A check that ends before its progress page loads (a quick run on a fast computer) now opens
+  its results at once, instead of stopping on "Finished" with a link to click.
 - A new run whose target never answered (Ollama not started, a wrong address) is no longer kept
   as an empty "not finished" run: the run is removed and the message says so, with a tip to check
   the target first. A run that got at least one answer is kept and can be resumed, as before.

@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import escape
@@ -303,12 +303,16 @@ def create_app(settings: UiSettings) -> FastAPI:
             return problem("a check is already running: wait for it or stop it first")
         return Response(status_code=204, headers={"HX-Redirect": "/checks/current"})
 
-    @app.get("/checks/current", response_class=HTMLResponse)
-    def check_progress_page(request: Request) -> HTMLResponse:
+    @app.get("/checks/current", response_model=None)
+    def check_progress_page(request: Request) -> Response:
+        job = settings.jobs.current()
+        if job.state == "finished" and job.run_id is not None:
+            # a check can end before its progress page loads: go straight to the results
+            return RedirectResponse(f"/runs/{job.run_id}", status_code=303)
         return page(
             request,
             "check_progress.html",
-            job=settings.jobs.current(),
+            job=job,
             pack_titles={key: item.title for key, item in PACK_BY_KEY.items()},
             current="/checks/new",
         )

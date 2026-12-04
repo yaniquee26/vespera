@@ -219,8 +219,9 @@ def test_start_then_follow_the_progress_to_the_results(space: Workspace) -> None
         "/checks", data={"target": "demo", "pack": TEXT, "repeats": "1"}, headers=token
     )
     assert (started.status_code, started.headers["HX-Redirect"]) == (204, "/checks/current")
-    page = client.get("/checks/current").text
-    assert 'data-testid="progress-finished"' in page and "Support chatbot attacks" in page
+    # the check ended before its progress page was asked for: the page goes to the results
+    page = client.get("/checks/current", follow_redirects=False)
+    assert (page.status_code, page.headers["location"]) == (303, "/runs/1")
     progress = client.get("/checks/current/progress")
     assert (progress.status_code, progress.headers["HX-Redirect"]) == (204, "/runs/1")
     assert client.get("/runs/1").status_code == 200
