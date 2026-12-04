@@ -68,7 +68,11 @@ jobs:
         run: python -m playwright install --with-deps chromium
       - name: Browser tests
         # a real Studio server and a real browser; every test also fails on a console error
-        run: pytest tests/e2e -m e2e -o addopts="" --tracing retain-on-failure --screenshot only-on-failure --output test-results
+        run: pytest tests/e2e -m e2e -o addopts="" --tracing retain-on-failure --screenshot only-on-failure --output test-results --junitxml=e2e.xml
+      - name: Show why a browser test failed
+        # annotations are readable without signing in, unlike the job log
+        if: failure()
+        run: python .github/annotate_failures.py e2e.xml
       - name: Upload traces and screenshots of failed tests
         if: failure()
         uses: actions/upload-artifact@v4
