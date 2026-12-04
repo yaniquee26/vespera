@@ -225,3 +225,34 @@ mark.found { background: var(--accent-soft); color: var(--text); border-radius: 
   .facts { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .button { transition: none; } }
+
+/* new check: choices as cards and pills, progress */
+.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+#hero-problem { flex-basis: 100%; }
+#hero-problem:empty { display: none; }
+.step { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px;
+  border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 0.82rem; }
+.options { gap: 10px; }
+.option { position: relative; cursor: pointer; gap: 4px; color: var(--text);
+  transition: border-color 0.15s, background-color 0.15s; }
+.option:hover { border-color: var(--accent); text-decoration: none; }
+.option input { position: absolute; opacity: 0; pointer-events: none; }
+.option:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.option.add { border-style: dashed; }
+.option-title { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.choices { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.choice-pill { position: relative; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); min-width: 170px;
+  background: var(--glass-strong); }
+.choice-pill input { position: absolute; opacity: 0; pointer-events: none; }
+.choice-pill:hover { border-color: var(--accent); }
+.choice-pill:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice-pill:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.progress-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px; }
+progress { width: 100%; height: 8px; margin-bottom: 16px; border: none; border-radius: 999px;
+  background: var(--track); overflow: hidden; -webkit-appearance: none; appearance: none; }
+progress::-webkit-progress-bar { background: var(--track); border-radius: 999px; }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
+progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }

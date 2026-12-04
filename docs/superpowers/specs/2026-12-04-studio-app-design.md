@@ -113,6 +113,19 @@ A and B share all of the Studio work; A adds packaging at the end. Chosen: A, St
 6. **Playwright E2E.** Page objects, `data-testid`, no console errors, one job on Ubuntu: demo
    target → new check → progress → result → gate.
 
+### Changes made while building (2026-12-04)
+
+- Steps 2 and 3 were built together: a wizard without a working Start button is of no use.
+  Built: `services/launch.py` (`launch_targets`, `validate_request`, `size_hints`, `pack_files`,
+  `start_check` with `should_stop`), `ui/jobs.py` (`CheckJobs`, one run at a time), the pages
+  `/checks/new`, `/checks/current`, and the demo button on the overview.
+- No language choice in the wizard: every pack is always sent in all three languages; the
+  engine has no language filter and the language gap is the point of the product.
+- A second start while one runs is answered with the form's alert (status 200), as every other
+  Studio form error, not with 409.
+- Moved to step 4: "Resume" for a run that was stopped or cut short by a restart (needs the
+  stored request, the `run_specs` table).
+
 ## Constraints kept from the project
 
 Security of ADR-0004 (TrustedHost, CSRF token + Origin + Sec-Fetch-Site on every POST, strict CSP

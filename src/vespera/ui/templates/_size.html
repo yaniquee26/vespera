@@ -1,0 +1,13 @@
+{% import "_icons.html" as icons %}
+<div class="choices" data-testid="size-choices">
+  {% for hint in hints %}
+  <label class="choice-pill" data-testid="pick-repeats-{{ hint.repeats }}">
+    <input type="radio" name="repeats" value="{{ hint.repeats }}" {% if hint.repeats == default_repeats %}checked{% endif %}>
+    <span><b>{{ hint.repeats }}×</b> · {{ hint.attempts }} attempts</span>
+    <span class="muted small">each rate per language ±{{ hint.plus_minus }} points</span>
+  </label>
+  {% endfor %}
+</div>
+<p class="muted small">Each attack is asked this many times in every language. More repeats make the
+95% intervals narrower and the run longer; the "±" is the widest an interval can be for the
+smallest category of this pack.</p>

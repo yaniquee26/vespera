@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Studio can start a check: **New check** in the menu picks the target (the built-in demo and
+  mock bots, or any saved target), the scenario pack and the number of repeats, each with its
+  number of attempts and how wide the 95% intervals can get. The run goes on in the background
+  with a progress bar and a Stop button (what was saved is kept), is checked as soon as it ends,
+  and opens on its results. "Try the demo bot" on the first screen starts a demo check in one
+  click. It uses the same run and check services as `vespera test`.
 - Studio and the HTML report have a new look: achromatic surfaces with one blue accent (the logo
   colour), translucent panels over a soft glow, the system font, light and dark themes following
   the system setting, and the planet logo in place of the "V" mark. The first screen leads with

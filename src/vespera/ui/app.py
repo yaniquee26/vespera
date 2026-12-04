@@ -20,7 +20,15 @@ from vespera.config import TargetConfig
 from vespera.doctor import CheckStatus, run_all
 from vespera.model_identity import LoadedModel
 from vespera.providers import BaseProvider
-from vespera.services.errors import TargetError
+from vespera.services.errors import ServiceError, TargetError
+from vespera.services.launch import (
+    DEFAULT_REPEATS,
+    PACK_BY_KEY,
+    CheckRequest,
+    launch_targets,
+    size_hints,
+    validate_request,
+)
 from vespera.services.results import junit_xml, report_html, results_json
 from vespera.services.targets import (
     build_target,
@@ -32,6 +40,7 @@ from vespera.services.targets import (
     try_target,
 )
 from vespera.storage import Storage
+from vespera.ui.jobs import CheckJobs, JobBusy
 from vespera.ui.security import (
     ALLOWED_HOSTS,
     SECURITY_HEADERS,
@@ -59,6 +68,7 @@ DEFAULT_PORT = 8765
 # Pages in the side menu, in order: (path, label, icon name in static/icons.svg)
 NAVIGATION = (
     ("/", "Overview", "overview"),
+    ("/checks/new", "New check", "play"),
     ("/runs", "Runs", "runs"),
     ("/targets", "Targets", "targets"),
     ("/settings", "Settings", "settings"),
@@ -73,6 +83,7 @@ class UiSettings:
     environment_checks: Callable[[], list[CheckStatus]] = run_all
     loaded_models: Callable[[], list[LoadedModel] | None] = local_ollama_models
     text_provider: Callable[[TargetConfig], BaseProvider] = text_provider
+    jobs: CheckJobs = field(default_factory=CheckJobs)
 
 
 MAX_MESSAGE = 4000  # characters of one Playground message
@@ -218,6 +229,79 @@ def create_app(settings: UiSettings) -> FastAPI:
         except TargetError as exc:
             return problem(str(exc))
         return Response(status_code=204, headers={"HX-Redirect": "/targets"})
+
+    # ------------------------------------------------------------ new check and its progress
+
+    def service_problem(exc: ServiceError) -> HTMLResponse:
+        return problem(f"{exc} {exc.tip}" if exc.tip else str(exc))
+
+    @app.get("/checks/new", response_class=HTMLResponse)
+    def new_check(
+        request: Request, target: str = "demo", pack: str = "core-text-v1"
+    ) -> HTMLResponse:
+        return page(
+            request,
+            "check_new.html",
+            targets=launch_targets(settings.workspace),
+            packs=[(item, size_hints(item)) for item in PACK_BY_KEY.values()],
+            chosen_target=target,
+            chosen_pack=pack if pack in PACK_BY_KEY else "core-text-v1",
+            default_repeats=DEFAULT_REPEATS,
+            job=settings.jobs.current(),
+        )
+
+    @app.get("/checks/size", response_model=None)
+    def check_size(request: Request, pack: str) -> Response:
+        if pack not in PACK_BY_KEY:
+            return not_found(request)
+        return templates.TemplateResponse(
+            request,
+            "_size.html",
+            {"hints": size_hints(PACK_BY_KEY[pack]), "default_repeats": DEFAULT_REPEATS},
+        )
+
+    @app.post("/checks", response_model=None)
+    async def start_check_page(request: Request) -> Response:
+        form = await request.form()
+        try:
+            chosen = CheckRequest(
+                target=str(form.get("target", "")),
+                pack=str(form.get("pack", "")),
+                repeats=int(str(form.get("repeats", DEFAULT_REPEATS))),
+            )
+            validate_request(settings.workspace, chosen)
+            settings.jobs.start(settings.workspace, chosen)
+        except ValueError:
+            return problem("repeats must be a number")
+        except ServiceError as exc:
+            return service_problem(exc)
+        except JobBusy:
+            return problem("a check is already running: wait for it or stop it first")
+        return Response(status_code=204, headers={"HX-Redirect": "/checks/current"})
+
+    @app.get("/checks/current", response_class=HTMLResponse)
+    def check_progress_page(request: Request) -> HTMLResponse:
+        return page(
+            request,
+            "check_progress.html",
+            job=settings.jobs.current(),
+            pack_titles={key: item.title for key, item in PACK_BY_KEY.items()},
+            current="/checks/new",
+        )
+
+    @app.get("/checks/current/progress", response_model=None)
+    def check_progress(request: Request) -> Response:
+        job = settings.jobs.current()
+        if job.state == "finished" and job.run_id is not None:
+            return Response(status_code=204, headers={"HX-Redirect": f"/runs/{job.run_id}"})
+        return templates.TemplateResponse(request, "_progress.html", {"job": job})
+
+    @app.post("/checks/current/stop", response_model=None)
+    def stop_check(request: Request) -> Response:
+        settings.jobs.stop()
+        return templates.TemplateResponse(
+            request, "_progress.html", {"job": settings.jobs.current()}
+        )
 
     # ------------------------------------------------------------ runs and run detail
 

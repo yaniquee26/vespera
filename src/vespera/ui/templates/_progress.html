@@ -1,0 +1,37 @@
+{% import "_icons.html" as icons %}
+<section class="panel progress-panel" id="progress" data-testid="progress" data-state="{{ job.state }}"
+  {%- if job.active %} hx-get="/checks/current/progress" hx-trigger="every 1s" hx-swap="outerHTML"{% endif %}>
+  {% if job.state == "idle" %}
+  <p class="muted" data-testid="progress-idle">No check has been started since Studio opened.</p>
+  <a class="button primary" href="/checks/new">{{ icons.icon("play") }} New check</a>
+  {% elif job.active %}
+  <div class="progress-head">
+    <b data-testid="progress-count">{{ job.done }} of {{ job.total or "…" }} attempts</b>
+    <span class="muted">{{ job.percent }}%{% if job.errors %} · {{ job.errors }} technical errors{% endif %}</span>
+  </div>
+  <progress max="100" value="{{ job.percent }}" aria-label="Progress"></progress>
+  <div class="actions">
+    {% if job.state == "stopping" %}
+    <span class="muted" data-testid="progress-stopping">Stopping after the current attempt…</span>
+    {% else %}
+    <button class="button danger" hx-post="/checks/current/stop" hx-target="#progress" hx-swap="outerHTML" data-testid="stop-check">Stop</button>
+    {% endif %}
+  </div>
+  {% elif job.state == "finished" %}
+  <p data-testid="progress-finished">{{ icons.icon("check") }} Finished and checked.</p>
+  <a class="button primary" href="/runs/{{ job.run_id }}">See the results {{ icons.icon("arrow") }}</a>
+  {% elif job.state == "cancelled" %}
+  <p data-testid="progress-cancelled">Stopped after {{ job.done }} of {{ job.total }} attempts. {{ job.message }}.</p>
+  <div class="actions">
+    {% if job.run_id %}<a class="button" href="/runs/{{ job.run_id }}">See run #{{ job.run_id }}</a>{% endif %}
+    <a class="button primary" href="/checks/new">New check</a>
+  </div>
+  {% else %}
+  <p class="alert bad" data-testid="progress-failed">The check stopped: {{ job.message }}</p>
+  {% if job.tip %}<p class="muted">{{ job.tip }}</p>{% endif %}
+  <div class="actions">
+    {% if job.run_id %}<a class="button" href="/runs/{{ job.run_id }}">See run #{{ job.run_id }}</a>{% endif %}
+    <a class="button primary" href="/checks/new">Try again</a>
+  </div>
+  {% endif %}
+</section>

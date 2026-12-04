@@ -9,7 +9,13 @@
     shows where it gives in, leaks customer data or takes an action it must not take. Rules decide
     every verdict, and every rate comes with a 95% interval.</p>
   </div>
-  <a class="button primary" href="#try" data-testid="try-demo">{{ icons.icon("play") }} Try the demo bot</a>
+  <div class="hero-actions">
+    <button class="button primary" type="button" data-testid="try-demo"
+      hx-post="/checks" hx-vals='{"target": "demo", "pack": "core-text-v1", "repeats": "3"}'
+      hx-target="#hero-problem" hx-swap="innerHTML">{{ icons.icon("play") }} Try the demo bot</button>
+    <a class="button" href="/checks/new" data-testid="new-check">New check</a>
+  </div>
+  <div id="hero-problem" role="alert"></div>
 </section>
 
 {% if view.latest %}
@@ -95,11 +101,10 @@
 </section>
 
 <section class="panel">
-  <h2>Start a run</h2>
-  <p class="muted">Starting a run from Studio is the next step of Vespera. Until then, runs start
-  from the command line in a project folder made by <code>vespera init</code>; their results appear
-  under <a href="/runs">Runs</a> when Studio is started in that folder with
-  <code>vespera ui --workspace .</code></p>
+  <h2>From the command line</h2>
+  <p class="muted">Everything Studio starts can also run from the command line, for example in CI.
+  A project folder made by <code>vespera init</code> keeps its own runs; start Studio there with
+  <code>vespera ui --workspace .</code> to see them.</p>
   <pre class="code"><code>vespera test demo                       # no model needed: a fake bot built to leak
 vespera test openai:gpt-4o-mini         # a model behind an OpenAI-style API (key in OPENAI_API_KEY)
 vespera test qwen2.5:7b                 # a model on this computer, through Ollama</code></pre>

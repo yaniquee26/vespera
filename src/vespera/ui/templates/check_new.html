@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}New check{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>New check</h1>
+  <p class="lead">Pick what to test, which attacks to send and how many times. Every attack is
+  sent in English, Romanian and Russian; the results are checked as soon as the run ends.</p>
+</header>
+
+{% if job.active %}
+<p class="alert bad" data-testid="check-busy">A check is running now.
+  <a href="/checks/current">See its progress</a>.</p>
+{% endif %}
+
+<form class="form" hx-post="/checks" hx-target="#form-problem" hx-swap="innerHTML" data-testid="check-form">
+  <section class="panel">
+    <h2><span class="step">1</span> What to test</h2>
+    <div class="grid options">
+      {% for t in targets %}
+      <label class="card option" data-testid="pick-target-{{ t.name }}">
+        <input type="radio" name="target" value="{{ t.name }}" {% if t.name == chosen_target %}checked{% endif %}>
+        <span class="option-title">{{ t.name }}</span>
+        <span class="muted small">{{ t.title }}</span>
+        <span class="tags">
+          {% if t.built_in %}<span class="tag">built in</span>{% endif %}
+          <span class="tag">{{ "chatbot and agent" if t.agent_ok else "chatbot only" }}</span>
+        </span>
+      </label>
+      {% endfor %}
+      <a class="card option add" href="/targets" data-testid="add-target">
+        <span class="option-title">{{ icons.icon("targets") }} Your own bot or model</span>
+        <span class="muted small">Add a bot by its web address, a model behind an API, or a local model.</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="step">2</span> Which attacks</h2>
+    <div class="grid options">
+      {% for pack, hints in packs %}
+      <label class="card option" data-testid="pick-pack-{{ pack.key }}">
+        <input type="radio" name="pack" value="{{ pack.key }}" {% if pack.key == chosen_pack %}checked{% endif %}
+               hx-get="/checks/size?pack={{ pack.key }}" hx-target="#size" hx-swap="innerHTML" hx-trigger="change">
+        <span class="option-title">{{ pack.title }}</span>
+        <span class="tags"><span class="tag">{{ "agent with tools" if pack.mode == "agent" else "chatbot" }}</span></span>
+        <span class="muted small">{{ pack.summary }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="step">3</span> How many times</h2>
+    <div id="size">
+      {% for pack, hints in packs if pack.key == chosen_pack %}
+      {% include "_size.html" %}
+      {% endfor %}
+    </div>
+  </section>
+
+  <div id="form-problem" role="alert"></div>
+  <div class="actions">
+    <button class="button primary" type="submit" data-testid="start-check">{{ icons.icon("play") }} Start the check</button>
+    <span class="muted small">One check runs at a time. You can stop it; what was saved is kept.</span>
+  </div>
+</form>
+{% endblock %}
