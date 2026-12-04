@@ -162,7 +162,13 @@ p { margin: 0 0 10px; }
 .card-link:hover { border-color: var(--accent); text-decoration: none; }
 .form { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 4px; max-width: 640px; }
-.field > span { font-weight: 600; font-family: var(--mono); font-size: 0.86rem; }
+.field > span { font-weight: 600; font-size: 0.9rem; }
+.field > span code.key { font-weight: 400; font-size: 0.78rem; color: var(--muted); margin-left: 6px; }
+.form details.advanced { border-top: 1px solid var(--line); padding-top: 12px; }
+.form details.advanced[open] > summary { margin-bottom: 14px; }
+.form details.advanced > .field { margin-bottom: 14px; }
+.form details.advanced > summary { cursor: pointer; font-weight: 600; }
+.form details.advanced > summary .muted { font-weight: 400; }
 .field small { color: var(--muted); }
 .field input:not([type="checkbox"]):not([type="radio"]), .field textarea { font: inherit; color: var(--text); background: var(--bg);
   border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
@@ -271,6 +277,7 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
 .gate-reasons li { margin-bottom: 4px; }
 .gate-form, .compare-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px;
   margin-bottom: 12px; }
+.gate-form { align-items: flex-start; }
 .field.compact { max-width: none; border: none; padding: 0; margin: 0; }
 .field.compact input:not([type="checkbox"]) { width: 120px; }
 .field select { font: inherit; color: var(--text); background: var(--bg);
@@ -283,3 +290,23 @@ progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
 .compare-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 16px; margin-bottom: 12px; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Copy buttons: app.js wraps every command snippet and adds one */
+.snippet-wrap { display: flex; align-items: stretch; gap: 6px; margin: 8px 0 12px; min-width: 0; }
+.snippet-wrap > code.snippet { margin: 0; flex: 1; min-width: 0; }
+.copy { flex: none; font: inherit; font-size: 0.8rem; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+.copy:hover { border-color: var(--accent); }
+.copy.done { color: var(--ok); border-color: var(--ok); }
+.card .snippet-wrap { margin: auto 0 0; padding-top: 10px; }
+
+/* Findings: one card per case and rule, a language filter */
+.findings-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.findings-head h2 { margin: 0; }
+.filter { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+.chip:hover { color: var(--text); text-decoration: none; border-color: var(--accent); }
+.chip.active { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+.evidence .count { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
+details.repeat { margin: 6px 0; }
+details.repeat > summary { cursor: pointer; font-size: 0.9rem; }

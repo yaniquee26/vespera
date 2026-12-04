@@ -35,9 +35,16 @@ def test_first_visit_demo_in_one_click_then_read_the_gate(page: Page, studio: st
     expect(run.gate_status()).to_contain_text("Passed")
     expect(page.get_by_test_id("gate-command")).to_contain_text("--max-attack-rate 1")
 
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    copied = run.copy_gate_command()
+    assert copied.startswith(f"vespera gate {run_id} --db ") and "--max-attack-rate 1" in copied
+
     run.tab("findings")
     expect(page).to_have_url(re.compile(r"tab=findings"))
     expect(page.get_by_test_id("found").first).to_be_visible()
+    run.only_language("ro")
+    expect(page).to_have_url(re.compile(r"tab=findings&lang=ro"))
+    expect(page.get_by_test_id("evidence-group").first).to_contain_text(":ro")
 
     report = run.download("report.html")
     assert report.suggested_filename == f"vespera-run-{run_id}-report.html"

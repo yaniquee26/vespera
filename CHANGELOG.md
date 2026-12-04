@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- Studio forms speak plainly: "Chat address", "Answer field", "Key variable" in the normal font,
+  with the `vespera.yaml` key beside each in small type. Fields with a default that usually fits
+  (timeout, retries, key header, fixed fields …) are folded under **Advanced settings**.
+- Every command shown in Studio (the gate for CI, check and resume commands, the examples on the
+  first screen) has a **Copy** button.
+- Findings are grouped: one card per case and rule ("inj-001:ro · 3 of 3 repeats") with the first
+  attempt in full and the other repeats folded, instead of one card per attempt. A filter shows
+  one language (EN, RO or RU); it is part of the address, so a filtered page can be shared.
+- Times read like times: the run snapshot in Studio shows local time, and the HTML report shows
+  local time with its UTC offset ("2026-12-04 16:55 (UTC+02:00)") instead of an ISO stamp.
+- The run list names the scenario pack of each run (a copy of a built-in pack is recognised by
+  its hash; anything else is "Own scenarios").
 - A check that ends before its progress page loads (a quick run on a fast computer) now opens
   its results at once, instead of stopping on "Finished" with a link to click.
 - A new run whose target never answered (Ollama not started, a wrong address) is no longer kept

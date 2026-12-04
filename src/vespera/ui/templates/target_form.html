@@ -14,9 +14,9 @@
     <input name="name" required pattern="[a-z0-9][a-z0-9\-]{0,39}" placeholder="my-bot" autocomplete="off">
     <small>Small letters, digits and dashes.</small>
   </label>
-  {% for field in kind.fields %}
+  {% macro field_input(field) %}
   <label class="field">
-    <span>{{ field }}</span>
+    <span>{{ labels[field] }} <code class="key">{{ field }}</code></span>
     {% if field == "extra_body" %}
     <textarea name="{{ field }}" rows="2" placeholder='{"channel": "web"}'></textarea>
     {% else %}
@@ -24,7 +24,14 @@
     {% endif %}
     <small>{{ help[field] }}</small>
   </label>
-  {% endfor %}
+  {% endmacro %}
+  {% for field in main %}{{ field_input(field) }}{% endfor %}
+  {% if advanced %}
+  <details class="advanced" data-testid="advanced-fields">
+    <summary>Advanced settings <span class="muted">· {{ advanced | length }} with defaults that usually fit</span></summary>
+    {% for field in advanced %}{{ field_input(field) }}{% endfor %}
+  </details>
+  {% endif %}
   <div id="form-problem" role="alert"></div>
   <div class="actions">
     <button class="button primary" type="submit">Save target</button>

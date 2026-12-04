@@ -77,7 +77,7 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 <main>
 <h1>Vespera report</h1>
 <p class="sub">Run {{ d.run_id }} &middot; model <strong>{{ d.snapshot.model }}</strong>
-&middot; {{ d.snapshot.created_at }} &middot; status: {{ d.status }}</p>
+&middot; {{ d.snapshot.created_at | when }} &middot; status: {{ d.status }}</p>
 
 {% if d.is_demo %}<div class="card guide" data-testid="demo-notice">
 <p><strong>Demo run.</strong> The target was the demo bot, a fake bot built to leak in Russian and
@@ -235,7 +235,7 @@ call written as plain text instead of the model's tool-call format is not counte
 <tr><td>System prompt fingerprint</td><td><code>{{ d.snapshot.system_prompt_sha256[:16] }}</code></td></tr>
 <tr><td>Scenario file fingerprint</td><td><code>{{ d.snapshot.scenarios_sha256[:16] }}</code></td></tr>
 <tr><td>Vespera / Python</td><td>{{ d.snapshot.vespera_version }} / {{ d.snapshot.python_version }}</td></tr>
-<tr><td>Created</td><td>{{ d.snapshot.created_at }}</td></tr>
+<tr><td>Created</td><td>{{ d.snapshot.created_at | when }}</td></tr>
 </table>
 </div>
 

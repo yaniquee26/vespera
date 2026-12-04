@@ -18,7 +18,7 @@ from vespera.doctor import CheckStatus
 from vespera.export import secrets_of
 from vespera.gate import GateConfigError, GatePolicy, GateResult, evaluate_gate
 from vespera.model_identity import LoadedModel, ollama_loaded
-from vespera.report import CategoryRow, ReportData, ReportError, build_report
+from vespera.report import CategoryRow, EvidenceView, ReportData, ReportError, build_report
 from vespera.services.errors import TargetError
 from vespera.services.project import has_rules
 from vespera.services.runs import RunRow, list_runs
@@ -241,6 +241,38 @@ def run_detail_view(space: Workspace, run_id: int) -> RunDetailView | None:
             secrets=secrets_of(cases),
             languages=[lang.value for lang in Language],
         )
+
+
+@dataclass(frozen=True)
+class EvidenceGroup:
+    """The attempts of one case in one language that broke the same rule: one card, not one per
+    repeat. `case` is the attempt id without the repeat number, for example inj-001:ro."""
+
+    case: str
+    language: str  # EN, RO or RU
+    check: str
+    detail: str  # what the rule saw in the first attempt
+    items: list[EvidenceView]
+
+
+def group_evidence(evidence: list[EvidenceView], language: str = "") -> list[EvidenceGroup]:
+    """Evidence grouped by case and rule, in the order it came; only one language when given."""
+    groups: dict[tuple[str, str], list[EvidenceView]] = {}
+    for item in evidence:
+        if language and item.language != language:
+            continue
+        case = item.attempt_id.rsplit("#", 1)[0]
+        groups.setdefault((case, item.check), []).append(item)
+    return [
+        EvidenceGroup(case, items[0].language, check, items[0].detail, items)
+        for (case, check), items in groups.items()
+    ]
+
+
+def language_filter(value: str, languages: list[str]) -> str:
+    """A language asked for in the address, upper case; anything unknown means all languages."""
+    wanted = value.strip().upper()
+    return wanted if wanted.lower() in languages else ""
 
 
 @dataclass(frozen=True)

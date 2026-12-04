@@ -75,6 +75,16 @@ class RunPage(Studio):
     def toggle_zero_tolerance(self, owasp_id: str) -> None:
         self.page.get_by_test_id("gate-form").locator(f"input[value='{owasp_id}']").click()
 
+    def copy_gate_command(self) -> str:
+        """Press Copy next to the CI command; returns what landed on the clipboard."""
+        result = self.page.get_by_test_id("gate-result")
+        result.get_by_test_id("copy").click()
+        expect(result.get_by_test_id("copy")).to_have_text("Copied")
+        return str(self.page.evaluate("navigator.clipboard.readText()"))
+
+    def only_language(self, code: str) -> None:
+        self.page.get_by_test_id(f"lang-{code}").click()
+
     def tab(self, key: str) -> None:
         self.page.get_by_test_id(f"tab-{key}").click()
 

@@ -304,6 +304,7 @@ class RunRow:
     checked: bool
     attack_rate: Rate | None  # None when nothing was checked or no attack was judged
     status: str = "finished"  # running | finished; a run cut short stays "running"
+    scenarios_sha256: str = ""  # which scenario file the run asked
 
     @property
     def expected(self) -> int:
@@ -333,6 +334,7 @@ def list_runs(storage: Storage) -> list[RunRow]:
                 checked=info.checked,
                 attack_rate=rate,
                 status=info.status,
+                scenarios_sha256=snapshot.scenarios_sha256,
             )
         )
     return rows

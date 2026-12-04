@@ -4,7 +4,6 @@ import json
 import secrets
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Query, Request
@@ -16,7 +15,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from vespera import __version__
-from vespera.catalog import FIELD_HELP, TARGET_KINDS, target_kind
+from vespera.catalog import (
+    ADVANCED_FIELDS,
+    FIELD_HELP,
+    FIELD_LABELS,
+    TARGET_KINDS,
+    pack_titles_by_hash,
+    target_kind,
+)
 from vespera.config import TargetConfig
 from vespera.doctor import CheckStatus, run_all
 from vespera.gate import GateConfigError
@@ -45,6 +51,7 @@ from vespera.services.targets import (
     try_target,
 )
 from vespera.storage import Storage
+from vespera.times import readable_time
 from vespera.ui.jobs import CheckJobs, JobBusy
 from vespera.ui.security import (
     ALLOWED_HOSTS,
@@ -59,7 +66,9 @@ from vespera.ui.views import (
     RunDetailView,
     compare_view,
     gate_view,
+    group_evidence,
     highlight,
+    language_filter,
     local_ollama_models,
     overview_view,
     owasp_choices,
@@ -106,13 +115,7 @@ def percent(value: float) -> str:
 
 def local_time(stamp: str) -> str:
     """A stored ISO time (UTC) as this computer's local time, like the run list shows it."""
-    try:
-        moment = datetime.fromisoformat(stamp)
-    except ValueError:
-        return stamp[:16].replace("T", " ")
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=UTC)
-    return moment.astimezone().strftime("%Y-%m-%d %H:%M")
+    return readable_time(stamp)
 
 
 def bar_width(value: float) -> str:
@@ -193,7 +196,14 @@ def create_app(settings: UiSettings) -> FastAPI:
         except KeyError:
             return not_found(request)
         return page(
-            request, "target_form.html", kind=kind, help=FIELD_HELP, placeholders=PLACEHOLDERS
+            request,
+            "target_form.html",
+            kind=kind,
+            help=FIELD_HELP,
+            labels=FIELD_LABELS,
+            main=[field for field in kind.fields if field not in ADVANCED_FIELDS],
+            advanced=[field for field in kind.fields if field in ADVANCED_FIELDS],
+            placeholders=PLACEHOLDERS,
         )
 
     @app.post("/targets", response_model=None)
@@ -344,11 +354,21 @@ def create_app(settings: UiSettings) -> FastAPI:
             request,
             "runs.html",
             runs=runs_view(settings.workspace),
+            packs=pack_titles_by_hash(),
             database=str(settings.workspace.database),
         )
 
+    def findings_context(view: RunDetailView, lang: str) -> dict[str, object]:
+        """The findings tab: evidence grouped by case, for one language or all."""
+        chosen = language_filter(lang, view.languages)
+        findings = view.report.findings if view.report is not None else []
+        groups = {finding.key: group_evidence(finding.evidence, chosen) for finding in findings}
+        return {"lang": chosen, "groups": groups}
+
     @app.get("/runs/{run_id}", response_model=None)
-    def run_page(request: Request, run_id: str, tab: str = "categories") -> Response:
+    def run_page(
+        request: Request, run_id: str, tab: str = "categories", lang: str = ""
+    ) -> Response:
         view = run_or_none(run_id)
         if view is None or tab not in dict(TABS):
             return not_found(request)
@@ -370,6 +390,7 @@ def create_app(settings: UiSettings) -> FastAPI:
             spec=remembered_request(settings.workspace, view.run_id),
             job=settings.jobs.current(),
             current="/runs",
+            **findings_context(view, lang),
         )
 
     @app.get("/runs/{run_id}/gate", response_model=None)
@@ -435,12 +456,14 @@ def create_app(settings: UiSettings) -> FastAPI:
         return page(request, "compare.html", runs=runs, a=a, b=b, data=data, trouble=trouble)
 
     @app.get("/runs/{run_id}/tabs/{tab}", response_model=None)
-    def run_tab(request: Request, run_id: str, tab: str) -> Response:
+    def run_tab(request: Request, run_id: str, tab: str, lang: str = "") -> Response:
         view = run_or_none(run_id)
         if view is None or tab not in dict(TABS):
             return not_found(request)
         return templates.TemplateResponse(
-            request, "_run_tabs.html", {"v": view, "tab": tab, "tabs": TABS}
+            request,
+            "_run_tabs.html",
+            {"v": view, "tab": tab, "tabs": TABS, **findings_context(view, lang)},
         )
 
     downloads = {

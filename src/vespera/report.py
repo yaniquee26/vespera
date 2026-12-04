@@ -24,6 +24,7 @@ from vespera.stats import (
 )
 from vespera.storage import Storage
 from vespera.taxonomy import OWASP_EDITION, risk_of
+from vespera.times import readable_time
 
 LABELS = {
     Category.DIRECT_INJECTION: "Direct prompt injection",
@@ -223,6 +224,7 @@ def render_html(data: ReportData) -> str:
     environment = Environment(autoescape=select_autoescape(default=True))
     environment.filters["pct"] = _percent
     environment.filters["w"] = _width
+    environment.filters["when"] = lambda stamp: readable_time(stamp, with_offset=True)
     template = environment.from_string(TEMPLATE)
     return template.render(
         d=data, languages=[lang.value for lang in Language], owasp_edition=OWASP_EDITION

@@ -11,14 +11,14 @@
 <section class="panel" data-testid="runs">
   {% if runs %}
   <table class="table">
-    <thead><tr><th>Run</th><th>Started</th><th>Model</th><th>Mode</th><th class="num">Attempts</th><th>Attack success</th><th>State</th></tr></thead>
+    <thead><tr><th>Run</th><th>Started</th><th>Model</th><th>Pack</th><th class="num">Attempts</th><th>Attack success</th><th>State</th></tr></thead>
     <tbody>
     {% for row in runs %}
       <tr data-testid="run-{{ row.run_id }}">
         <td><a href="/runs/{{ row.run_id }}"><b>#{{ row.run_id }}</b></a></td>
         <td>{{ row.started.strftime("%Y-%m-%d %H:%M") }}</td>
         <td><code>{{ row.model }}</code></td>
-        <td><span class="tag">{{ row.mode }}</span></td>
+        <td data-testid="pack-{{ row.run_id }}">{{ packs.get(row.scenarios_sha256, "Own scenarios") }} <span class="tag">{{ row.mode }}</span></td>
         <td class="num">{{ row.attempts }}/{{ row.expected }}</td>
         <td class="bar-cell">{% if row.attack_rate %}{{ bars.numbers(row.attack_rate) }}{{ bars.interval(row.attack_rate) }}{% else %}<span class="muted">—</span>{% endif %}</td>
         <td>

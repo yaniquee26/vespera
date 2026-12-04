@@ -7,9 +7,11 @@ import pytest
 from vespera.agent_contracts import AGENT_CHECKS, AgentCategory
 from vespera.bundled import read_bundled
 from vespera.catalog import (
+    ADVANCED_FIELDS,
     ATTACKS,
     CHECK_CATALOG,
     FIELD_HELP,
+    FIELD_LABELS,
     PACKS,
     TARGET_KINDS,
     attack_guide,
@@ -55,6 +57,8 @@ def test_target_kinds_match_the_target_types_and_fields_of_the_config() -> None:
         assert set(kind.fields) <= set(TargetConfig.model_fields), kind.key
         assert set(kind.fields) <= set(FIELD_HELP), kind.key
     assert set(FIELD_HELP) <= set(TargetConfig.model_fields)
+    assert set(FIELD_LABELS) == set(FIELD_HELP)
+    assert ADVANCED_FIELDS <= set(FIELD_HELP)
 
 
 def test_only_the_http_and_demo_targets_cannot_run_agent_tests() -> None:

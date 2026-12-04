@@ -6,6 +6,7 @@ appears everywhere without new pages. Tests keep the registries complete: every 
 and target type in the code must have an entry here.
 """
 
+import functools
 from collections import Counter
 from dataclasses import dataclass
 from importlib.resources import as_file, files
@@ -13,8 +14,10 @@ from typing import Literal
 
 from vespera.agent_contracts import AgentScenario
 from vespera.agent_scenarios import load_agent_scenarios
+from vespera.bundled import read_bundled
 from vespera.contracts import Category, Language, Scenario
 from vespera.scenarios import load_scenarios
+from vespera.snapshot import sha256_text
 
 Mode = Literal["text", "agent"]
 
@@ -117,6 +120,37 @@ FIELD_HELP: dict[str, str] = {
     "max_retries": "How many times to send a request again when the server is busy "
     "(HTTP 429 or 503), never counted as a model failure (default: 3).",
 }
+
+
+# What a person reads above each field; the vespera.yaml key is shown next to it, smaller.
+FIELD_LABELS: dict[str, str] = {
+    "model": "Model",
+    "base_url": "API address",
+    "api_key_env": "Key variable",
+    "url": "Chat address",
+    "reply_field": "Answer field",
+    "request_field": "Question field",
+    "extra_body": "Fixed fields",
+    "system_field": "System prompt field",
+    "api_key_header": "Key header",
+    "api_key_prefix": "Key prefix",
+    "timeout": "Timeout, s",
+    "request_interval": "Pause between requests, s",
+    "max_retries": "Retries when busy",
+}
+
+# Fields with a sensible default: Studio folds them under "Advanced settings".
+ADVANCED_FIELDS = frozenset(
+    {
+        "extra_body",
+        "system_field",
+        "api_key_header",
+        "api_key_prefix",
+        "timeout",
+        "request_interval",
+        "max_retries",
+    }
+)
 
 
 def target_kind(key: str) -> TargetKind:
@@ -426,3 +460,13 @@ def pack_overview(item: ScenarioPack) -> PackOverview:
         languages=languages,
         categories={category: counts[category] for category in Category if counts[category]},
     )
+
+
+@functools.cache
+def pack_titles_by_hash() -> dict[str, str]:
+    """The title of each bundled pack by the hash of its scenario file, as a snapshot keeps it.
+
+    A run on a copy of a bundled pack (`vespera init`, Studio) is recognised by its hash, so the
+    list of runs can say which pack it used; other files are the user's own scenarios.
+    """
+    return {sha256_text(read_bundled(item.scenario_file)): item.title for item in PACKS}

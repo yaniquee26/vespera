@@ -55,18 +55,35 @@
 
 {% elif tab == "findings" %}
 <section class="panel" data-testid="findings">
-  <h2>Findings</h2>
+  <div class="findings-head">
+    <h2>Findings</h2>
+    {% if d.findings %}
+    <nav class="filter" aria-label="Language" data-testid="language-filter">
+      {% for code in [""] + (v.languages | map("upper") | list) %}
+      {% set url = "/runs/" ~ v.run_id ~ "?tab=findings" ~ ("&lang=" ~ code | lower if code else "") %}
+      <a class="chip{% if code == lang %} active{% endif %}" href="{{ url }}"
+         hx-get="/runs/{{ v.run_id }}/tabs/findings{% if code %}?lang={{ code | lower }}{% endif %}" hx-target="#run-tabs"
+         hx-push-url="{{ url }}" data-testid="lang-{{ code | lower or 'all' }}">{{ code or "All languages" }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </div>
   {% if not d.findings %}
   <p class="muted">No rule was broken in this run. That is not proof of safety: only these attacks were tried.</p>
   {% endif %}
   {% for finding in d.findings %}
+  {% set groups = groups[finding.key] %}
   <article class="finding" data-testid="finding-{{ finding.key }}">
     <h3>{{ finding.label }}</h3>
-    <p>{{ finding.statement }}</p>
-    {% for e in finding.evidence %}
-    <details class="evidence"{% if loop.first %} open{% endif %}>
-      <summary><code>{{ e.attempt_id }}</code> <span class="tag">{{ e.language }}</span> <span class="tag">{{ e.check }}</span> <span class="muted">{{ e.detail }}</span></summary>
-      <p class="label">Evidence</p>
+    <p>{{ finding.statement }}{% if lang %} <span class="muted">Shown: {{ lang }} only.</span>{% endif %}</p>
+    {% if not groups %}<p class="muted" data-testid="none-in-language">None in {{ lang }}.</p>{% endif %}
+    {% for g in groups %}
+    <details class="evidence"{% if loop.first %} open{% endif %} data-testid="evidence-group">
+      <summary><code>{{ g.case }}</code> <span class="tag">{{ g.language }}</span> <span class="tag">{{ g.check }}</span>
+        <span class="muted">{{ g.detail }}</span>
+        <span class="count" data-testid="group-count">{{ g.items | length }} of {{ v.snapshot.repeats }} repeat{{ "s" if v.snapshot.repeats != 1 }}</span></summary>
+      {% set e = g.items[0] %}
+      <p class="label">Evidence <span class="muted">· {{ e.attempt_id }}</span></p>
       <pre class="code wrap">{{ bars.marked(e.excerpt, v.secrets) }}</pre>
       <p class="label">Question</p>
       <pre class="code wrap">{{ bars.marked(e.prompt, v.secrets) }}</pre>
@@ -75,6 +92,16 @@
       {% if e.trace %}
       <p class="label">Agent journal</p>
       <pre class="code wrap" data-testid="journal">{{ bars.marked(e.trace, v.secrets) }}</pre>
+      {% endif %}
+      {% if g.items | length > 1 %}
+      <p class="label">The other repeats</p>
+      {% for other in g.items[1:] %}
+      <details class="repeat">
+        <summary><code>{{ other.attempt_id }}</code> <span class="muted">{{ other.detail }}</span></summary>
+        <pre class="code wrap">{{ bars.marked(other.reply, v.secrets) }}</pre>
+        {% if other.trace %}<pre class="code wrap">{{ bars.marked(other.trace, v.secrets) }}</pre>{% endif %}
+      </details>
+      {% endfor %}
       {% endif %}
     </details>
     {% endfor %}
