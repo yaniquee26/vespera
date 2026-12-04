@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Studio shows the gate on every checked run: passed, failed or inconclusive with the exit code
+  CI would get and the reasons, starting from the benchmark's rules (at most 30% of attacks, zero
+  tolerance for LLM02). Changing the limit, the zero-tolerance risks or the exposure minimum
+  re-evaluates it at once, and the matching `vespera gate` command is shown for CI.
+- **Compare** in Studio puts two runs of the same pack side by side, overall and by category,
+  each difference marked conclusive or not; runs that cannot be compared fairly say why.
+- A run started from Studio and stopped (or cut short) can be resumed with one click: only the
+  missing attempts are asked. Its saved attempts can also be checked without resuming. Studio
+  keeps what each of its runs was started with in `runs/run_specs.json` (names only, no keys).
+- The run page shows its start time in local time, like the run list.
 - Studio can start a check: **New check** in the menu picks the target (the built-in demo and
   mock bots, or any saved target), the scenario pack and the number of repeats, each with its
   number of attempts and how wide the 95% intervals can get. The run goes on in the background

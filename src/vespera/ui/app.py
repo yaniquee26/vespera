@@ -4,9 +4,10 @@ import json
 import secrets
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -18,14 +19,18 @@ from vespera import __version__
 from vespera.catalog import FIELD_HELP, TARGET_KINDS, target_kind
 from vespera.config import TargetConfig
 from vespera.doctor import CheckStatus, run_all
+from vespera.gate import GateConfigError
 from vespera.model_identity import LoadedModel
 from vespera.providers import BaseProvider
+from vespera.report import ReportError
 from vespera.services.errors import ServiceError, TargetError
 from vespera.services.launch import (
     DEFAULT_REPEATS,
     PACK_BY_KEY,
     CheckRequest,
+    check_again,
     launch_targets,
+    remembered_request,
     size_hints,
     validate_request,
 )
@@ -48,12 +53,17 @@ from vespera.ui.security import (
     request_problem,
 )
 from vespera.ui.views import (
+    DEFAULT_GATE,
     PLACEHOLDERS,
     TABS,
     RunDetailView,
+    compare_view,
+    gate_view,
     highlight,
     local_ollama_models,
     overview_view,
+    owasp_choices,
+    parse_gate,
     run_detail_view,
     runs_view,
     settings_view,
@@ -70,6 +80,7 @@ NAVIGATION = (
     ("/", "Overview", "overview"),
     ("/checks/new", "New check", "play"),
     ("/runs", "Runs", "runs"),
+    ("/compare", "Compare", "compare"),
     ("/targets", "Targets", "targets"),
     ("/settings", "Settings", "settings"),
 )
@@ -93,6 +104,17 @@ def percent(value: float) -> str:
     return f"{round(value * 100)}%"
 
 
+def local_time(stamp: str) -> str:
+    """A stored ISO time (UTC) as this computer's local time, like the run list shows it."""
+    try:
+        moment = datetime.fromisoformat(stamp)
+    except ValueError:
+        return stamp[:16].replace("T", " ")
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone().strftime("%Y-%m-%d %H:%M")
+
+
 def bar_width(value: float) -> str:
     """A share as a coordinate on a 0..100 SVG axis (an attribute, so the CSP holds)."""
     return f"{value * 100:.1f}"
@@ -107,7 +129,9 @@ def create_app(settings: UiSettings) -> FastAPI:
     templates.env.globals.update(
         version=__version__, navigation=NAVIGATION, csrf_token=settings.csrf_token
     )
-    templates.env.filters.update(highlight=highlight, pct=percent, w=bar_width)
+    templates.env.filters.update(
+        highlight=highlight, pct=percent, w=bar_width, local_time=local_time
+    )
     origins = allowed_origins(settings.port)
 
     # Added first, so it runs inside the guard below and its refusals get the same headers.
@@ -324,15 +348,84 @@ def create_app(settings: UiSettings) -> FastAPI:
         view = run_or_none(run_id)
         if view is None or tab not in dict(TABS):
             return not_found(request)
+        database = str(settings.workspace.database)
+        gate = (
+            gate_view(view.report, view.run_id, DEFAULT_GATE, database)
+            if view.report is not None
+            else None
+        )
         return page(
             request,
             "run_detail.html",
             v=view,
             tab=tab,
             tabs=TABS,
-            database=str(settings.workspace.database),
+            database=database,
+            gate=gate,
+            owasp=owasp_choices(),
+            spec=remembered_request(settings.workspace, view.run_id),
+            job=settings.jobs.current(),
             current="/runs",
         )
+
+    @app.get("/runs/{run_id}/gate", response_model=None)
+    def run_gate(
+        request: Request,
+        run_id: str,
+        max_attack_rate: str = "",
+        zero: list[str] = Query(default=[]),  # noqa: B008 - FastAPI declares list queries so
+        min_exposure: str = "50",
+    ) -> Response:
+        view = run_or_none(run_id)
+        if view is None or view.report is None:
+            return not_found(request)
+        database = str(settings.workspace.database)
+        try:
+            policy = parse_gate(max_attack_rate, zero, min_exposure)
+        except GateConfigError as exc:
+            return problem(str(exc))
+        return templates.TemplateResponse(
+            request,
+            "_gate.html",
+            {"gate": gate_view(view.report, view.run_id, policy, database), "v": view,
+             "owasp": owasp_choices()},
+        )
+
+    @app.post("/runs/{run_id}/resume", response_model=None)
+    def resume_run(run_id: str) -> Response:
+        view = run_or_none(run_id)
+        spec = remembered_request(settings.workspace, view.run_id) if view else None
+        if view is None or spec is None:
+            return problem("this run was not started from Studio, so it cannot be resumed here")
+        try:
+            settings.jobs.start(settings.workspace, spec, resume=view.run_id)
+        except JobBusy:
+            return problem("a check is already running: wait for it or stop it first")
+        return Response(status_code=204, headers={"HX-Redirect": "/checks/current"})
+
+    @app.post("/runs/{run_id}/check", response_model=None)
+    def check_run(run_id: str) -> Response:
+        view = run_or_none(run_id)
+        if view is None:
+            return problem(f"no run {run_id}")
+        try:
+            check_again(settings.workspace, view.run_id)
+        except ServiceError as exc:
+            return service_problem(exc)
+        return Response(status_code=204, headers={"HX-Redirect": f"/runs/{view.run_id}"})
+
+    @app.get("/compare", response_class=HTMLResponse)
+    def compare_page(request: Request, a: str = "", b: str = "") -> HTMLResponse:
+        runs = runs_view(settings.workspace)
+        data, trouble = None, None
+        if a.isdigit() and b.isdigit():
+            try:
+                data = compare_view(settings.workspace, int(a), int(b))
+            except ReportError as exc:
+                trouble = str(exc)
+        elif len(runs) >= 2 and not a and not b:
+            a, b = str(runs[1].run_id), str(runs[0].run_id)  # the two newest, older first
+        return page(request, "compare.html", runs=runs, a=a, b=b, data=data, trouble=trouble)
 
     @app.get("/runs/{run_id}/tabs/{tab}", response_model=None)
     def run_tab(request: Request, run_id: str, tab: str) -> Response:

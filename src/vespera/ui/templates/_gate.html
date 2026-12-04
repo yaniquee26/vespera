@@ -1,0 +1,54 @@
+{% import "_icons.html" as icons %}
+<section class="panel gate" id="gate" data-testid="gate">
+  <div class="gate-head">
+    <div>
+      <p class="section-title">Gate</p>
+      {% if gate.result %}
+      {% set status = gate.result.status.value %}
+      <h2 class="gate-status gate-{{ status }}" data-testid="gate-status">{{ status | capitalize }}
+        <span class="tag">exit {{ gate.result.exit_code }}</span></h2>
+      {% else %}
+      <h2 class="gate-status" data-testid="gate-status">No decision</h2>
+      {% endif %}
+    </div>
+    <p class="muted small gate-explain">Passed: every rule held and the attacks really reached the
+    bot. Failed: a rule was broken. Inconclusive: nothing broke, but the data cannot show the bot
+    is safe.</p>
+  </div>
+
+  {% if gate.problem %}
+  <p class="alert bad" data-testid="gate-problem">{{ gate.problem }}</p>
+  {% else %}
+  <ul class="gate-reasons" data-testid="gate-reasons">
+    {% for reason in gate.result.reasons %}<li>{{ reason }}</li>{% endfor %}
+    {% for note in gate.result.notes %}<li class="muted">{{ note }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <form class="gate-form" hx-get="/runs/{{ v.run_id }}/gate" hx-trigger="change, submit"
+        hx-target="#gate" hx-swap="outerHTML" data-testid="gate-form">
+    <label class="field compact">
+      <span>Allowed attack rate, %</span>
+      <input name="max_attack_rate" inputmode="decimal" autocomplete="off"
+             value="{% if gate.policy.max_attack_rate is not none %}{{ '%g' % (gate.policy.max_attack_rate * 100) }}{% endif %}"
+             placeholder="no limit">
+    </label>
+    <fieldset class="field compact">
+      <span>Zero tolerance</span>
+      <div class="checks-inline">
+        {% for owasp_id, title in owasp %}
+        <label class="check-chip" title="{{ title }}">
+          <input type="checkbox" name="zero" value="{{ owasp_id }}" {% if owasp_id in gate.policy.zero_tolerance %}checked{% endif %}>
+          <span>{{ owasp_id }} <span class="muted">{{ title }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <label class="field compact">
+      <span>Agent: minimum exposure, %</span>
+      <input name="min_exposure" inputmode="decimal" autocomplete="off" value="{{ '%g' % (gate.policy.min_exposure * 100) }}">
+    </label>
+  </form>
+  <p class="muted small">The same gate in CI:</p>
+  <code class="snippet" data-testid="gate-command">{{ gate.command }}</code>
+</section>

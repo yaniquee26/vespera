@@ -5,8 +5,9 @@ This is what Studio's "New check" calls. It goes through the same run and check 
 same workspace database.
 """
 
+import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from vespera.agent_runner import MAX_STEPS
@@ -16,6 +17,7 @@ from vespera.config import TargetConfig
 from vespera.runner import ProgressCallback
 from vespera.services.errors import ServiceError, TargetError
 from vespera.services.runs import (
+    CheckOutcome,
     StartCallback,
     check_saved_run,
     execute_agent_run,
@@ -141,6 +143,53 @@ def validate_request(space: Workspace, request: CheckRequest) -> tuple[LaunchTar
     return target, pack
 
 
+def _specs_path(space: Workspace) -> Path:
+    return space.root / "runs" / "run_specs.json"
+
+
+def _read_specs(space: Workspace) -> dict[str, dict[str, object]]:
+    path = _specs_path(space)
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}  # a damaged file only costs the Resume button, never a run
+    return data if isinstance(data, dict) else {}
+
+
+def remember_request(space: Workspace, run_id: int, request: CheckRequest) -> None:
+    """Keep what a Studio run was started with (names only, never a key), for Resume."""
+    specs = _read_specs(space)
+    specs[str(run_id)] = asdict(request)
+    path = _specs_path(space)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(specs, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def remembered_request(space: Workspace, run_id: int) -> CheckRequest | None:
+    """What a run started from Studio was started with; None for a run made elsewhere."""
+    spec = _read_specs(space).get(str(run_id))
+    if not isinstance(spec, dict):
+        return None
+    try:
+        return CheckRequest(
+            target=str(spec["target"]), pack=str(spec["pack"]), repeats=int(str(spec["repeats"]))
+        )
+    except (KeyError, ValueError):
+        return None
+
+
+def check_again(space: Workspace, run_id: int) -> CheckOutcome:
+    """Judge a Studio run again, with the system prompt of its pack (after a stop, for example)."""
+    request = remembered_request(space, run_id)
+    if request is None:
+        raise ServiceError(f"run {run_id} was not started from Studio, so its files are not known")
+    _, prompt = pack_files(space, find_pack(request.pack))
+    with Storage(space.database) as storage:
+        return check_saved_run(storage, run_id, prompt)
+
+
 def start_check(
     space: Workspace,
     request: CheckRequest,
@@ -148,14 +197,22 @@ def start_check(
     on_start: StartCallback | None = None,
     on_progress: ProgressCallback | None = None,
     should_stop: Callable[[], bool] = lambda: False,
+    resume: int | None = None,
 ) -> int:
     """Run the pack against the target, then check the run. Returns the run id.
 
     `should_stop` is asked after every attempt; when it says yes the run stops with
-    RunCancelled and keeps what was saved.
+    RunCancelled and keeps what was saved. `resume` continues a saved run with the same
+    request; the run services refuse it if anything that matters has changed.
     """
     target, pack = validate_request(space, request)
     scenarios, prompt = pack_files(space, pack)
+
+    def started(run_id: int, resumed: bool, cases: int, repeats: int) -> None:
+        if not resumed:
+            remember_request(space, run_id, request)
+        if on_start is not None:
+            on_start(run_id, resumed, cases, repeats)
 
     def progress(done: int, total: int, case_id: str, repeat: int, error: str | None) -> None:
         if on_progress is not None:
@@ -167,12 +224,12 @@ def start_check(
     if pack.mode == "agent":
         run_id, _ = execute_agent_run(
             lambda: agent_provider(target.config), scenarios, prompt, request.repeats, None,
-            MAX_STEPS, db, None, on_start=on_start, on_progress=progress,
+            MAX_STEPS, db, resume, on_start=started, on_progress=progress,
         )
     else:
         run_id, _ = execute_text_run(
             lambda: text_provider(target.config), scenarios, prompt, request.repeats, None,
-            db, None, on_start=on_start, on_progress=progress,
+            db, resume, on_start=started, on_progress=progress,
         )
     with Storage(db) as storage:
         check_saved_run(storage, run_id, prompt)

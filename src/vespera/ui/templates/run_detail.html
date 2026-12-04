@@ -8,16 +8,38 @@
   <p class="crumbs"><a href="/runs">Runs</a> /</p>
   <h1>Run #{{ v.run_id }}</h1>
   <p class="lead"><code>{{ v.snapshot.model }}</code> · <span class="tag">{{ v.mode }}</span>
-  · {{ v.snapshot.repeats }} repeat{{ "s" if v.snapshot.repeats != 1 }} · started {{ v.snapshot.created_at[:16] | replace("T", " ") }}
+  · {{ v.snapshot.repeats }} repeat{{ "s" if v.snapshot.repeats != 1 }} · started {{ v.snapshot.created_at | local_time }}
   {% if v.status != "finished" %}· <span class="pill warn" data-testid="run-unfinished">not finished</span>{% endif %}
   {% if v.is_demo %}· <span class="pill warn" data-testid="demo-notice">demo bot: findings say nothing about a real model</span>{% endif %}</p>
 </header>
 
+{% if v.status != "finished" and spec %}
+<section class="panel resume" data-testid="resume-panel">
+  <p>This run stopped before the end. Resume it with the same target, pack and repeats: the
+  attempts already saved are kept and only the missing ones are asked.</p>
+  <div class="actions">
+    <button class="button primary" hx-post="/runs/{{ v.run_id }}/resume" hx-target="#resume-problem"
+      hx-swap="innerHTML" data-testid="resume-run" {% if job.active %}disabled{% endif %}>{{ icons.icon("play") }} Resume</button>
+    {% if job.active %}<span class="muted small">A check is running now; resume when it ends.</span>{% endif %}
+  </div>
+  <div id="resume-problem" role="alert"></div>
+</section>
+{% endif %}
+
 {% if d is none %}
 <section class="panel" data-testid="not-checked">
   <p class="alert bad">{{ v.problem }}</p>
+  {% if spec %}
+  <p class="muted">The {{ v.attempts }} saved attempts have no verdicts yet.</p>
+  <div class="actions">
+    <button class="button" hx-post="/runs/{{ v.run_id }}/check" hx-target="#check-problem"
+      hx-swap="innerHTML" data-testid="check-now">Check the saved attempts now</button>
+  </div>
+  <div id="check-problem" role="alert"></div>
+  {% else %}
   <p class="muted">The {{ v.attempts }} saved attempts have no verdicts yet. Judge them with the
   rules, in the project folder of this run: the checks need the system prompt file the run used.</p>
+  {% endif %}
   <code class="snippet" data-testid="check-command">vespera check {{ v.run_id }} --db "{{ database }}" --system-prompt {{ "agent_system_prompt.txt" if v.mode == "agent" else "system_prompt.txt" }}</code>
 </section>
 {% include "_snapshot.html" %}
@@ -43,6 +65,8 @@
   </div>
   {% endif %}
 </section>
+
+{% include "_gate.html" %}
 
 <section class="panel downloads" data-testid="downloads">
   <h2>Download</h2>

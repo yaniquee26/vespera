@@ -62,13 +62,13 @@ class CheckJobs:
         with self._lock:
             self._state = replace(self._state, **changes)  # type: ignore[arg-type]
 
-    def start(self, space: Workspace, request: CheckRequest) -> None:
+    def start(self, space: Workspace, request: CheckRequest, resume: int | None = None) -> None:
         with self._lock:
             if self._state.active:
                 raise JobBusy("a check is already running")
-            self._state = JobState(state="running", request=request)
+            self._state = JobState(state="running", request=request, run_id=resume)
             self._stop.clear()
-        self._spawn(lambda: self._work(space, request))
+        self._spawn(lambda: self._work(space, request, resume))
 
     def stop(self) -> None:
         with self._lock:
@@ -77,7 +77,7 @@ class CheckJobs:
             self._state = replace(self._state, state="stopping")
             self._stop.set()
 
-    def _work(self, space: Workspace, request: CheckRequest) -> None:
+    def _work(self, space: Workspace, request: CheckRequest, resume: int | None = None) -> None:
         def started(run_id: int, resumed: bool, cases: int, repeats: int) -> None:
             self._update(run_id=run_id, total=cases * repeats)
 
@@ -88,7 +88,7 @@ class CheckJobs:
         try:
             run_id = start_check(
                 space, request, on_start=started, on_progress=progress,
-                should_stop=self._stop.is_set,
+                should_stop=self._stop.is_set, resume=resume,
             )
         except RunCancelled as exc:
             self._update(state="cancelled", message=str(exc))

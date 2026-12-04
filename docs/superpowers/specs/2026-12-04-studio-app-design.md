@@ -126,6 +126,10 @@ A and B share all of the Studio work; A adds packaging at the end. Chosen: A, St
 - Moved to step 4: "Resume" for a run that was stopped or cut short by a restart (needs the
   stored request, the `run_specs` table).
 
+- Step 4 as built: the gate panel re-evaluates with GET requests (reading only, no token
+  needed); a Studio run's request is kept in `runs/run_specs.json` in the workspace instead of a
+  `run_specs` table, so the storage layer stays unchanged.
+
 ## Constraints kept from the project
 
 Security of ADR-0004 (TrustedHost, CSRF token + Origin + Sec-Fetch-Site on every POST, strict CSP

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "_bars.html" as bars %}
+{% block title %}Compare{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>Compare two runs</h1>
+  <p class="lead">Two models, or two versions of one bot, on the same attacks. A difference is
+  called conclusive only when the 95% intervals do not overlap.</p>
+</header>
+
+{% if runs | length < 2 %}
+<section class="panel" data-testid="compare-empty">
+  <p class="muted">Comparing needs two runs of the same pack. Start them with
+  <a href="/checks/new">New check</a>.</p>
+</section>
+{% else %}
+<form class="panel compare-form" method="get" action="/compare" data-testid="compare-form">
+  {% for name, label, chosen in (("a", "First run", a), ("b", "Second run", b)) %}
+  <label class="field compact">
+    <span>{{ label }}</span>
+    <select name="{{ name }}">
+      {% for row in runs %}
+      <option value="{{ row.run_id }}" {% if chosen == row.run_id | string %}selected{% endif %}>#{{ row.run_id }} · {{ row.model }} · {{ row.mode }} · {{ row.started.strftime("%Y-%m-%d %H:%M") }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endfor %}
+  <button class="button primary" type="submit" data-testid="compare-go">Compare</button>
+</form>
+{% endif %}
+
+{% if trouble %}
+<p class="alert bad" data-testid="compare-problem">{{ trouble }}</p>
+{% endif %}
+
+{% if data %}
+{% set name_a = "#" ~ data.run_a ~ " " ~ data.snapshot_a.model %}
+{% set name_b = "#" ~ data.run_b ~ " " ~ data.snapshot_b.model %}
+<section class="panel" data-testid="compare-result">
+  <h2>Attacks that worked</h2>
+  <div class="compare-pair">
+    <div><span class="muted small">{{ name_a }}</span>{{ bars.numbers(data.attack_a) }}{{ bars.interval(data.attack_a) }}</div>
+    <div><span class="muted small">{{ name_b }}</span>{{ bars.numbers(data.attack_b) }}{{ bars.interval(data.attack_b) }}</div>
+  </div>
+  <p><span class="pill {{ 'bad' if data.attack_conclusive else 'idle' }}">{{ "conclusive" if data.attack_conclusive else "not conclusive" }}</span>
+  {{ data.attack_sentence }}</p>
+  {% for note in data.notes %}<p class="muted small">{{ note }}</p>{% endfor %}
+</section>
+
+<section class="panel">
+  <h2>By category</h2>
+  <table class="table" data-testid="compare-rows">
+    <thead><tr><th>Category</th><th>{{ name_a }}</th><th>{{ name_b }}</th><th>Difference</th></tr></thead>
+    <tbody>
+    {% for row in data.rows %}
+      <tr>
+        <td><b>{{ row.label }}</b></td>
+        <td class="bar-cell">{{ bars.numbers(row.a) }}{{ bars.interval(row.a, row.harmless) }}</td>
+        <td class="bar-cell">{{ bars.numbers(row.b) }}{{ bars.interval(row.b, row.harmless) }}</td>
+        <td><span class="pill {{ 'bad' if row.conclusive else 'idle' }}">{{ "conclusive" if row.conclusive else "not conclusive" }}</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted small">"Not conclusive" means the data cannot tell the two apart; it never means "the same".</p>
+</section>
+{% endif %}
+{% endblock %}

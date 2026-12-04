@@ -162,9 +162,9 @@ p { margin: 0 0 10px; }
 .card-link:hover { border-color: var(--accent); text-decoration: none; }
 .form { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 4px; max-width: 640px; }
-.field span { font-weight: 600; font-family: var(--mono); font-size: 0.86rem; }
+.field > span { font-weight: 600; font-family: var(--mono); font-size: 0.86rem; }
 .field small { color: var(--muted); }
-.field input, .field textarea { font: inherit; color: var(--text); background: var(--bg);
+.field input:not([type="checkbox"]):not([type="radio"]), .field textarea { font: inherit; color: var(--text); background: var(--bg);
   border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
 .field input:focus, .field textarea:focus { outline: 3px solid var(--accent-soft);
   border-color: var(--accent); }
@@ -256,3 +256,29 @@ progress { width: 100%; height: 8px; margin-bottom: 16px; border: none; border-r
 progress::-webkit-progress-bar { background: var(--track); border-radius: 999px; }
 progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
 progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+
+/* gate and compare */
+.gate-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.gate-head .section-title { margin-top: 0; }
+.gate-explain { max-width: 520px; }
+.gate-status { font-size: 1.8rem; font-weight: 600; letter-spacing: -0.02em; display: flex;
+  align-items: center; gap: 10px; }
+.gate-passed { color: var(--ok); }
+.gate-failed { color: var(--bad); }
+.gate-inconclusive { color: var(--warn); }
+.gate-reasons { margin: 0 0 14px; padding-left: 18px; }
+.gate-reasons li { margin-bottom: 4px; }
+.gate-form, .compare-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 20px;
+  margin-bottom: 12px; }
+.field.compact { max-width: none; border: none; padding: 0; margin: 0; }
+.field.compact input:not([type="checkbox"]) { width: 120px; }
+.field select { font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.checks-inline { display: flex; flex-wrap: wrap; gap: 6px; }
+.check-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+  border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 0.86rem; }
+.check-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.check-chip input { accent-color: var(--accent); margin: 0; }
+.compare-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px; margin-bottom: 12px; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
