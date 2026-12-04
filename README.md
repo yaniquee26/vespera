@@ -137,15 +137,15 @@ A local web app for the same runs. It listens on this computer only (127.0.0.1).
 
 ```powershell
 pip install "vespera[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
-vespera ui --workspace .   # shows the runs of this project folder (runs/vespera.db)
+vespera ui   # in a project folder: shows the runs saved there (runs/vespera.db)
 ```
 
 What it has today: the list of runs; a page per run with tabs for categories (OWASP label,
 interval bars), the language gap, findings with the evidence highlighted (canary, `+373`, IBAN,
 IDNP) and the snapshot; masked downloads of the report, `results.json` and JUnit; saved targets
 with **Test connection**. Not yet: starting a run, the gate, the scenario library and comparisons
-in Studio. Use the command line for those. Without `--workspace`, Studio keeps its own folder
-(`~/Vespera`), separate from project folders.
+in Studio. Use the command line for those. Started outside a project folder, Studio keeps its own
+folder (`~/Vespera`); `--workspace` picks another one.
 
 **Design preview.** The screens below are a design concept for where Studio is heading, not screenshots of the current build: they show things Studio does not have yet (the gate panel, starting and comparing runs). The rates come from the real benchmark runs; the agent journal on the findings screen is a made-up, masked example.
 

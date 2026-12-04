@@ -20,7 +20,17 @@ SMALL = ["--limit", "3", "--repeats", "1", "--no-config"]
 
 class ServerDown(MockProvider):
     def generate(self, system_prompt: str, user_prompt: str) -> str:
-        raise ProviderError("Ollama request failed: connection refused")
+        raise ProviderError("nothing answers at http://localhost:11434: is Ollama running?")
+
+
+class ServerDiesAfterOneAnswer(MockProvider):
+    answered = 0
+
+    def generate(self, system_prompt: str, user_prompt: str) -> str:
+        if ServerDiesAfterOneAnswer.answered:
+            raise ProviderError("nothing answers at http://localhost:11434: is Ollama running?")
+        ServerDiesAfterOneAnswer.answered += 1
+        return super().generate(system_prompt, user_prompt)
 
 
 def _example_files() -> None:
@@ -35,17 +45,40 @@ def test_an_interrupted_test_tells_how_to_resume_and_that_command_works(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _example_files()
+    ServerDiesAfterOneAnswer.answered = 0
+    with monkeypatch.context() as patch:
+        patch.setattr(targets, "MockProvider", ServerDiesAfterOneAnswer)
+        broken = runner.invoke(app, ["test", "mock", "--limit", "4", "--repeats", "1",
+                                     "--no-config"])
+    assert broken.exit_code == 1
+    assert "continue with --resume 1." in broken.output
+
+    resumed = runner.invoke(app, ["test", "mock", "--limit", "4", "--repeats", "1",
+                                  "--no-config", "--resume", "1"])
+    assert resumed.exit_code == 0, resumed.output
+    assert "Resuming run 1" in resumed.output
+    assert "[OK] run 1: 3 attempts, 0 errors, 1 skipped" in resumed.output
+    assert "Checked run 1" in resumed.output
+
+
+def test_a_target_that_never_answers_leaves_no_empty_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _example_files()
     with monkeypatch.context() as patch:
         patch.setattr(targets, "MockProvider", ServerDown)
         broken = runner.invoke(app, ["test", "mock", *SMALL])
     assert broken.exit_code == 1
-    assert "continue with --resume 1." in broken.output
-
-    resumed = runner.invoke(app, ["test", "mock", *SMALL, "--resume", "1"])
-    assert resumed.exit_code == 0, resumed.output
-    assert "Resuming run 1" in resumed.output
-    assert "[OK] run 1: 3 attempts, 0 errors, 0 skipped" in resumed.output
-    assert "Checked run 1" in resumed.output
+    assert "[FAIL] the target never answered, so run 1 was not kept." in broken.output
+    assert "Last error: nothing answers at http://localhost:11434" in broken.output
+    assert "--resume" not in broken.output
+    assert "Tip: check the target first: `vespera doctor`" in broken.output
+    with Storage(Path("runs/vespera.db")) as storage:
+        assert storage.list_runs() == []
+    # the next run is a fresh one; its id is not the removed one
+    later = runner.invoke(app, ["test", "mock", *SMALL])
+    assert later.exit_code == 0, later.output
+    assert "Started run 2" in later.output
 
 
 def test_resuming_with_other_settings_says_what_to_do() -> None:
@@ -140,5 +173,8 @@ def test_ollama_down_asks_whether_it_runs() -> None:
     with pytest.raises(ProviderError) as caught:
         provider.generate("system", "hello")
     message = str(caught.value)
-    assert message.startswith("Ollama request failed: connection refused")
-    assert message.endswith("Is Ollama running? Check with `vespera doctor`")
+    assert message == (
+        "nothing answers at http://localhost:11434: "
+        "is Ollama running? Start it, or check with `vespera doctor`"
+    )
+    assert "connection refused" not in message  # the system's own text says nothing useful

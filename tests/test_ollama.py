@@ -156,7 +156,7 @@ def test_openai_provider_wraps_network_failures() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down")
 
-    with pytest.raises(ProviderError, match="failed"):
+    with pytest.raises(ProviderError, match="nothing answers at "):
         make_openai(handler).generate("s", "u")
 
 

@@ -28,8 +28,15 @@
 
 {% if d is none %}
 <section class="panel" data-testid="not-checked">
-  <p class="alert bad">{{ v.problem }}</p>
-  {% if spec %}
+  {% if v.status != "finished" and not spec %}
+  <p data-testid="stopped-run">This run stopped before the end: {{ v.attempts }} of {{ v.expected }}
+  attempts saved{% if v.answered < v.attempts %}, {{ v.attempts - v.answered }} of them without an
+  answer (a technical error){% endif %}. Continue it in the project folder it was started from;
+  the attempts already saved are kept and only the missing ones are asked:</p>
+  <code class="snippet" data-testid="resume-command">vespera test --resume {{ v.run_id }}</code>
+  <p class="muted">Or judge only what was saved, in the same folder:</p>
+  {% elif spec %}
+  <p class="alert">{{ v.problem }}</p>
   <p class="muted">The {{ v.attempts }} saved attempts have no verdicts yet.</p>
   <div class="actions">
     <button class="button" hx-post="/runs/{{ v.run_id }}/check" hx-target="#check-problem"
@@ -37,6 +44,7 @@
   </div>
   <div id="check-problem" role="alert"></div>
   {% else %}
+  <p class="alert">{{ v.problem }}</p>
   <p class="muted">The {{ v.attempts }} saved attempts have no verdicts yet. Judge them with the
   rules, in the project folder of this run: the checks need the system prompt file the run used.</p>
   {% endif %}

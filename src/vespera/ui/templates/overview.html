@@ -103,8 +103,8 @@
 <section class="panel">
   <h2>From the command line</h2>
   <p class="muted">Everything Studio starts can also run from the command line, for example in CI.
-  A project folder made by <code>vespera init</code> keeps its own runs; start Studio there with
-  <code>vespera ui --workspace .</code> to see them.</p>
+  A project folder made by <code>vespera init</code> keeps its own runs; <code>vespera ui</code>
+  started in that folder shows them.</p>
   <pre class="code"><code>vespera test demo                       # no model needed: a fake bot built to leak
 vespera test openai:gpt-4o-mini         # a model behind an OpenAI-style API (key in OPENAI_API_KEY)
 vespera test qwen2.5:7b                 # a model on this computer, through Ollama</code></pre>

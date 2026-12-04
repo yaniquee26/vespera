@@ -867,7 +867,8 @@ def ui_command(
     workspace: Annotated[
         Path | None,
         typer.Option(help="Folder for Studio's database and reports "
-                     "(default: VESPERA_HOME, else ~/Vespera)."),
+                     "(default: VESPERA_HOME, else this folder if it is a project folder, "
+                     "else ~/Vespera)."),
     ] = None,
     port: Annotated[
         int, typer.Option(min=1024, max=65535, help="Port on 127.0.0.1.")
@@ -882,7 +883,7 @@ def ui_command(
     except ImportError as exc:
         typer.echo(f"[FAIL] {UI_EXTRA_HINT}")
         raise typer.Exit(code=1) from exc
-    space = resolve_workspace(workspace).ensure()
+    space = resolve_workspace(workspace, Path.cwd()).ensure()
     typer.echo(f"Vespera Studio: {address(port)}")
     typer.echo(f"Workspace: {space.root}")
     if DEFAULT_DB.exists() and DEFAULT_DB.resolve() != space.database.resolve():

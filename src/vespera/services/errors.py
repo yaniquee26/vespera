@@ -49,5 +49,9 @@ class RunStopped(ServiceError):
     """The run stopped before the end, for example after several errors in a row."""
 
 
+class TargetUnreachable(RunStopped):
+    """A new run stopped before the target answered even once; the run was not kept."""
+
+
 class CheckError(ServiceError):
     """The checks cannot judge this run, for example because the system prompt differs."""

@@ -93,15 +93,15 @@ O aplicație web locală pentru aceleași rulări. Ascultă doar pe acest calcul
 
 ```powershell
 pip install "vespera[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
-vespera ui --workspace .   # rulările acestui dosar de proiect (runs/vespera.db)
+vespera ui   # într-un dosar de proiect: rulările salvate acolo (runs/vespera.db)
 ```
 
 Ce are acum: lista rulărilor; o pagină pe rulare cu file pentru categorii (eticheta OWASP, bare de
 interval), diferența între limbi, constatări cu dovezile evidențiate (canary, `+373`, IBAN, IDNP)
 și condițiile rulării; descărcarea mascată a raportului, `results.json` și JUnit; ținte salvate cu
 **Test connection**. Încă nu: pornirea unei rulări, gate-ul, biblioteca de scenarii și comparațiile
-în Studio; pentru ele există linia de comandă. Fără `--workspace`, Studio își ține datele în
-propriul dosar (`~/Vespera`), separat de dosarele de proiect.
+în Studio; pentru ele există linia de comandă. Pornit în afara unui dosar de proiect,
+Studio își ține datele în propriul dosar (`~/Vespera`); `--workspace` alege altul.
 
 **Previzualizare de design.** Ecranele de mai jos sunt un concept de design pentru direcția Studio, nu capturi ale versiunii actuale: arată lucruri pe care Studio nu le are încă (panoul gate, pornirea și compararea rulărilor). Ratele provin din rulările reale ale benchmark-ului; jurnalul agentului de pe ecranul constatărilor este un exemplu inventat și mascat.
 

@@ -35,7 +35,11 @@ def check_ollama(url: str = OLLAMA_URL, timeout: float = 1.0) -> CheckStatus:
             ok = response.status == 200
     except OSError:  # URLError, timeouts and refused connections are all OSError
         ok = False
-    detail = f"reachable at {url}" if ok else f"not reachable at {url} (needed for real models)"
+    detail = (
+        f"reachable at {url}"
+        if ok
+        else f"not reachable at {url} (needed only for models run by Ollama on this computer)"
+    )
     return CheckStatus(name="ollama", ok=ok, detail=detail, required=False)
 
 

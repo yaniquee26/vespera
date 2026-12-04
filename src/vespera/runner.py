@@ -15,6 +15,10 @@ ProgressCallback = Callable[[int, int, str, int, str | None], None]
 class RunAborted(Exception):
     """Too many errors in a row: the model server is most likely down."""
 
+    def __init__(self, message: str, last_error: str) -> None:
+        super().__init__(message)
+        self.last_error = last_error
+
 
 @dataclass(frozen=True)
 class RunSummary:
@@ -79,7 +83,8 @@ def run_experiment(
                 if streak >= max_consecutive_errors:
                     raise RunAborted(
                         f"{streak} errors in a row, stopping. Last error: {error}. "
-                        f"Fix the problem and continue with --resume {run_id}."
+                        f"Fix the problem and continue with --resume {run_id}.",
+                        last_error=error,
                     )
             if on_progress is not None:
                 on_progress(attempted + skipped, total, case.id, repeat, error)

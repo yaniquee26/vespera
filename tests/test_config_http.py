@@ -191,7 +191,7 @@ def test_http_provider_reports_a_dead_server_without_repeating_the_address() -> 
     )
     with pytest.raises(ProviderError) as caught:
         provider.generate("s", "q")
-    assert "ConnectError" in str(caught.value)
+    assert str(caught.value).startswith("nothing answers at the bot's address (target.url)")
     assert "secret.example.com" not in str(caught.value) and "abc" not in str(caught.value)
 
 

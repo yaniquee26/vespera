@@ -23,6 +23,7 @@ from vespera.services.errors import (
     ResumeMismatch,
     RunNotFound,
     RunStopped,
+    TargetUnreachable,
 )
 from vespera.snapshot import build_snapshot, sha256_text
 from vespera.stats import Rate
@@ -35,6 +36,10 @@ StartCallback = Callable[[int, bool, int, int], None]
 AGENT_FILES_TIP = "Tip: `vespera init --agents` copies the example agent files here."
 FILES_TIP = "Tip: `vespera init` copies the example files here."
 RUNS_TIP = "Tip: list the runs with `vespera runs`; start one with `vespera test`."
+UNREACHABLE_TIP = (
+    "Tip: check the target first: `vespera doctor` for a local model, or Test connection on "
+    "its page in Studio. Then start the check again."
+)
 RESUME_TIP = (
     "Tip: resume with the same model, repeats and files as the original run, "
     "or leave out --resume to start a new run."
@@ -158,7 +163,14 @@ def run_and_save(
         try:
             summary = execute(storage, run_id)
         except RunAborted as exc:
-            raise RunStopped(str(exc)) from exc
+            if resumed or storage.answered_count(run_id):
+                raise RunStopped(str(exc)) from exc
+            storage.delete_run(run_id)  # nothing was learned: no empty run left in the list
+            raise TargetUnreachable(
+                f"the target never answered, so run {run_id} was not kept. "
+                f"Last error: {exc.last_error}",
+                tip=UNREACHABLE_TIP,
+            ) from exc
     return run_id, summary
 
 

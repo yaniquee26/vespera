@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- A new run whose target never answered (Ollama not started, a wrong address) is no longer kept
+  as an empty "not finished" run: the run is removed and the message says so, with a tip to check
+  the target first. A run that got at least one answer is kept and can be resumed, as before.
+- Errors on the way to a server say what happened and where, without the operating system's own
+  text: "nothing answers at http://localhost:11434: is Ollama running? …", "no answer from … in
+  time". The address is shown without its query or user part; a bot's own address is not repeated.
+- `vespera ui` started in a project folder (with `vespera.yaml` or `runs/vespera.db`) opens that
+  folder, so the runs of `vespera test` are there at once. `--workspace` and `VESPERA_HOME` still
+  come first; elsewhere Studio keeps using `~/Vespera`.
+- The page of a run stopped on the command line says how many attempts were saved and gives the
+  command that continues it (`vespera test --resume N`), instead of an error box.
+- `vespera doctor` and Studio settings no longer say Ollama is needed for real models: it is
+  needed only for models run by Ollama on this computer.
 - Browser tests of Studio (`tests/e2e/`, Playwright, page objects by `data-testid`): the demo in
   one click and the gate, the New check wizard with an agent pack and Compare, a refused choice
   explained in the form, and a narrow window. Every test fails on a console error. CI runs them

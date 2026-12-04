@@ -1,11 +1,13 @@
 """The workspace: the folder where Vespera Studio keeps its database, reports and settings.
 
-The command line keeps working in the current project folder (`runs/`). Studio is started from
-anywhere, so it needs one fixed place. The location is chosen in this order:
+The command line keeps working in the current project folder (`runs/`). Studio can be started from
+anywhere, so it needs a place. The location is chosen in this order:
 
 1. the `--workspace` option of `vespera ui`;
 2. the environment variable VESPERA_HOME;
-3. a `Vespera` folder in the user's home folder.
+3. the folder `vespera ui` was started in, when it is a project folder (it has `vespera.yaml`
+   or `runs/vespera.db`): Studio then shows the runs `vespera test` saved there;
+4. a `Vespera` folder in the user's home folder.
 
 The path belongs to the computer, not to a test, so it is not part of vespera.yaml: the same
 project file then works on every machine and in CI.
@@ -17,12 +19,13 @@ from pathlib import Path
 
 ENV_VAR = "VESPERA_HOME"
 DEFAULT_NAME = "Vespera"
+PROJECT_FILE = "vespera.yaml"
 
 
 @dataclass(frozen=True)
 class Workspace:
     root: Path
-    source: str  # where the location came from: option, environment or default
+    source: str  # where the location came from: option, environment, project or default
 
     @property
     def database(self) -> Path:
@@ -45,13 +48,21 @@ class Workspace:
         return sum(path.stat().st_size for path in self.root.rglob("*") if path.is_file())
 
 
-def resolve_workspace(option: Path | None = None) -> Workspace:
-    """The workspace location: the option, else the environment variable, else the default."""
+def is_project_folder(folder: Path) -> bool:
+    """A folder made by `vespera init` or used by `vespera test`."""
+    return (folder / PROJECT_FILE).is_file() or Workspace(folder, "project").database.is_file()
+
+
+def resolve_workspace(option: Path | None = None, here: Path | None = None) -> Workspace:
+    """The workspace location: the option, the environment variable, the project folder `here`
+    (when given and it is one), else the default."""
     if option is not None:
         return Workspace(option.expanduser().resolve(), "option")
     from_env = os.environ.get(ENV_VAR, "").strip()
     if from_env:
         return Workspace(Path(from_env).expanduser().resolve(), "environment")
+    if here is not None and is_project_folder(here):
+        return Workspace(here.resolve(), "project")
     return Workspace((Path.home() / DEFAULT_NAME).resolve(), "default")
 
 

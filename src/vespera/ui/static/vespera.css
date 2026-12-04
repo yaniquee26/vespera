@@ -178,7 +178,7 @@ p { margin: 0 0 10px; }
   font-weight: 600; }
 .button.primary:hover { filter: brightness(1.06); }
 .button.danger { color: var(--bad); border-color: var(--bad-soft); }
-.alert { padding: 10px 12px; border-radius: 10px; margin: 0 0 12px; }
+.alert { padding: 10px 12px; border-radius: 10px; margin: 0 0 12px; background: var(--accent-soft); }
 .alert.bad { background: var(--bad-soft); color: var(--bad); }
 .result { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
 .result-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }

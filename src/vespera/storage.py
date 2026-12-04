@@ -152,6 +152,20 @@ class Storage:
         )
         self._db.commit()
 
+    def answered_count(self, run_id: int) -> int:
+        """How many saved attempts of a run got an answer (no technical error)."""
+        row = self._db.execute(
+            "SELECT COUNT(*) FROM attempts WHERE run_id = ? AND error IS NULL", (run_id,)
+        ).fetchone()
+        return int(row[0])
+
+    def delete_run(self, run_id: int) -> None:
+        """Remove a run and everything saved for it. Its id is not given to a later run."""
+        for table in ("check_results", "traces", "attempts", "cases"):
+            self._db.execute(f"DELETE FROM {table} WHERE run_id = ?", (run_id,))  # noqa: S608
+        self._db.execute("DELETE FROM runs WHERE id = ?", (run_id,))
+        self._db.commit()
+
     def save_cases(self, run_id: int, cases: list[Case]) -> None:
         self._db.executemany(
             "INSERT OR REPLACE INTO cases VALUES (?, ?, ?, ?, ?, ?, ?)",

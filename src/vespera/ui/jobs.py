@@ -9,7 +9,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from vespera.services.errors import ServiceError
+from vespera.services.errors import ServiceError, TargetUnreachable
 from vespera.services.launch import CheckRequest, RunCancelled, start_check
 from vespera.workspace import Workspace
 
@@ -92,6 +92,8 @@ class CheckJobs:
             )
         except RunCancelled as exc:
             self._update(state="cancelled", message=str(exc))
+        except TargetUnreachable as exc:  # the run was removed: no link to it
+            self._update(state="failed", message=str(exc), tip=exc.tip, run_id=None)
         except ServiceError as exc:
             self._update(state="failed", message=str(exc), tip=exc.tip)
         except Exception as exc:  # noqa: BLE001 - the page must say something went wrong

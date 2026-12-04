@@ -194,7 +194,7 @@ def test_agent_provider_wraps_network_and_format_failures() -> None:
     def down(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down")
 
-    with pytest.raises(ProviderError, match="failed"):
+    with pytest.raises(ProviderError, match="nothing answers at http://test/v1"):
         make_provider(down).chat([], [])
     with pytest.raises(ProviderError, match="unexpected"):
         make_provider(lambda request: httpx.Response(200, json={"x": 1})).chat([], [])

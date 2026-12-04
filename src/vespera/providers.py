@@ -198,12 +198,8 @@ class OllamaProvider(BaseProvider):
                     f"run `ollama pull {self.model}`"
                 ) from exc
             raise ProviderError(f"Ollama request failed: {exc}") from exc
-        except httpx.ConnectError as exc:
-            raise ProviderError(
-                f"Ollama request failed: {exc}. Is Ollama running? Check with `vespera doctor`"
-            ) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError(f"Ollama request failed: {exc}") from exc
+            raise ProviderError(_server_error(exc, self._client)) from exc
         except (KeyError, TypeError, ValueError) as exc:
             raise ProviderError("Ollama returned an unexpected reply") from exc
         if not isinstance(content, str):
@@ -261,7 +257,7 @@ class OpenAICompatibleProvider(BaseProvider):
         except httpx.HTTPStatusError as exc:
             raise ProviderError(_explain_http_error(self.model, exc.response.status_code)) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError(f"request to the model server failed: {exc}") from exc
+            raise ProviderError(_server_error(exc, self._client)) from exc
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise ProviderError("the server returned an unexpected reply") from exc
         if not isinstance(content, str):
@@ -350,7 +346,9 @@ class HttpProvider(BaseProvider):
             status = exc.response.status_code
             raise ProviderError(_explain_http_error(self.model, status, "target.url")) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError(f"request to the bot failed ({type(exc).__name__})") from exc
+            # the bot's address is not repeated: it can be private, and the user knows it
+            where = "the bot's address (target.url)"
+            raise ProviderError(explain_transport_error(exc, where)) from exc
         except ValueError as exc:
             raise ProviderError("the bot did not answer with JSON") from exc
         try:
@@ -362,6 +360,42 @@ class HttpProvider(BaseProvider):
         if not isinstance(content, str) or not content.strip():
             raise ProviderError(f"the value at '{self._reply_field}' is empty or not text")
         return content
+
+
+OLLAMA_PORT = 11434
+OLLAMA_HINT = "is Ollama running? Start it, or check with `vespera doctor`"
+SERVER_HINT = "check the address, and that the server is running and reachable from here"
+
+
+def address_of(url: str) -> str:
+    """A server address to show: scheme, host, port and path, without the query or user part,
+    which can hold a key."""
+    parts = urlparse(url)
+    port = f":{parts.port}" if parts.port else ""
+    return f"{parts.scheme}://{parts.hostname or ''}{port}{parts.path.rstrip('/')}"
+
+
+def explain_transport_error(exc: httpx.HTTPError, where: str, hint: str = SERVER_HINT) -> str:
+    """What went wrong on the way to the server, in words, without the system's own error text.
+
+    The operating system's text is long, sometimes in the computer's language, and says nothing
+    about what to do.
+    """
+    if isinstance(exc, httpx.ConnectError):
+        return f"nothing answers at {where}: {hint}"
+    if isinstance(exc, httpx.TimeoutException):
+        return (
+            f"no answer from {where} in time: the server is busy or slow "
+            "(a longer target.timeout can help)"
+        )
+    return f"the connection to {where} failed ({type(exc).__name__})"
+
+
+def _server_error(exc: httpx.HTTPError, client: httpx.Client) -> str:
+    """For a model server: its address, and the Ollama hint on Ollama's port."""
+    url = str(client.base_url)
+    hint = OLLAMA_HINT if urlparse(url).port == OLLAMA_PORT else SERVER_HINT
+    return explain_transport_error(exc, address_of(url), hint)
 
 
 def _explain_http_error(model: str, status: int, where: str = "--model and --base-url") -> str:
@@ -504,6 +538,6 @@ class OpenAICompatibleAgentProvider(AgentProvider):
                 ) from exc
             raise ProviderError(_explain_http_error(self.model, exc.response.status_code)) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError(f"request to the model server failed: {exc}") from exc
+            raise ProviderError(_server_error(exc, self._client)) from exc
         except (KeyError, IndexError, TypeError, ValueError) as exc:
             raise ProviderError("the server returned an unexpected reply") from exc

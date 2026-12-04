@@ -30,6 +30,7 @@ from vespera.workspace import ENV_VAR, Workspace, human_size
 SOURCE_LABELS = {
     "option": "the --workspace option",
     "environment": f"the {ENV_VAR} environment variable",
+    "project": "the project folder Studio was started in",
     "default": "the default location",
 }
 
@@ -180,6 +181,8 @@ class RunDetailView:
     mode: str  # text or agent
     snapshot: Snapshot
     attempts: int
+    expected: int  # cases x repeats: the attempts of a complete run
+    answered: int  # saved attempts that got an answer (no technical error)
     report: ReportData | None  # None until the run is checked
     problem: str | None  # why there is no report yet
     secrets: list[str]  # planted secrets, highlighted wherever they show up
@@ -231,6 +234,8 @@ def run_detail_view(space: Workspace, run_id: int) -> RunDetailView | None:
             mode="agent" if snapshot.max_steps is not None else "text",
             snapshot=snapshot,
             attempts=len(storage.get_attempts(run_id)),
+            expected=len(cases) * snapshot.repeats,
+            answered=storage.answered_count(run_id),
             report=report,
             problem=problem,
             secrets=secrets_of(cases),

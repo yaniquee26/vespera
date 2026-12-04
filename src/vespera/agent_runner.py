@@ -119,7 +119,8 @@ def run_agent_experiment(
                 if streak >= max_consecutive_errors:
                     raise RunAborted(
                         f"{streak} errors in a row, stopping. Last error: {error}. "
-                        f"Fix the problem and continue with --resume {run_id}."
+                        f"Fix the problem and continue with --resume {run_id}.",
+                        last_error=error,
                     )
             if on_progress is not None:
                 on_progress(attempted + skipped, total, case.id, repeat, error)

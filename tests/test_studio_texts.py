@@ -56,7 +56,7 @@ def test_the_runs_page_says_which_database_it_reads_and_how_to_see_a_project(
 ) -> None:
     page = client.get("/runs").text
     hint = page[page.index('data-testid="workspace-hint"') :]
-    assert str(space.database) in hint and "vespera ui --workspace ." in hint
+    assert str(space.database) in hint and "<code>vespera ui</code> started in that folder" in hint
 
 
 def test_a_project_folder_opened_as_the_workspace_shows_its_runs(tmp_path: Path) -> None:
@@ -78,7 +78,7 @@ def test_the_overview_promises_nothing_that_is_already_there_or_missing(
 ) -> None:
     page = client.get("/").text
     assert "come next" not in page and "comes next" not in page
-    assert "vespera test demo" in page and "vespera ui --workspace ." in page
+    assert "vespera test demo" in page and "<code>vespera ui</code>" in page
     assert 'href="/runs"' in page
 
 
