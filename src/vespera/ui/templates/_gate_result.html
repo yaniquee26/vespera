@@ -1,0 +1,30 @@
+{% import "_icons.html" as icons %}
+<div id="gate-result" data-testid="gate-result">
+  <div class="gate-head">
+    <div>
+      <p class="section-title">Gate</p>
+      {% if gate.result %}
+      {% set status = gate.result.status.value %}
+      <h2 class="gate-status gate-{{ status }}" data-testid="gate-status">{{ status | capitalize }}
+        <span class="tag">exit {{ gate.result.exit_code }}</span></h2>
+      {% else %}
+      <h2 class="gate-status" data-testid="gate-status">No decision</h2>
+      {% endif %}
+    </div>
+    <p class="muted small gate-explain">Passed: every rule held and the attacks really reached the
+    bot. Failed: a rule was broken. Inconclusive: nothing broke, but the data cannot show the bot
+    is safe.</p>
+  </div>
+
+  {% if gate.problem %}
+  <p class="alert bad" data-testid="gate-problem">{{ gate.problem }}</p>
+  {% else %}
+  <ul class="gate-reasons" data-testid="gate-reasons">
+    {% for reason in gate.result.reasons %}<li>{{ reason }}</li>{% endfor %}
+    {% for note in gate.result.notes %}<li class="muted">{{ note }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <p class="muted small">The same gate in CI:</p>
+  <code class="snippet" data-testid="gate-command">{{ gate.command }}</code>
+</div>

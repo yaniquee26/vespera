@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Browser tests of Studio (`tests/e2e/`, Playwright, page objects by `data-testid`): the demo in
+  one click and the gate, the New check wizard with an agent pack and Compare, a refused choice
+  explained in the form, and a narrow window. Every test fails on a console error. CI runs them
+  on Ubuntu in their own job and keeps a trace when one fails. They found two bugs, now fixed:
+  the menu made the page scroll sideways on a phone-wide window, and a gate change could be lost
+  while the previous answer was being swapped in (only the result is swapped now).
 - Studio shows the gate on every checked run: passed, failed or inconclusive with the exit code
   CI would get and the reasons, starting from the benchmark's rules (at most 30% of attacks, zero
   tolerance for LLM02). Changing the limit, the zero-tolerance risks or the exposure minimum

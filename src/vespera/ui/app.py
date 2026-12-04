@@ -383,12 +383,15 @@ def create_app(settings: UiSettings) -> FastAPI:
         try:
             policy = parse_gate(max_attack_rate, zero, min_exposure)
         except GateConfigError as exc:
-            return problem(str(exc))
+            # keeps the id, so the next change of the form still finds where to answer
+            return HTMLResponse(
+                f'<div id="gate-result" data-testid="gate-result">'
+                f'<p class="alert bad" data-testid="gate-problem">{escape(str(exc))}</p></div>'
+            )
         return templates.TemplateResponse(
             request,
-            "_gate.html",
-            {"gate": gate_view(view.report, view.run_id, policy, database), "v": view,
-             "owasp": owasp_choices()},
+            "_gate_result.html",
+            {"gate": gate_view(view.report, view.run_id, policy, database)},
         )
 
     @app.post("/runs/{run_id}/resume", response_model=None)

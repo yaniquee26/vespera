@@ -54,6 +54,11 @@ dev = [
     "uvicorn>=0.30",
     "python-multipart>=0.0.9",
 ]
+# Browser tests of Studio (tests/e2e, marker e2e); browsers: `playwright install chromium`
+e2e = [
+    "playwright>=1.45",
+    "pytest-playwright>=0.5",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -63,10 +68,14 @@ vespera = ["data/*", "ui/templates/*.html", "ui/static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --cov=vespera --cov-report=term-missing"
+# browser tests need a browser and are run on their own: pytest tests/e2e -m e2e --no-cov
+addopts = "-q --cov=vespera --cov-report=term-missing -m 'not e2e'"
+markers = ["e2e: drives Vespera Studio in a real browser with Playwright"]
 filterwarnings = [
     # Starlette 1.x prefers httpx2 for its test client; httpx still works and is what we ship
     "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+    # pytest-playwright's own base_url fixture, not ours
+    "ignore:Session-scoped fixtures defined as instance methods are deprecated",
 ]
 
 [tool.ruff]

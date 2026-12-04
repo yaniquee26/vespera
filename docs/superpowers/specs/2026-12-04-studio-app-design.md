@@ -130,6 +130,11 @@ A and B share all of the Studio work; A adds packaging at the end. Chosen: A, St
   needed); a Studio run's request is kept in `runs/run_specs.json` in the workspace instead of a
   `run_specs` table, so the storage layer stays unchanged.
 
+- Step 6 as built: Playwright tests in `tests/e2e/` (marker `e2e`, left out of the default
+  `pytest`), a real Studio server on a free port per test, the Edge already on Windows locally
+  (`--browser-channel msedge`) and Chromium in a separate Ubuntu CI job. Step 5 (the Windows
+  app) waits for approval of PyInstaller and pywebview.
+
 ## Constraints kept from the project
 
 Security of ADR-0004 (TrustedHost, CSRF token + Origin + Sec-Fetch-Site on every POST, strict CSP
