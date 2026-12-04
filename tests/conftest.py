@@ -8,6 +8,11 @@ change folder themselves.
 
 import pytest
 
+try:
+    import playwright  # noqa: F401
+except ImportError:  # the browser tests need the `e2e` extra; without it they are not collected
+    collect_ignore = ["e2e"]
+
 
 @pytest.fixture(autouse=True)
 def _empty_working_folder(
