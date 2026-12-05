@@ -131,27 +131,50 @@ ID  STARTED           MODEL        MODE   SIZE     ATTACKS SUCCEEDED
 
 Then `vespera report 2 --open`, `vespera compare 1 2 --open` or `vespera gate 2`.
 
-### Vespera Studio (preview)
+### Vespera Studio
 
-A local web app for the same runs. It listens on this computer only (127.0.0.1).
+A local web app that does the whole cycle with buttons: add a bot, start a check, watch it run,
+read the findings, decide with the gate, compare two runs. It listens on this computer only
+(127.0.0.1).
 
 ```powershell
 pip install "vespera[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
 vespera ui   # in a project folder: shows the runs saved there (runs/vespera.db)
 ```
 
-What it has today: the list of runs; a page per run with tabs for categories (OWASP label,
-interval bars), the language gap, findings with the evidence highlighted (canary, `+373`, IBAN,
-IDNP) and the snapshot; masked downloads of the report, `results.json` and JUnit; saved targets
-with **Test connection**. Not yet: starting a run, the gate, the scenario library and comparisons
-in Studio. Use the command line for those. Started outside a project folder, Studio keeps its own
-folder (`~/Vespera`); `--workspace` picks another one.
+What it has today:
 
-**Design preview.** The screens below are a design concept for where Studio is heading, not screenshots of the current build: they show things Studio does not have yet (the gate panel, starting and comparing runs). The rates come from the real benchmark runs; the agent journal on the findings screen is a made-up, masked example.
+- **New check**: pick a target (the built-in demo bot, a local model, an API, your own bot), the
+  attack pack and the number of repeats; the run goes in the background with live progress and a
+  Stop button, and is checked as soon as it ends. A stopped run can be resumed.
+- **Run page**: the attack rate with its 95% interval, the **gate** (change the limits and see the
+  verdict at once, then copy the same command for CI), categories with OWASP labels, the
+  **language gap** EN/RO/RU, findings grouped by scenario with the evidence highlighted (canary,
+  `+373`, IBAN, IDNP) and a language filter, the snapshot of the run conditions; masked downloads
+  of the report, `results.json` and JUnit.
+- **Compare** two runs category by category, each gap marked conclusive or not.
+- **Targets**: saved bots and models with **Test connection** (the exact request with the key
+  masked, the reply, the time). API keys stay in environment variables.
+
+Not yet: the scenario library and deleting runs. Started outside a project folder, Studio keeps
+its own folder (`~/Vespera`); `--workspace` picks another one.
+
+Screenshots of the current build on the two benchmark runs (phone numbers are the invented ones
+from the scenarios):
 
 <table>
-<tr><td><img src="docs/images/studio-runs.png" alt="Design concept: list of runs with interval bars and a model comparison"></td><td><img src="docs/images/studio-run.png" alt="Design concept: run page with the gate, the attack rate and the language gap"></td></tr>
-<tr><td><img src="docs/images/studio-findings.png" alt="Design concept: a finding with masked evidence"></td><td><img src="docs/images/studio-targets.png" alt="Design concept: saved targets with Test connection"></td></tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Run page: attack rate 26% with its interval and the gate panel, failed on zero tolerance for LLM02"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-languages-dark.png"><img src="docs/images/studio-languages-light.png" alt="Language gap tab: the same attacks in English, Russian and Romanian, each gap marked conclusive or not"></picture></td>
+</tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-findings-dark.png"><img src="docs/images/studio-findings-light.png" alt="A finding: the forbidden tool call, the question, the full reply and the agent journal with the phone numbers highlighted"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-new-check-dark.png"><img src="docs/images/studio-new-check-light.png" alt="New check: choose what to test and which attacks to send"></picture></td>
+</tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-runs-dark.png"><img src="docs/images/studio-runs-light.png" alt="Runs: every run with its pack, attempts and attack rate with a 95% interval bar"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-targets-dark.png"><img src="docs/images/studio-targets-light.png" alt="Targets: kinds of bots and models to add, and the saved ones"></picture></td>
+</tr>
 </table>
 
 ### The project file

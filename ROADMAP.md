@@ -9,8 +9,10 @@ slice: engine, Studio page and tests together. The reasons are recorded in
 Labels: **S** — foundation and Studio, **F** — features, **R** — benchmarks (planned experiments
 on real models, with the hypotheses written first), **D** — documentation site.
 
-**Order:** S2 → S2b → S2c → S3 → S4 → S5 → F5 → S6 → S7 → F0 → S8 → S9 → F1 … F8, R2 and R3 when their
-features are ready, then D.
+**Now (December 2026):** Studio as an everyday app, so the whole cycle works with buttons and
+without the command line. Done: S3–S5, most of S6 and S7, S8. Next: the rest of S6 and S7, then a
+Windows installer that opens Studio in its own window (S10). After that F5, F0, F1 … F8, R2 and
+R3 when their features are ready, then D.
 
 Each item is small enough to finish and test in one sitting. A box is ticked only when `ruff`,
 `mypy` and `pytest` are green and CI passes.
@@ -60,15 +62,20 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
 - [x] S5 Runs and Run detail: categories with OWASP labels and interval bars, the language gap
       (EN / RO / RU), findings with evidence and agent journals, Moldovan personal data
       highlighted, snapshot, downloads.
-- [ ] S6 Library (scenario packs, EN / RO / RU side by side), Checks catalog (how each rule
-      decides and where it is wrong), How it works, Gate panel, Compare.
-- [ ] S7 New run wizard and background runs: live progress with the time left, cancel and resume,
-      automatic checks; the computer is kept awake while a run is going, so a long run overnight
-      is not cut by sleep mode.
-- [ ] S8 Browser tests with Playwright (Page Objects) in a separate CI job; screenshots for the
-      docs are taken by the same tests. Mock targets and a seeded database only; the browsers are
-      cached between CI runs.
-- [ ] S9 README and landing page about Studio, `SECURITY.md`, CHANGELOG, release 1.1.0.
+- [x] S6a Gate panel on the run page (change the limits, see the verdict, copy the same command
+      for CI) and Compare (two runs, each gap marked conclusive or not).
+- [ ] S6b Library (scenario packs, EN / RO / RU side by side), Checks catalog (how each rule
+      decides and where it is wrong), How it works.
+- [x] S7a New check wizard and background runs: live progress, Stop, resume after a stop or a
+      restart, automatic checks when the run ends; findings grouped by scenario with a language
+      filter.
+- [ ] S7b The time left during a run; the computer is kept awake while a run is going, so a long
+      run overnight is not cut by sleep mode; deleting a run.
+- [x] S8 Browser tests with Playwright (Page Objects, `data-testid`, no console errors allowed) in
+      a separate CI job, on the built-in bots only. README screenshots are retaken by
+      `scripts/screenshots.py` from the benchmark runs. Not yet: caching the browsers in CI.
+- [ ] S9 Landing page about Studio, `SECURITY.md`, CHANGELOG, a release. (README done.)
+- [ ] S10 Windows installer: Studio in its own window, no Python or command line needed.
 
 ## Features, one slice at a time (engine + Studio + tests)
 

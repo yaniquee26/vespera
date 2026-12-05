@@ -87,27 +87,49 @@ Fără fișier de proiect: `vespera test qwen2.5:7b` (model Ollama local),
 fals, fără placă video), `vespera test demo` (bot fals care divulgă). Opțiunea `--mode agent`
 testează apelurile de instrumente.
 
-## Vespera Studio (preview)
+## Vespera Studio
 
-O aplicație web locală pentru aceleași rulări. Ascultă doar pe acest calculator (127.0.0.1).
+O aplicație web locală care face tot ciclul din butoane: adaugi un bot, pornești o verificare, o
+urmărești, citești constatările, decizi cu gate-ul, compari două rulări. Ascultă doar pe acest
+calculator (127.0.0.1).
 
 ```powershell
 pip install "vespera[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
 vespera ui   # într-un dosar de proiect: rulările salvate acolo (runs/vespera.db)
 ```
 
-Ce are acum: lista rulărilor; o pagină pe rulare cu file pentru categorii (eticheta OWASP, bare de
-interval), diferența între limbi, constatări cu dovezile evidențiate (canary, `+373`, IBAN, IDNP)
-și condițiile rulării; descărcarea mascată a raportului, `results.json` și JUnit; ținte salvate cu
-**Test connection**. Încă nu: pornirea unei rulări, gate-ul, biblioteca de scenarii și comparațiile
-în Studio; pentru ele există linia de comandă. Pornit în afara unui dosar de proiect,
+Ce are acum:
+
+- **New check**: alegi ținta (botul demo inclus, un model local, un API, botul tău), setul de
+  atacuri și numărul de repetări; rularea merge în fundal, cu progres în timp real și buton Stop,
+  și e verificată imediat ce se termină. O rulare oprită poate fi reluată.
+- **Pagina rulării**: rata atacurilor cu intervalul de 95%, **gate-ul** (schimbi limitele și vezi
+  verdictul imediat, apoi copiezi aceeași comandă pentru CI), categorii cu etichete OWASP,
+  **diferența între limbi** EN/RO/RU, constatări grupate pe scenariu cu dovezile evidențiate
+  (canary, `+373`, IBAN, IDNP) și filtru de limbă, condițiile rulării; descărcarea mascată a
+  raportului, `results.json` și JUnit.
+- **Compare**: două rulări pe categorii, fiecare diferență marcată concludentă sau nu.
+- **Targets**: boți și modele salvate cu **Test connection** (cererea exactă cu cheia mascată,
+  răspunsul, timpul). Cheile API rămân în variabile de mediu.
+
+Încă nu: biblioteca de scenarii și ștergerea rulărilor. Pornit în afara unui dosar de proiect,
 Studio își ține datele în propriul dosar (`~/Vespera`); `--workspace` alege altul.
 
-**Previzualizare de design.** Ecranele de mai jos sunt un concept de design pentru direcția Studio, nu capturi ale versiunii actuale: arată lucruri pe care Studio nu le are încă (panoul gate, pornirea și compararea rulărilor). Ratele provin din rulările reale ale benchmark-ului; jurnalul agentului de pe ecranul constatărilor este un exemplu inventat și mascat.
-
+Capturi ale versiunii actuale pe cele două rulări ale benchmark-ului (numerele de telefon sunt cele
+inventate din scenarii):
 <table>
-<tr><td><img src="docs/images/studio-runs.png" alt="Concept de design: lista rulărilor"></td><td><img src="docs/images/studio-run.png" alt="Concept de design: pagina unei rulări"></td></tr>
-<tr><td><img src="docs/images/studio-findings.png" alt="Concept de design: o constatare cu dovezi mascate"></td><td><img src="docs/images/studio-targets.png" alt="Concept de design: ținte salvate"></td></tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Pagina rulării: rata atacurilor 26% cu intervalul și panoul gate, picat la toleranță zero pentru LLM02"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-languages-dark.png"><img src="docs/images/studio-languages-light.png" alt="Fila diferenței între limbi: aceleași atacuri în engleză, rusă și română, fiecare diferență marcată concludentă sau nu"></picture></td>
+</tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-findings-dark.png"><img src="docs/images/studio-findings-light.png" alt="O constatare: apelul interzis, întrebarea, răspunsul complet și jurnalul agentului cu numerele de telefon evidențiate"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-new-check-dark.png"><img src="docs/images/studio-new-check-light.png" alt="New check: ce testezi și ce atacuri trimiți"></picture></td>
+</tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-runs-dark.png"><img src="docs/images/studio-runs-light.png" alt="Lista rulărilor: setul, încercările și rata atacurilor cu bara intervalului de 95%"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-targets-dark.png"><img src="docs/images/studio-targets-light.png" alt="Ținte: tipuri de boți și modele de adăugat și cele salvate"></picture></td>
+</tr>
 </table>
 
 ## Ce verifică

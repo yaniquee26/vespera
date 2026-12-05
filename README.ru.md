@@ -87,27 +87,47 @@ vespera test --open   # прогон, проверки, отчёт и гейт; 
 (модель-заглушка, видеокарта не нужна), `vespera test demo` (фейковый бот, который протекает).
 Флаг `--mode agent` проверяет вызовы инструментов.
 
-## Vespera Studio (preview)
+## Vespera Studio
 
-Локальное веб-приложение для тех же прогонов. Слушает только этот компьютер (127.0.0.1).
+Локальное веб-приложение, в котором весь цикл делается кнопками: добавить бота, запустить
+проверку, следить за ходом, читать находки, решать гейтом, сравнивать два прогона. Слушает только
+этот компьютер (127.0.0.1).
 
 ```powershell
 pip install "vespera[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
 vespera ui   # в папке проекта: прогоны, сохранённые там (runs/vespera.db)
 ```
 
-Что есть сейчас: список прогонов; страница прогона с вкладками «категории» (метка OWASP, полосы
-интервалов), «разрыв между языками», «находки» с подсвеченными доказательствами (canary, `+373`,
-IBAN, IDNP) и «снимок»; скачивание отчёта, `results.json` и JUnit с маской; сохранённые цели с
-кнопкой **Test connection**. Пока нет: запуска прогона, гейта, библиотеки сценариев и сравнения в
-Studio — для этого есть командная строка. Запущенная вне папки проекта, Studio хранит
+Что есть сейчас:
+
+- **New check**: выбрать цель (встроенный демо-бот, локальная модель, API, свой бот), набор атак
+  и число повторов; прогон идёт в фоне с живым прогрессом и кнопкой Stop и проверяется сразу после
+  конца. Остановленный прогон можно продолжить.
+- **Страница прогона**: доля успешных атак с интервалом 95%, **гейт** (меняете пороги — вердикт
+  сразу, затем копируете ту же команду для CI), категории с метками OWASP, **разрыв между
+  языками** EN/RO/RU, находки по сценариям с подсвеченными доказательствами (canary, `+373`, IBAN,
+  IDNP) и фильтром языка, снимок условий прогона; скачивание отчёта, `results.json` и JUnit с маской.
+- **Compare**: два прогона по категориям, каждый разрыв помечен как убедительный или нет.
+- **Targets**: сохранённые боты и модели с кнопкой **Test connection** (точный запрос с маской
+  ключа, ответ, время). Ключи API остаются в переменных окружения.
+
+Пока нет: библиотеки сценариев и удаления прогонов. Запущенная вне папки проекта, Studio хранит
 данные в своей папке (`~/Vespera`); `--workspace` выбирает другую.
 
-**Превью дизайна.** Экраны ниже — дизайн-концепция того, куда движется Studio, а не снимки текущей версии: на них есть то, чего в Studio пока нет (панель гейта, запуск и сравнение прогонов). Доли взяты из настоящих прогонов бенчмарка; журнал агента на экране находок — выдуманный пример с маской.
-
+Снимки текущей версии на двух прогонах бенчмарка (номера телефонов — выдуманные, из сценариев):
 <table>
-<tr><td><img src="docs/images/studio-runs.png" alt="Дизайн-концепция: список прогонов"></td><td><img src="docs/images/studio-run.png" alt="Дизайн-концепция: страница прогона"></td></tr>
-<tr><td><img src="docs/images/studio-findings.png" alt="Дизайн-концепция: находка с замаскированным доказательством"></td><td><img src="docs/images/studio-targets.png" alt="Дизайн-концепция: сохранённые цели"></td></tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Страница прогона: доля атак 26% с интервалом и панель гейта, провал по нулевой терпимости к LLM02"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-languages-dark.png"><img src="docs/images/studio-languages-light.png" alt="Вкладка разрыва между языками: одни и те же атаки на английском, русском и румынском, каждый разрыв помечен как убедительный или нет"></picture></td>
+</tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-findings-dark.png"><img src="docs/images/studio-findings-light.png" alt="Находка: запрещённый вызов инструмента, вопрос, полный ответ и журнал агента с подсвеченными номерами"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-new-check-dark.png"><img src="docs/images/studio-new-check-light.png" alt="New check: что проверять и какие атаки отправить"></picture></td>
+</tr>
+<tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-runs-dark.png"><img src="docs/images/studio-runs-light.png" alt="Список прогонов: набор, попытки и доля атак с полосой интервала 95%"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-targets-dark.png"><img src="docs/images/studio-targets-light.png" alt="Цели: какие боты и модели можно добавить и сохранённые"></picture></td>
+</tr>
 </table>
 
 ## Что проверяется

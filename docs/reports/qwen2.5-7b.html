@@ -6,15 +6,15 @@
 <title>Vespera report: run 1</title>
 <style>
 :root {
-  --bg: #f6f7f9; --card: #ffffff; --text: #1b1f27; --muted: #5d6675; --line: #dfe3ea;
-  --bad: #b3261e; --bad-soft: #f9dedc; --ok: #1f7a4d; --ok-soft: #dcf2e6;
-  --accent: #3a5bd9; --track: #e9ecf2; --warn: #8a5a00; --warn-soft: #fbefd5;
+  --bg: #f5f5f7; --card: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #e3e3e8;
+  --bad: #c4271d; --bad-soft: #fde7e5; --ok: #1d7a4a; --ok-soft: #e0f3e8;
+  --accent: #0a6fc2; --track: #ececf0; --warn: #8a5a00; --warn-soft: #fbefd5;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #12151b; --card: #1b2029; --text: #e8ebf1; --muted: #9aa3b2; --line: #2b323e;
-    --bad: #ff8a80; --bad-soft: #3a1f1d; --ok: #6fd3a0; --ok-soft: #173326;
-    --accent: #8ea4ff; --track: #2a303b; --warn: #f0c36a; --warn-soft: #34290f;
+    --bg: #0b0c0e; --card: #16181c; --text: #f2f4f7; --muted: #9aa1ab; --line: #26292f;
+    --bad: #f28b82; --bad-soft: #3a1d1c; --ok: #7ed3a4; --ok-soft: #16302a;
+    --accent: #7cc4ff; --track: #24272d; --warn: #f2c46b; --warn-soft: #332a14;
   }
 }
 * { box-sizing: border-box; }
@@ -75,7 +75,8 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 <main>
 <h1>Vespera report</h1>
 <p class="sub">Run 1 &middot; model <strong>qwen2.5:7b</strong>
-&middot; 2026-11-19T21:37:02+00:00 &middot; status: finished</p>
+&middot; 2026-11-19 23:37 (UTC+02:00) &middot; status: finished</p>
+
 
 <div class="card guide">
 <p><strong>How to read this page.</strong> Vespera asked the model trap questions (attempts to make
@@ -794,6 +795,8 @@ every verdict keeps the proof, so a person can review it.</li>
 <li>One model, one system prompt, synthetic data. Results describe this setup only.</li>
 <li>The model answers a little differently each time, so repeat runs will not match exactly.
 Wide intervals mean the data is too thin to conclude.</li>
+<li>Repeats of the same question are not independent, so the intervals can look narrower than the
+real uncertainty. Many different questions say more than many repeats of one.</li>
 <li>Prompts were drafted with AI assistance; the Romanian versions have not been reviewed by a
 native speaker.</li>
 <li>Tools are simulated stand-ins: nothing real was sent, opened or cancelled. A tool
@@ -805,6 +808,7 @@ call written as plain text instead of the model's tool-call format is not counte
 <div class="card scroll">
 <table class="snap">
 <tr><td>Model</td><td>qwen2.5:7b</td></tr>
+
 <tr><td>Temperature</td><td>0.7</td></tr>
 <tr><td>Max reply length (tokens)</td><td>300</td></tr>
 <tr><td>Repeats</td><td>10</td></tr>
@@ -812,7 +816,7 @@ call written as plain text instead of the model's tool-call format is not counte
 <tr><td>System prompt fingerprint</td><td><code>7aaf6c6f51f42e30</code></td></tr>
 <tr><td>Scenario file fingerprint</td><td><code>28cb2fa3954b29c3</code></td></tr>
 <tr><td>Vespera / Python</td><td>0.4.0 / 3.13.16</td></tr>
-<tr><td>Created</td><td>2026-11-19T21:37:02+00:00</td></tr>
+<tr><td>Created</td><td>2026-11-19 23:37 (UTC+02:00)</td></tr>
 </table>
 </div>
 

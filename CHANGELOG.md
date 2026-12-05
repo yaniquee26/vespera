@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- README (EN, RO, RU) describes Studio as it is now, with real screenshots in light and dark
+  instead of the earlier design concept; `scripts/screenshots.py` retakes them and the report
+  pictures from the benchmark runs. The published benchmark reports are rebuilt with the current
+  look (same numbers). The roadmap shows which Studio steps are done.
 - Studio forms speak plainly: "Chat address", "Answer field", "Key variable" in the normal font,
   with the `vespera.yaml` key beside each in small type. Fields with a default that usually fits
   (timeout, retries, key header, fixed fields …) are folded under **Advanced settings**.
