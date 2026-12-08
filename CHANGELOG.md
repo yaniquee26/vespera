@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Ollama is one option among others, not the default. `vespera init --no-interactive` writes a
+  project that points at the built-in demo bot (the fake model for `--agents`), so `vespera test`
+  works at once with no model and no key; the template lists your own bot, then an API (Gemini
+  first), then a local model. The setup questions ask in the same order and offer Gemini, OpenAI,
+  Groq, OpenRouter and LM Studio, and the demo bot.
+- `vespera --version`. `vespera --help` groups the commands: **Start here** (init, test, ui,
+  doctor), **Step by step**, **Results and tools**.
+- `vespera init` no longer refuses the first answer when the answers are piped in from Windows
+  PowerShell 5.1 (it puts an invisible byte order mark before the text).
 - `examples/bank-bot`: a working support bot for an invented bank (FastAPI, a cloud model through
   an OpenAI-style API, keyword search over a small knowledge base, tools with customer data), with
   its own attack pack in EN, RO and RU and a `vespera.yaml` that tests it over HTTP. Two documents

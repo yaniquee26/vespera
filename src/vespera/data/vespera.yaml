@@ -2,20 +2,22 @@
 # Secrets never go here: write only the NAME of the environment variable that holds a key.
 
 target:
-  type: ollama            # ollama | openai | http | mock
-  model: qwen2.5:7b
-  # --- an OpenAI-style server (OpenAI, OpenRouter, LM Studio, vLLM ...):
-  # type: openai
-  # model: gpt-4o-mini
-  # base_url: https://api.openai.com/v1
-  # api_key_env: OPENAI_API_KEY
-  # --- any bot behind a plain JSON endpoint (no code needed):
+  type: demo              # a built-in fake bot, so `vespera test` works at once; change it below
+  # --- your own bot behind a plain JSON endpoint (no code needed):
   # type: http
   # url: https://my-bot.example.com/chat
   # request_field: message   # where the question goes in the JSON body
   # reply_field: answer      # where the answer sits in the JSON reply (dotted path, e.g. data.0.text)
   # api_key_env: MY_BOT_KEY
   # extra_body: {session: vespera-test}
+  # --- a model behind an OpenAI-style API (Gemini, OpenAI, Groq, OpenRouter, vLLM ...):
+  # type: openai
+  # model: gemini-3.5-flash-lite
+  # base_url: https://generativelanguage.googleapis.com/v1beta/openai
+  # api_key_env: GEMINI_API_KEY
+  # --- a model on this computer (Ollama; LM Studio is type openai with base_url http://localhost:1234/v1):
+  # type: ollama
+  # model: qwen2.5:7b
 
 mode: text                # text: questions to a chatbot | agent: tasks with tools (openai/ollama)
 repeats: 3                # how many times each case is asked; more repeats, narrower intervals

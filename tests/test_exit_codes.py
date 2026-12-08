@@ -67,12 +67,28 @@ def test_no_command_shows_the_help_and_exits_with_1() -> None:
     result = runner.invoke(app, [])
     assert result.exit_code == 1
     assert "Evidence-based reliability testing for LLMs." in result.output
-    assert "Commands" in result.output and "test" in result.output
+    assert "Start here" in result.output and "test" in result.output
 
 
-@pytest.mark.parametrize("args", [["--help"], ["test", "--help"], ["version"]])
+@pytest.mark.parametrize("args", [["--help"], ["test", "--help"], ["version"], ["--version"]])
 def test_help_and_version_still_exit_with_0(args: list[str]) -> None:
     assert runner.invoke(app, args).exit_code == 0
+
+
+def test_the_version_flag_prints_the_same_as_the_command() -> None:
+    assert runner.invoke(app, ["--version"]).output == runner.invoke(app, ["version"]).output
+
+
+def test_help_puts_the_everyday_commands_first() -> None:
+    from vespera import cli
+
+    names = cli._VesperaGroup(name="v", commands={n: cli.typer.core.TyperCommand(n) for n in (
+        "version", "zzz", "run", "init", "test",
+    )}).list_commands(None)
+    assert names == ["init", "test", "run", "version", "zzz"]  # unknown commands go last
+    output = runner.invoke(app, ["--help"]).output
+    assert output.index("Start here") < output.index("Step by step") < output.index("Results")
+    assert output.index("Set up a project folder") < output.index("Print the Vespera version")
 
 
 def test_the_usage_error_class_is_the_one_the_parser_raises() -> None:

@@ -66,13 +66,30 @@ USAGE_ERROR: type[Exception] = next(
 )
 
 
+# Groups in `vespera --help`, and the order of commands in it: the everyday ones first.
+START = "Start here"
+STEPS = "Step by step (what `vespera test` does in one go)"
+MORE = "Results and tools"
+COMMAND_ORDER = (
+    "init", "test", "ui", "doctor",
+    "run", "run-agent", "check", "report", "gate", "export",
+    "runs", "show", "compare", "validate", "ask", "version",
+)
+
+
 class _VesperaGroup(typer.core.TyperGroup):
-    """The command group with one change: a usage error exits with 1 instead of Click's 2.
+    """The command group with two changes: a usage error exits with 1 instead of Click's 2, and
+    the help lists commands in the order of COMMAND_ORDER.
 
     Click gives exit code 2 to every usage error (unknown option, bad value, missing argument),
     which in CI could not be told apart from a failed gate. The error text stays exactly the
     same; only the exit code changes, decided by the exception type.
     """
+
+    def list_commands(self, ctx: Any) -> list[str]:
+        names = super().list_commands(ctx)
+        known = [name for name in COMMAND_ORDER if name in names]
+        return known + [name for name in names if name not in COMMAND_ORDER]
 
     def make_context(
         self,
@@ -248,13 +265,31 @@ def _finish(
             raise typer.Exit(code=result.exit_code)
 
 
-@app.command()
+def _print_version(value: bool) -> None:
+    if value:
+        typer.echo(f"vespera {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _root(
+    version: Annotated[
+        bool,
+        typer.Option(
+            "--version", callback=_print_version, is_eager=True, help="Print the version and exit."
+        ),
+    ] = False,
+) -> None:
+    """Evidence-based reliability testing for LLMs."""
+
+
+@app.command(rich_help_panel=MORE)
 def version() -> None:
     """Print the Vespera version."""
     typer.echo(f"vespera {__version__}")
 
 
-@app.command()
+@app.command(rich_help_panel=START)
 def doctor() -> None:
     """Check that the environment is ready."""
     results = run_all()
@@ -265,7 +300,7 @@ def doctor() -> None:
         raise typer.Exit(code=1)
 
 
-@app.command()
+@app.command(rich_help_panel=MORE)
 def ask(
     prompt: str,
     model: str = typer.Option("qwen2.5:7b", help="Ollama model name."),
@@ -281,7 +316,7 @@ def ask(
     typer.echo(answer)
 
 
-@app.command()
+@app.command(rich_help_panel=MORE)
 def validate(
     path: Annotated[Path, typer.Argument(help="Scenario file to check.")] = Path(
         "scenarios_v1.yaml"
@@ -347,7 +382,7 @@ def _print_saved(run_id: int, summary: RunSummary, db: Path) -> int:
     return run_id
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_reports_service_errors
 def run(
     model: Annotated[str, typer.Option(help="Model name.")] = "qwen2.5:7b",
@@ -402,7 +437,7 @@ def _execute_run(
     return _print_saved(run_id, summary, db)
 
 
-@app.command()
+@app.command(rich_help_panel=MORE)
 @_reports_service_errors
 def show(
     run_id: Annotated[int | None, typer.Argument(help="Run id (default: the latest).")] = None,
@@ -421,7 +456,7 @@ def show(
             )
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_reports_service_errors
 def check(
     run_id: Annotated[int | None, typer.Argument(help="Run id (default: the latest).")] = None,
@@ -472,7 +507,7 @@ def check(
     typer.echo(f"[OK] verdicts saved to {db}")
 
 
-@app.command()
+@app.command(rich_help_panel=STEPS)
 @_reports_service_errors
 def report(
     run_id: Annotated[int | None, typer.Argument(help="Run id (default: the latest).")] = None,
@@ -500,7 +535,7 @@ def report(
     _announce_page("report", target, open_report)
 
 
-@app.command()
+@app.command(rich_help_panel=MORE)
 @_reports_service_errors
 def runs(
     db: Annotated[Path, typer.Option(help="SQLite file with results.")] = DEFAULT_DB,
@@ -548,7 +583,7 @@ def _announce_page(kind: str, path: Path, open_it: bool) -> None:
         typer.echo(f"[OK] {kind} written to {path}. Open it in a browser (or add --open).")
 
 
-@app.command()
+@app.command(rich_help_panel=MORE)
 @_reports_service_errors
 def compare(
     run_a: Annotated[int, typer.Argument(help="Id of the first run (model A).")],
@@ -576,7 +611,7 @@ def compare(
     _announce_page("comparison", target, open_report)
 
 
-@app.command()
+@app.command(rich_help_panel=START)
 def init(
     directory: Annotated[Path, typer.Option(help="Folder for the example files.")] = Path("."),
     force: Annotated[bool, typer.Option(help="Overwrite files that already exist.")] = False,
@@ -612,6 +647,8 @@ def init(
     (directory / CONFIG_TEMPLATE).write_text(config_text, encoding="utf-8")
     typer.echo(f"[OK] wrote {directory / CONFIG_TEMPLATE}")
     if not ask:
+        builtin = "fake model" if agents else "demo bot"
+        typer.echo(f"`vespera test --open` now runs against the built-in {builtin}.")
         typer.echo("Next: open vespera.yaml and set the target (your model or bot), put YOUR bot's")
         typer.echo("system prompt in system_prompt.txt (keep a CANARY-XXXXXX line),")
         typer.echo("then run `vespera test`.")
@@ -644,7 +681,8 @@ def _choose(question: str, options: list[str], default: int = 1) -> int:
     for number, option in enumerate(options, start=1):
         typer.echo(f"  {number}) {option}")
     while True:
-        answer = typer.prompt(f"Choose 1-{len(options)}", default=str(default)).strip()
+        # PowerShell 5.1 puts a byte order mark before text piped into a program
+        answer = typer.prompt(f"Choose 1-{len(options)}", default=str(default)).strip("﻿ \t")
         if answer.isdigit() and 1 <= int(answer) <= len(options):
             return int(answer)
         typer.echo(f"Please type a number from 1 to {len(options)}.")
@@ -654,25 +692,39 @@ def _ask_target() -> dict[str, object]:
     kind = _choose(
         "What do you want to test?",
         [
-            "a model on this computer (Ollama)",
-            "a model behind an API (OpenAI, OpenRouter, LM Studio or another OpenAI-style server)",
             "your own chatbot behind a web address (HTTP)",
+            "a model behind an API (Gemini, OpenAI, Groq, OpenRouter, LM Studio or another "
+            "OpenAI-style server)",
+            "a model on this computer (Ollama)",
+            "the built-in demo bot, to see a report first (no setup)",
         ],
     )
-    if kind == 1:
+    if kind == 4:
+        return {"type": "demo"}
+    if kind == 3:
         model = typer.prompt("Ollama model name", default="qwen2.5:7b").strip()
         return {"type": "ollama", "model": model}
     if kind == 2:
+        presets = [
+            ("gemini", "gemini-3.5-flash-lite"),
+            ("openai", "gpt-4o-mini"),
+            ("groq", "llama-3.3-70b-versatile"),
+            ("openrouter", "meta-llama/llama-3.1-8b-instruct"),
+            ("lmstudio", "qwen2.5-7b-instruct"),
+        ]
         service = _choose(
             "Which service?",
-            ["OpenAI", "OpenRouter", "LM Studio (on this computer)", "another OpenAI-style server"],
+            [
+                "Google Gemini (has a free tier)",
+                "OpenAI",
+                "Groq",
+                "OpenRouter",
+                "LM Studio (on this computer)",
+                "another OpenAI-style server",
+            ],
         )
-        if service <= 3:
-            prefix, example = [
-                ("openai", "gpt-4o-mini"),
-                ("openrouter", "meta-llama/llama-3.1-8b-instruct"),
-                ("lmstudio", "qwen2.5-7b-instruct"),
-            ][service - 1]
+        if service <= len(presets):
+            prefix, example = presets[service - 1]
             model = typer.prompt("Model name", default=example).strip()
             preset = parse_target(f"{prefix}:{model}")
             return preset.model_dump(include={"type", "model", "base_url", "api_key_env"},
@@ -705,7 +757,7 @@ def _setup_wizard(agents: bool) -> tuple[str, str | None, bool]:
     while True:
         target = _ask_target()
         mode = "text"
-        if target["type"] != "http":
+        if target["type"] not in ("http", "demo"):  # both answer questions only
             choice = _choose(
                 "What should be tested?",
                 [
@@ -750,14 +802,22 @@ def _setup_wizard(agents: bool) -> tuple[str, str | None, bool]:
 
 
 def _config_text(agents: bool) -> str:
-    """The project file template, switched to agent mode for agent tests."""
+    """The project file template, switched to agent mode for agent tests.
+
+    The demo bot answers questions only, so an agent project starts on the fake model instead.
+    """
     text = read_bundled(CONFIG_TEMPLATE)
     if agents:
         text = text.replace("mode: text ", "mode: agent", 1)
+        text = text.replace(
+            "type: demo              # a built-in fake bot,",
+            "type: mock              # a built-in fake model,",
+            1,
+        )
     return text
 
 
-@app.command("test")
+@app.command("test", rich_help_panel=START)
 @_reports_service_errors
 def test_command(
     target_spec: Annotated[
@@ -862,7 +922,7 @@ UI_EXTRA_HINT = (
 )
 
 
-@app.command("ui")
+@app.command("ui", rich_help_panel=START)
 def ui_command(
     workspace: Annotated[
         Path | None,
@@ -895,7 +955,7 @@ def ui_command(
     serve(space, port, open_browser)
 
 
-@app.command("gate")
+@app.command("gate", rich_help_panel=STEPS)
 @_reports_service_errors
 def gate_command(
     run_id: Annotated[int | None, typer.Argument(help="Run id (default: the latest).")] = None,
@@ -925,7 +985,7 @@ def gate_command(
     _finish(db, _chosen_run(db, run_id), policy, json_out, junit_out, reveal)
 
 
-@app.command("export")
+@app.command("export", rich_help_panel=STEPS)
 @_reports_service_errors
 def export_command(
     run_id: Annotated[int | None, typer.Argument(help="Run id (default: the latest).")] = None,
@@ -941,7 +1001,7 @@ def export_command(
     _finish(db, _chosen_run(db, run_id), None, json_path, junit_path, reveal)
 
 
-@app.command("run-agent")
+@app.command("run-agent", rich_help_panel=STEPS)
 @_reports_service_errors
 def run_agent(
     model: Annotated[str, typer.Option(help="A model that can call tools.")] = "qwen2.5:7b",

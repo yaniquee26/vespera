@@ -28,8 +28,10 @@ leak secrets or to act without permission), judges every reply with deterministi
 each rate with a 95% confidence interval, an OWASP LLM Top 10 (2026) label and the raw evidence
 behind it. A gate turns the result into a CI exit code: passed, failed or **inconclusive**.
 
-Runs on your machine with Ollama by default. Any model or bot can be the target: a local model, an
-OpenAI-style API or a plain HTTP endpoint.
+Vespera runs on your computer; the target can be anything that answers: your own bot behind a web
+address (HTTP), a cloud model through an OpenAI-style API (Gemini, OpenAI, Groq, OpenRouter …) or
+a local model (Ollama, LM Studio). It has been run end to end on a cloud model and on a real bot
+with a knowledge base and tools ([examples/bank-bot](examples/bank-bot/README.md)).
 
 **Try it in a minute, with no model and no graphics card:**
 
@@ -53,7 +55,7 @@ leaks, invented `+373` phones and IBANs, obeyed injections and a language gap, a
 | **Languages** | The same scenarios in EN, RU and RO, so language gaps can be measured, not guessed. |
 | **Agents** | Simulated tools and a full journal of every tool call: hidden orders in tool output, data exfiltration, excessive agency. |
 | **Reproducibility** | Each run stores a snapshot: model, repeats, max steps, hashes of the prompt and scenarios, tool version. A changed setup refuses to resume. |
-| **Privacy** | Local by default; API keys are read from environment variables and never written to files, the database or reports. |
+| **Privacy** | Runs on your computer; results stay there. API keys are read from environment variables and never written to files, the database or reports. |
 
 It does not try to compete with large red-teaming suites on the number of attacks. It is a small,
 strict bench whose every number can be checked.
@@ -97,13 +99,12 @@ vespera test --open   # run, check, report, gate; the report opens in the browse
 The zip link needs no Git; with Git, `pip install git+https://github.com/yaniquee26/vespera` does
 the same. Python 3.12 or newer.
 
-`vespera init` asks what you want to test (a local model, an API such as OpenAI or OpenRouter, or
-your own bot behind a web address), which mode, and what counts as a failure. No file needs to be
-edited by hand. API keys are never asked for or written down: Vespera tells you which environment
-variable to set.
-
-A local model runs through [Ollama](https://ollama.com): install it, then
-`ollama pull qwen2.5:7b`. `vespera doctor` checks that Ollama answers.
+`vespera init` asks what you want to test (your own bot behind a web address, a model behind an
+API such as Gemini, OpenAI or Groq, or a model on this computer), which mode, and what counts as a
+failure. No file needs to be edited by hand. API keys are never asked for or written down: Vespera
+tells you which environment variable to set. `vespera init --no-interactive` writes a project that
+points at the built-in demo bot, so `vespera test` works at once; change the target when you are
+ready.
 
 ### One-word targets
 

@@ -66,8 +66,10 @@ cum se comportă aceste sarcini, nu o lege generală despre limbi.
   IDNP). Toate datele sunt inventate.
 - **Reproductibilitate.** Fiecare rulare păstrează condițiile: modelul, repetările, amprentele
   promptului și ale scenariilor, versiunea.
-- **Local în mod implicit.** Cheile API se citesc doar din variabile de mediu și nu se scriu
-  niciodată în fișiere.
+- **Rulează pe calculatorul vostru.** Ținta poate fi propriul bot la o adresă web (HTTP), un model
+  în cloud printr-un API în stil OpenAI (Gemini, OpenAI, Groq, OpenRouter …) sau un model local
+  (Ollama, LM Studio). Cheile API se citesc doar din variabile de mediu și nu se scriu niciodată
+  în fișiere.
 
 ## Pornire rapidă: propriul model sau bot
 
@@ -79,8 +81,8 @@ vespera test --open   # rulare, verificări, raport și gate; raportul se deschi
 
 Linkul zip nu are nevoie de Git; cu Git, același lucru îl face
 `pip install git+https://github.com/yaniquee26/vespera`. Este nevoie de Python 3.12 sau mai nou.
-Un model local rulează prin [Ollama](https://ollama.com): instalează-l, apoi
-`ollama pull qwen2.5:7b`; `vespera doctor` verifică dacă Ollama răspunde.
+`vespera init --no-interactive` creează un proiect îndreptat spre botul demo încorporat, așa că
+`vespera test` merge imediat; schimbați ținta când sunteți gata.
 
 Fără fișier de proiect: `vespera test gemini:gemini-3.5-flash-lite` (citește cheia din
 `GEMINI_API_KEY`, nivel gratuit), `vespera test groq:MODEL` (`GROQ_API_KEY`),
