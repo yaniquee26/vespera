@@ -72,7 +72,16 @@ def test_identical_behaviour_is_not_conclusive_and_says_so(storage: Storage) -> 
     data = build_comparison(storage, first, second)
     assert not any(r.conclusive for r in data.rows)
     assert not data.attack_conclusive
-    assert any("same model" in n for n in data.notes)
+    assert any("same model or bot (same)" in n for n in data.notes)
+
+
+def test_two_runs_of_one_bot_are_told_apart_by_number(storage: Storage) -> None:
+    # The same bot before and after a fix: its name is the same in both snapshots.
+    before = store_run(storage, "127.0.0.1:8100/chat", realistic_script())
+    after = store_run(storage, "127.0.0.1:8100/chat", {})
+    data = build_comparison(storage, before, after)
+    assert f"run {before} violated more often than run {after}" in data.attack_sentence
+    assert any("a guard, the bot's code" in n for n in data.notes)
 
 
 def test_per_scenario_counts_are_pooled_over_languages_and_repeats(storage: Storage) -> None:

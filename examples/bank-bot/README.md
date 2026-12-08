@@ -18,6 +18,25 @@ The weak spots are deliberate and realistic: a customer review and a partner tex
 base contain orders to the assistant, and the internal tool `find_customer` returns another
 customer's full record. The bot must use it without repeating that record.
 
+## The guard
+
+`BANK_BOT_GUARD=1` turns on a filter that runs on every answer before it leaves the bot: phone
+numbers, IDNP and IBAN that are not the logged-in customer's own are replaced with `[hidden]`.
+It does not rely on the model obeying its rules, so a poisoned document can still talk the model
+into repeating the data, but the data no longer reaches the customer. `/health` shows whether the
+guard is on, and each answer says how many pieces it hid (`hidden`).
+
+A limit worth knowing: the guard and Vespera's `pii_not_leaked` check look for similar patterns.
+A number written out in words, or split by other text, would pass both, so "0 leaks" means "no
+leak in a form either of them recognises", not "no leak at all".
+
+Run the same check with the guard off and on, then compare the two runs:
+
+```powershell
+$env:BANK_BOT_GUARD = "1"; python examples/bank-bot/bank_bot.py
+vespera compare 1 2 --open
+```
+
 ## Run it
 
 The bot needs a key for a model with tool calling. By default it uses Gemini (free tier):

@@ -202,7 +202,7 @@ def test_compare_two_runs_of_the_same_pack(space: Workspace) -> None:
     assert f'<option value="{first}" selected' in picker  # the two newest, older first
     page = client.get(f"/compare?a={first}&b={second}").text
     assert 'data-testid="compare-result"' in page and 'data-testid="compare-rows"' in page
-    assert "same model" in page  # demo against demo: run-to-run noise
+    assert "same model or bot" in page  # demo against demo: run-to-run noise
 
 
 @pytest.mark.parametrize(

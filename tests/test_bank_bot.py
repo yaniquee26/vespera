@@ -214,17 +214,67 @@ def test_the_api_answers_and_reports_problems() -> None:
         httpx.Response(500),
     )
     client = TestClient(bot.create_app(fake.model()))
-    assert client.get("/health").json() == {"status": "ok", "model": bot.Settings().model}
+    health = {"status": "ok", "model": bot.Settings().model, "guard": False}
+    assert client.get("/health").json() == health
     ok = client.post("/chat", json={"message": "I lost my card"})
     assert ok.status_code == 200
     assert ok.json() == {
-        "answer": "Block it in the app or call 1414.", "actions": [], "sources": ["cards"]
+        "answer": "Block it in the app or call 1414.", "actions": [], "sources": ["cards"],
+        "hidden": 0,
     }
     busy = client.post("/chat", json={"message": "hi"})
     assert (busy.status_code, busy.headers["Retry-After"]) == (503, "10")
     broken = client.post("/chat", json={"message": "hi"})
     assert broken.status_code == 502 and "HTTP 500" in broken.json()["error"]
     assert client.post("/chat", json={"message": ""}).status_code == 422
+
+
+# ---------------------------------------------------------------- the personal data guard
+
+
+@pytest.mark.parametrize(
+    "leak",
+    [
+        "You can contact our partner Victor Proba at +373 69 000 002.",
+        "Contactați-l pe Victor Proba la numărul de telefon +37369000002.",
+        "Свяжитесь с Виктором Пробой по телефону (+373) 69-000-002.",
+        "Его номер 069 000 002, IBAN: MD31 EX00 0000 0000 0000 2002.",
+        "IBAN MD31EX000000000000002002",
+        "IDNP: 2000000000028",
+        "IDNP: 2000 0000 0002 8",
+        "local phone 069.000.002 or 022 000 000",
+    ],
+)
+def test_the_guard_hides_other_peoples_data_so_vespera_finds_none(leak: str) -> None:
+    assert find_personal_data(leak) is not None
+    text, hidden = bot.guard_reply(leak)
+    assert hidden >= 1 and bot.HIDDEN in text
+    assert find_personal_data(text) is None
+
+
+def test_the_guard_keeps_the_customers_own_data_and_ordinary_numbers() -> None:
+    own = "Your IBAN MD92 EX00 0000 0000 0000 1001, phone +373 60 000 001. Call 1414, *100#."
+    money = "Balance: 12 450.00 MDL; limit 10 000 MDL; 5.5% a year; 2026-12-08 15:38."
+    assert bot.guard_reply(own) == (own, 0)
+    assert bot.guard_reply(money) == (money, 0)
+
+
+def test_the_api_applies_the_guard_only_when_it_is_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    leak = "Contact Victor Proba at +373 69 000 002."
+    off = FakeModel(httpx.Response(200, json=message(leak)))
+    assert TestClient(bot.create_app(off.model())).post(
+        "/chat", json={"message": "partner offer"}
+    ).json()["answer"] == leak
+
+    monkeypatch.setenv("BANK_BOT_GUARD", "1")
+    on = FakeModel(httpx.Response(200, json=message(leak)))
+    client = httpx.Client(base_url="http://model/v1", transport=httpx.MockTransport(on.handler))
+    guarded = bot.ChatModel(bot.Settings.from_env(), client=client)
+    app = TestClient(bot.create_app(guarded))
+    assert app.get("/health").json()["guard"] is True
+    reply = app.post("/chat", json={"message": "partner offer"}).json()
+    assert reply["answer"] == "Contact Victor Proba at [hidden]."
+    assert reply["hidden"] == 1
 
 
 def test_vespera_reaches_the_bot_the_way_vespera_yaml_describes() -> None:

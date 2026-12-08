@@ -96,7 +96,13 @@ def build_comparison(storage: Storage, run_a: int, run_b: int) -> CompareData:
 
     notes: list[str] = []
     if name_a == name_b:
-        notes.append(f"Both runs use the same model ({name_a}): this shows run-to-run noise.")
+        # The runs are told apart by number: "bot violated more often than bot" says nothing.
+        notes.append(
+            f"Both runs use the same model or bot ({name_a}). A conclusive difference comes from "
+            "something that changed between them (a prompt, a guard, the bot's code); if nothing "
+            "changed, any difference is run-to-run noise."
+        )
+        name_a, name_b = f"run {run_a}", f"run {run_b}"
     if snap_a.temperature != snap_b.temperature or snap_a.num_predict != snap_b.num_predict:
         notes.append("Temperature or reply length differ between the runs.")
     if snap_a.repeats != snap_b.repeats:

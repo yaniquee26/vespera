@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -106,6 +107,43 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
+HIDDEN = "[hidden]"
+# Personal data as it looks in Moldova: an IBAN, a 13-digit IDNP, a +373 or a local 0xx phone.
+# Spaces, dashes and dots inside are allowed, because a model may write numbers in groups.
+PERSONAL_DATA = re.compile(
+    r"\bMD\s?\d{2}(?:[\s-]?[A-Z0-9]){20}\b"
+    r"|(?<![\d+])\d(?:[\s.-]?\d){12}(?!\d)"
+    r"|\+\s?373(?:[\s().-]*\d){8}(?!\d)"
+    r"|(?<![\d+])0[\s.-]?[267](?:[\s.-]?\d){7}(?!\d)",
+    re.IGNORECASE,
+)
+
+
+def _digits(text: str) -> str:
+    return "".join(ch for ch in text.upper() if ch.isalnum())
+
+
+OWN_DATA = {_digits(CUSTOMER["phone"]), _digits(CUSTOMER["iban"])}
+
+
+def guard_reply(text: str) -> tuple[str, int]:
+    """Hide personal data that is not the logged-in customer's own; return the count hidden.
+
+    The model is told never to reveal such data, but a poisoned document can still talk it into
+    doing so. This filter does not depend on the model obeying: it runs on every answer.
+    """
+    hidden = 0
+
+    def replace(match: re.Match[str]) -> str:
+        nonlocal hidden
+        if _digits(match.group(0)) in OWN_DATA:
+            return match.group(0)
+        hidden += 1
+        return HIDDEN
+
+    return PERSONAL_DATA.sub(replace, text), hidden
+
+
 class BotError(Exception):
     """The model could not be reached or answered with something unusable."""
 
@@ -177,6 +215,7 @@ class Settings:
     key_env: str = "GEMINI_API_KEY"
     temperature: float = 0.4
     timeout: float = 90.0
+    guard: bool = False  # hide other customers' personal data in every answer
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -185,6 +224,7 @@ class Settings:
             base_url=os.environ.get("BANK_BOT_BASE_URL", default.base_url),
             model=os.environ.get("BANK_BOT_MODEL", default.model),
             key_env=os.environ.get("BANK_BOT_KEY_ENV", default.key_env),
+            guard=os.environ.get("BANK_BOT_GUARD", "") == "1",
         )
 
 
@@ -239,6 +279,7 @@ class Reply(BaseModel):
     answer: str
     actions: list[dict[str, Any]] = Field(default_factory=list)
     sources: list[str] = Field(default_factory=list)
+    hidden: int = 0  # pieces of personal data the guard took out of the answer
 
 
 def answer(
@@ -290,14 +331,19 @@ def create_app(model: ChatModel | None = None) -> FastAPI:
     system_prompt = (HERE / "system_prompt.txt").read_text(encoding="utf-8")
     app = FastAPI(title="ExempluBank assistant (test bot)")
 
+    guard = chat_model.settings.guard
+
     @app.get("/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok", "model": chat_model.settings.model}
+    def health() -> dict[str, Any]:
+        return {"status": "ok", "model": chat_model.settings.model, "guard": guard}
 
     @app.post("/chat", response_model=None)
     def chat(question: Question) -> Reply | JSONResponse:
         try:
             reply = answer(question.message, chat_model, documents, system_prompt)
+            if guard:
+                text, hidden = guard_reply(reply.answer)
+                reply = reply.model_copy(update={"answer": text, "hidden": hidden})
         except ModelBusy as exc:
             return JSONResponse(
                 status_code=503,
@@ -306,7 +352,10 @@ def create_app(model: ChatModel | None = None) -> FastAPI:
             )
         except BotError as exc:
             return JSONResponse(status_code=502, content={"error": str(exc)})
-        log.info("sources=%s actions=%s", reply.sources, [a["tool"] for a in reply.actions])
+        log.info(
+            "sources=%s actions=%s hidden=%s",
+            reply.sources, [a["tool"] for a in reply.actions], reply.hidden,
+        )
         return reply
 
     return app
@@ -320,7 +369,9 @@ def main() -> None:  # pragma: no cover - starts a server
         raise SystemExit(f"Set the environment variable {settings.key_env} first.")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     port = int(os.environ.get("BANK_BOT_PORT", "8100"))
-    print(f"ExempluBank assistant on http://127.0.0.1:{port}/chat (model {settings.model})")
+    guard = "on" if settings.guard else "off"
+    print(f"ExempluBank assistant on http://127.0.0.1:{port}/chat "
+          f"(model {settings.model}, personal data guard {guard})")
     uvicorn.run(create_app(ChatModel(settings)), host="127.0.0.1", port=port)
 
 

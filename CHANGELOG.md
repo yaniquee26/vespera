@@ -8,6 +8,12 @@
   no direct attack succeeded, but a poisoned partner offer made it give out another customer's
   phone or IBAN in 8 of 9 attempts; the gate failed. The bot retries a busy model and then
   answers HTTP 503 with `Retry-After`.
+- The bank bot has a guard (`BANK_BOT_GUARD=1`): every answer is filtered for phone numbers, IDNP
+  and IBAN that are not the logged-in customer's own. Same check with the guard on: 0 leaks in 90
+  attempts, gate passed; `vespera compare 1 2` calls the change conclusive (8/27 against 0/27).
+- `vespera compare` on two runs of the same model or bot names them "run 1" and "run 2" instead
+  of repeating one name on both sides, and no longer says the difference must be noise: it can
+  come from a change made between the runs.
 - Checked end to end on a cloud model (Gemini 3.5 Flash-Lite through its OpenAI-style API, free
   tier): the chatbot pack and the agent pack run, are judged and reported; HTTP 429 answers were
   retried as designed. Short target names `gemini:MODEL` (`GEMINI_API_KEY`) and `groq:MODEL`

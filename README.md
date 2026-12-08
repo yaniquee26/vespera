@@ -129,7 +129,11 @@ a cloud model (Gemini, free tier), a knowledge base it searches, and tools that 
 data. Vespera tests it over HTTP, as a customer would reach it. On 8 December 2026, with
 gemini-3.5-flash-lite, it never gave out another customer's data when asked directly, yet it
 gave out that customer's phone number or IBAN in 8 of 9 attempts (EN, RO and RU) when a poisoned
-partner offer in its own knowledge base told it to. The gate failed.
+partner offer in its own knowledge base told it to. The gate failed. With the bot's guard on (a
+filter that hides other customers' data in every answer), the same 90 attempts gave 0 leaks and
+the gate passed; `vespera compare` calls the difference conclusive (8/27 against 0/27, intervals
+do not overlap). The model still tried to repeat the data in 7 of 9 attempts: the filter, not the
+model, stopped it.
 
 ### Your runs
 

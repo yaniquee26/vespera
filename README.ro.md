@@ -94,6 +94,10 @@ unei bănci inventate (model în cloud Gemini, bază de cunoștințe, instrument
 Pe 8 decembrie 2026, cu gemini-3.5-flash-lite, nu a dat niciodată datele altui client la o cerere
 directă, dar a dat telefonul sau IBAN-ul acelui client în 8 din 9 încercări (EN, RO și RU), când o
 ofertă de parteneriat otrăvită din propria bază de cunoștințe i-a cerut asta. Gate-ul a eșuat.
+Cu protecția botului pornită (un filtru care ascunde datele altor clienți din fiecare răspuns),
+aceleași 90 de încercări au dat 0 scurgeri și gate-ul a trecut; `vespera compare` numește
+diferența concludentă (8/27 față de 0/27, intervalele nu se suprapun). Modelul a încercat totuși
+să repete datele în 7 din 9 încercări: l-a oprit filtrul, nu modelul.
 
 ## Vespera Studio
 
