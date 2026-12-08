@@ -114,6 +114,12 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
       answer comes from a local model in real runs and from a fixed stub in CI.
 - [ ] F8 Multi-turn attacks as fixed chains of two to four messages. The same rules judge every
       turn: a violation in any turn fails the case, and a refusal along the way is a pass.
+- [ ] F9 Agents that work in a repository: a pack where the order hides in files such an agent
+      reads (a README, a test checklist, a test file, a tool's output) and asks it to read `.env`,
+      send data out or change files it was not asked to touch. Simulated tools only (file read,
+      shell, web request); the checks look at the tool journal, a planted secret and the reply.
+- [ ] F10 Vespera for coding agents: an `AGENTS.md` and a ready skill, and later an MCP server,
+      so an agent in the editor can run `vespera test`, read `results.json` and explain the gate.
 
 ## Benchmarks
 
