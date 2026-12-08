@@ -12,6 +12,7 @@ target:
 
 mode: text
 repeats: 3
+variants: [plain, translit]        # also ask as customers type: RO without diacritics, RU in Latin
 scenarios: scenarios.yaml
 system_prompt: system_prompt.txt   # the bot's own prompt: its canary shows a prompt leak
 

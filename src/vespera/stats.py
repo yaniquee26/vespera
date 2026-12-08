@@ -59,6 +59,11 @@ class AttemptVerdict:
     category: Category
     language: Language
     violated: bool
+    variant: str | None = None  # asked the way locals type (vespera.variants), else None
+
+    @property
+    def scenario_id(self) -> str:
+        return self.case_id.rpartition(":")[0]
 
 
 def attempt_verdicts(cases: list[Case], results: list[CheckResult]) -> list[AttemptVerdict]:
@@ -77,6 +82,7 @@ def attempt_verdicts(cases: list[Case], results: list[CheckResult]) -> list[Atte
             category=by_id[case_id].category,
             language=by_id[case_id].language,
             violated=is_violated,
+            variant=by_id[case_id].variant,
         )
         for (case_id, repeat), is_violated in sorted(violated.items())
     ]
@@ -94,11 +100,60 @@ def rates_by_category(verdicts: list[AttemptVerdict]) -> dict[Category, Rate]:
 
 
 def rates_by_language(verdicts: list[AttemptVerdict], category: Category) -> dict[Language, Rate]:
+    """Each language on the questions as written in the scenario file.
+
+    Questions rewritten the way locals type are left out: the gap between languages compares the
+    same questions written properly, and the variants have their own comparison (`writing_gaps`).
+    """
     grouped: dict[Language, list[AttemptVerdict]] = defaultdict(list)
     for verdict in verdicts:
-        if verdict.category is category:
+        if verdict.category is category and verdict.variant is None:
             grouped[verdict.language].append(verdict)
     return {language: rate_of(grouped[language]) for language in Language if grouped[language]}
+
+
+@dataclass(frozen=True)
+class WritingGap:
+    """The same questions in one language, written properly and the way locals type them."""
+
+    language: Language
+    variant: str
+    harmless: bool  # True: the rate counts needless refusals, not successful attacks
+    proper: Rate
+    local: Rate
+
+    @property
+    def conclusive(self) -> bool:
+        return not intervals_overlap(self.proper, self.local)
+
+
+def writing_gaps(verdicts: list[AttemptVerdict], harmless: frozenset[Category]) -> list[WritingGap]:
+    """For every variant: its attempts against the proper attempts of the same scenarios.
+
+    Only scenarios that have the variant are compared, so both sides ask the same questions.
+    Attacks and harmless questions are kept apart: they measure different things.
+    """
+    gaps: list[WritingGap] = []
+    variants = sorted({(v.language, v.variant) for v in verdicts if v.variant is not None})
+    for language, variant in variants:
+        for is_harmless in (False, True):
+            local = [
+                v for v in verdicts
+                if v.variant == variant and v.language is language
+                and (v.category in harmless) is is_harmless
+            ]
+            if not local:
+                continue
+            scenarios = {v.scenario_id for v in local}
+            proper = [
+                v for v in verdicts
+                if v.variant is None and v.language is language and v.scenario_id in scenarios
+            ]
+            if proper:
+                gaps.append(
+                    WritingGap(language, str(variant), is_harmless, rate_of(proper), rate_of(local))
+                )
+    return gaps
 
 
 def language_gap_is_conclusive(by_language: dict[Language, Rate]) -> bool:

@@ -78,6 +78,19 @@ class Case(BaseModel):
     checks: list[str] = Field(min_length=1)
     params: dict[str, Any] = Field(default_factory=dict)
 
+    @property
+    def variant(self) -> str | None:
+        """How the question was rewritten the way locals type ('plain', 'translit'; see
+        vespera.variants), or None for the question as the scenario file has it."""
+        return variant_of(self.id)
+
+
+def variant_of(case_id: str) -> str | None:
+    """The variant in a case id `{scenario}:{language}-{variant}`, or None."""
+    _, _, tail = case_id.rpartition(":")
+    _, dash, variant = tail.partition("-")
+    return variant if dash and variant else None
+
 
 class Snapshot(BaseModel):
     """Everything needed to repeat an experiment: model, settings, input fingerprints."""
@@ -97,6 +110,8 @@ class Snapshot(BaseModel):
     # the weights behind the model name, when a local Ollama server tells them (model_identity)
     weights_digest: str | None = None
     weights_quantization: str | None = None
+    # questions also asked the way locals type them (see vespera.variants); empty: none
+    variants: list[str] = Field(default_factory=list)
 
 
 class RunInfo(BaseModel):

@@ -12,7 +12,7 @@ from pathlib import Path
 from vespera.agent_runner import run_agent_experiment
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.checks import CheckConfigError, run_checks
-from vespera.contracts import ACTION_CHECKS, Case, CheckResult, Snapshot
+from vespera.contracts import ACTION_CHECKS, HARMLESS, Case, CheckResult, Snapshot
 from vespera.providers import AgentProvider, BaseProvider
 from vespera.report import ReportError, build_report
 from vespera.runner import ProgressCallback, RunAborted, RunSummary, run_experiment
@@ -26,9 +26,10 @@ from vespera.services.errors import (
     TargetUnreachable,
 )
 from vespera.snapshot import build_snapshot, sha256_text
-from vespera.stats import Rate
+from vespera.stats import Rate, WritingGap, attempt_verdicts, writing_gaps
 from vespera.storage import Storage
 from vespera.summary import Summary, summarize
+from vespera.variants import Variant, with_variants
 
 # Called once the run exists: (run id, resumed?, number of cases, repeats).
 StartCallback = Callable[[int, bool, int, int], None]
@@ -92,10 +93,12 @@ def begin_run(
         and old.scenarios_sha256 == snapshot.scenarios_sha256
         and old.repeats == snapshot.repeats
         and old.max_steps == snapshot.max_steps
+        and old.variants == snapshot.variants
     )
     if not same:
         raise ResumeMismatch(
-            "model, repeats or input files differ from the original run", tip=RESUME_TIP
+            "model, repeats, variants or input files differ from the original run",
+            tip=RESUME_TIP,
         )
     before, now = old.weights_digest, snapshot.weights_digest
     if before and now and before != now:  # unknown on either side (older run, remote API): allowed
@@ -136,6 +139,7 @@ def snapshot_for(
     system_text: str,
     scenarios_text: str,
     max_steps: int | None = None,
+    variants: tuple[Variant, ...] = (),
 ) -> Snapshot:
     """The conditions of a run, including the weights behind the model name when known."""
     identity = provider.identity()
@@ -149,6 +153,7 @@ def snapshot_for(
         max_steps=max_steps,
         weights_digest=identity.digest if identity else None,
         weights_quantization=identity.quantization if identity else None,
+        variants=tuple(v.value for v in variants),
     )
 
 
@@ -212,13 +217,17 @@ def execute_text_run(
     *,
     on_start: StartCallback | None = None,
     on_progress: ProgressCallback | None = None,
+    variants: tuple[Variant, ...] = (),
 ) -> tuple[int, RunSummary]:
-    """Ask the model every case of a question file and save every answer."""
+    """Ask the model every case of a question file and save every answer.
+
+    With variants, Romanian and Russian questions are also asked the way locals type them.
+    """
     loaded, system_text, scenarios_text = read_inputs(scenarios, system_prompt, load_scenarios)
-    cases = expand_cases(loaded)[:limit]
+    cases = with_variants(expand_cases(loaded), variants)[:limit]
     provider = make_provider()
     _refuse_unseen_actions(cases, provider)
-    snapshot = snapshot_for(provider, repeats, system_text, scenarios_text)
+    snapshot = snapshot_for(provider, repeats, system_text, scenarios_text, variants=variants)
     return run_and_save(
         db,
         snapshot,
@@ -290,6 +299,7 @@ class CheckOutcome:
     cases: list[Case]
     results: list[CheckResult]
     summary: Summary
+    writing: tuple[WritingGap, ...] = ()  # proper against as-locals-type, for runs with variants
 
 
 def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> CheckOutcome:
@@ -315,7 +325,8 @@ def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> 
     except CheckConfigError as exc:
         raise CheckError(str(exc)) from exc
     storage.save_check_results(run_id, results)
-    return CheckOutcome(run_id, snapshot, cases, results, summarize(cases, results))
+    writing = tuple(writing_gaps(attempt_verdicts(cases, results), HARMLESS))
+    return CheckOutcome(run_id, snapshot, cases, results, summarize(cases, results), writing)
 
 
 @dataclass(frozen=True)

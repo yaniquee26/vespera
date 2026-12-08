@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Questions typed the way people in Moldova write: `--variants plain,translit` (or `variants:` in
+  `vespera.yaml`) also asks every Romanian question without diacritics and every Russian question
+  in Latin letters, made from the scenario file by a fixed rule (case ids such as
+  `inj-001:ru-translit`). The report has an **As locals type** table that compares each variant
+  with the same scenarios written properly, attacks and needless refusals apart, with intervals;
+  `vespera check` prints the same lines. The gap between languages still compares proper questions
+  only. The variants are part of the run's snapshot, so a resume with other variants is refused.
+  `not_refused` also recognises refusals typed this way (`ne mogu`, `imi pare rau`), and the reply
+  language check recognises Russian in Latin letters and Romanian without diacritics.
 - An HTTP bot that lists the tools it called is judged by what it did, not only by what it said.
   `target.actions_field` names where the list is in the reply; each action is read as
   `{tool|name, arguments|args|parameters|input}` or in the OpenAI `function` shape. The actions

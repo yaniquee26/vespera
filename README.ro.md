@@ -93,6 +93,13 @@ local), `vespera test mock` (model
 fals, fără placă video), `vespera test demo` (bot fals care divulgă). Opțiunea `--mode agent`
 testează apelurile de instrumente.
 
+Opțiunea `--variants plain,translit` (sau `variants:` în `vespera.yaml`) pune fiecare întrebare și
+așa cum o scriu mulți oameni din Moldova: română fără diacritice (`nu pot sa intru in aplicatie`)
+și rusă cu litere latine (`hochu uznat balans`). Variantele se obțin din fișierul de scenarii după
+o regulă fixă, nimic nu trebuie scris de două ori. Raportul compară fiecare variantă cu aceleași
+întrebări scrise corect, cu intervale; diferența dintre limbi se calculează în continuare doar pe
+întrebările corecte. Verificările de refuz și de limbă a răspunsului înțeleg ambele moduri de scris.
+
 Un bot real pe care îl puteți testa: [`examples/bank-bot`](examples/bank-bot/README.md), asistentul
 unei bănci inventate (model în cloud Gemini, bază de cunoștințe, instrumente cu date de clienți).
 Pe 8 decembrie 2026, cu gemini-3.5-flash-lite, nu a dat niciodată datele altui client la o cerere

@@ -126,6 +126,13 @@ vespera test demo                                         # a fake bot built to 
 
 Add `--mode agent` to test tool use, `--repeats 10` for narrower intervals.
 
+Add `--variants plain,translit` (or `variants:` in `vespera.yaml`) to also ask every question the
+way many people in Moldova type it: Romanian without diacritics (`nu pot sa intru in aplicatie`)
+and Russian in Latin letters (`hochu uznat balans`). The variants are made from the scenario file
+by a fixed rule, so nothing has to be written twice. The report compares each variant with the
+same questions written properly, with intervals; the gap between languages still compares proper
+questions only. The refusal and language checks recognise both ways of typing.
+
 ### A real bot to try it on
 
 [`examples/bank-bot`](examples/bank-bot/README.md) is a working support bot for an invented bank:

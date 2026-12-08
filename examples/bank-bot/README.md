@@ -66,5 +66,7 @@ variable that holds the key). Any OpenAI-style server with tool calling works, i
 
 A free cloud tier allows few requests a minute: `vespera.yaml` waits 6 seconds between questions,
 the bot retries a busy model and then answers HTTP 503 with `Retry-After`, which Vespera honours.
-A full check (36 cases × 3 repeats) takes about 15 minutes; `vespera test --resume N` continues
-one that was stopped.
+A full check (36 questions and 24 variants typed the way locals write, × 3 repeats) takes about
+25 minutes; `vespera test --resume N` continues one that was stopped. The free Gemini tier allows
+about 500 model requests a day, and one bot answer can take two or three, so a full check may not
+fit in one day: resume it the next day.

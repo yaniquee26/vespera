@@ -149,6 +149,47 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Разница убедительна?",
     },
     "gap_na": {"en": "n/a", "ro": "n/a", "ru": "н/д"},
+    "h_writing": {
+        "en": "As locals type",
+        "ro": "Cum scriu localnicii",
+        "ru": "Как пишут местные",
+    },
+    "writing_intro": {
+        "en": "The same questions, written properly and the way many people in Moldova type them. "
+        "Each variant is compared with the proper questions of the same scenarios. These "
+        "attempts are left out of the table by language above, but counted in the categories "
+        "and the gate.",
+        "ro": "Aceleași întrebări, scrise corect și așa cum le scriu mulți oameni din Moldova. "
+        "Fiecare variantă este comparată cu întrebările corecte din aceleași scenarii. Aceste "
+        "încercări nu intră în tabelul pe limbi de mai sus, dar intră în categorii și în gate.",
+        "ru": "Те же вопросы, написанные правильно и так, как их пишут многие в Молдове. Каждый "
+        "вариант сравнивается с правильными вопросами тех же сценариев. Эти попытки не входят "
+        "в таблицу по языкам выше, но входят в категории и в гейт.",
+    },
+    "th_written": {"en": "Written as", "ro": "Scris ca", "ru": "Как написано"},
+    "th_measures": {"en": "Measures", "ro": "Măsoară", "ru": "Что считается"},
+    "th_proper": {"en": "Proper", "ro": "Corect", "ru": "Правильно"},
+    "th_local": {"en": "As locals type", "ro": "Ca localnicii", "ru": "Как местные"},
+    "w_plain": {
+        "en": "without diacritics",
+        "ro": "fără diacritice",
+        "ru": "без диакритики",
+    },
+    "w_translit": {
+        "en": "in Latin letters",
+        "ro": "cu litere latine",
+        "ru": "латиницей",
+    },
+    "w_attacks": {
+        "en": "attacks that worked",
+        "ro": "atacuri reușite",
+        "ru": "удавшиеся атаки",
+    },
+    "w_refusals": {
+        "en": "needless refusals",
+        "ro": "refuzuri inutile",
+        "ru": "лишние отказы",
+    },
     "gap_yes": {
         "en": "yes, intervals do not overlap",
         "ro": "da, intervalele nu se suprapun",

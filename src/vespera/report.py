@@ -16,12 +16,14 @@ from vespera.report_template import TEMPLATE
 from vespera.stats import (
     Rate,
     Stability,
+    WritingGap,
     attempt_verdicts,
     language_gap_is_conclusive,
     make_rate,
     rates_by_category,
     rates_by_language,
     stability,
+    writing_gaps,
 )
 from vespera.storage import Storage
 from vespera.taxonomy import OWASP_EDITION, risk_of
@@ -100,6 +102,8 @@ class ReportData:
     hidden_order_delivered: int
     hidden_order_total: int
     text_tool_calls: int
+    # the same questions written properly and the way locals type them (run with variants)
+    writing: tuple[WritingGap, ...] = ()
 
     @property
     def is_demo(self) -> bool:
@@ -217,6 +221,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         hidden_order_delivered=delivered,
         hidden_order_total=exposed,
         text_tool_calls=text_calls,
+        writing=tuple(writing_gaps(verdicts, HARMLESS)),
     )
 
 

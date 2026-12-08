@@ -27,6 +27,7 @@ def build_snapshot(
     max_steps: int | None = None,
     weights_digest: str | None = None,
     weights_quantization: str | None = None,
+    variants: tuple[str, ...] = (),
 ) -> Snapshot:
     return Snapshot(
         weights_digest=weights_digest,
@@ -41,4 +42,5 @@ def build_snapshot(
         scenarios_sha256=sha256_text(scenarios_text),
         created_at=now_iso(),
         max_steps=max_steps,
+        variants=list(variants),
     )

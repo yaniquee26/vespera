@@ -126,6 +126,8 @@ class ProjectConfig(BaseModel):
     repeats: int | None = Field(default=None, ge=1)
     limit: int | None = Field(default=None, ge=1)
     max_steps: int | None = Field(default=None, ge=1, le=20)  # agent mode
+    # text mode: also ask the questions the way locals type (vespera.variants)
+    variants: list[Literal["plain", "translit"]] = Field(default_factory=list)
     scenarios: Path | None = None
     system_prompt: Path | None = None
     report: Path | None = None

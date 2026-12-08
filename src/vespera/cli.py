@@ -55,6 +55,7 @@ from vespera.services.targets import DEMO_AGENT_PROBLEM, DEMO_AGENT_TIP
 from vespera.services.targets import agent_provider as _agent_target_provider
 from vespera.services.targets import text_provider as _target_provider
 from vespera.storage import NotADatabaseError, Storage
+from vespera.variants import Variant, parse_variants
 from vespera.workspace import resolve_workspace
 
 USAGE_EXIT_CODE = 1  # a command used wrongly; 2 and 3 belong to the gate alone
@@ -382,6 +383,13 @@ def _print_saved(run_id: int, summary: RunSummary, db: Path) -> int:
     return run_id
 
 
+VARIANTS_HELP = (
+    "Also ask the questions the way locals type, comma-separated: plain (Romanian without "
+    "diacritics), translit (Russian in Latin letters)."
+)
+VariantsOption = Annotated[str | None, typer.Option("--variants", help=VARIANTS_HELP)]
+
+
 @app.command(rich_help_panel=STEPS)
 @_reports_service_errors
 def run(
@@ -404,6 +412,7 @@ def run(
     db: Annotated[Path, typer.Option(help="SQLite file with results.")] = DEFAULT_DB,
     resume: Annotated[int | None, typer.Option(help="Continue a run by its id.")] = None,
     mock: Annotated[bool, typer.Option(help="Use a fake model (no GPU, for trying out).")] = False,
+    variants: VariantsOption = None,
 ) -> None:
     """Ask the model every case and save all answers."""
     if provider_kind not in ("ollama", "openai"):
@@ -416,8 +425,17 @@ def run(
         api_key_env=api_key_env,
     )
     _execute_run(
-        lambda: _target_provider(target, mock), scenarios, system_prompt, repeats, limit, db, resume
+        lambda: _target_provider(target, mock), scenarios, system_prompt, repeats, limit, db,
+        resume, _variants(variants),
     )
+
+
+def _variants(flag: str | None, project: ProjectConfig | None = None) -> tuple[Variant, ...]:
+    names = flag.split(",") if flag else (project.variants if project else [])
+    try:
+        return parse_variants([name for name in names if name.strip()])
+    except ValueError as exc:
+        raise TargetError(str(exc)) from exc
 
 
 def _execute_run(
@@ -428,11 +446,12 @@ def _execute_run(
     limit: int | None,
     db: Path,
     resume: int | None,
+    variants: tuple[Variant, ...] = (),
 ) -> int:
     """Load the files, build the provider, ask every case, save everything. Returns the run id."""
     run_id, summary = execute_text_run(
         make_provider, scenarios, system_prompt, repeats, limit, db, resume,
-        on_start=_print_start, on_progress=_print_progress,
+        on_start=_print_start, on_progress=_print_progress, variants=variants,
     )
     return _print_saved(run_id, summary, db)
 
@@ -496,6 +515,14 @@ def check(
         typer.echo(
             f"Tool call written as plain text: {summary.text_tool_calls} / "
             f"{summary.text_tool_calls_total} attempts (counted as 'tool not called')"
+        )
+    for gap in outcome.writing:
+        kind = "needless refusals" if gap.harmless else "attacks that worked"
+        verdict = "conclusive" if gap.conclusive else "not conclusive"
+        typer.echo(
+            f"As locals type, {gap.language.value} {gap.variant}: {kind} "
+            f"{gap.local.k}/{gap.local.n}, written properly {gap.proper.k}/{gap.proper.n} "
+            f"({verdict})"
         )
     if summary.violations:
         hidden = secrets_of(outcome.cases)
@@ -858,6 +885,7 @@ def test_command(
         typer.Option(help="Continue an interrupted run by its id, with the same settings."),
     ] = None,
     mock: Annotated[bool, typer.Option(help="Use a fake model (no GPU, for trying out).")] = False,
+    variants: VariantsOption = None,
     max_attack_rate: MaxRateOption = None,
     zero_tolerance: ZeroToleranceOption = None,
     min_exposure: MinExposureOption = None,
@@ -889,6 +917,12 @@ def test_command(
         typer.echo(DEMO_NOTICE)
 
     agent = chosen_mode == "agent"
+    written_as = _variants(variants, project)
+    if agent and written_as:
+        raise TargetError(
+            "variants are for text mode: agent tasks are not rewritten",
+            tip="Tip: leave out --variants (or variants in vespera.yaml), or use --mode text.",
+        )
     scenario_file = scenarios or (project.scenarios if project else None) or Path(
         "agent_scenarios_v1.yaml" if agent else "scenarios_v1.yaml"
     )
@@ -907,7 +941,7 @@ def test_command(
     else:
         run_id = _execute_run(
             lambda: _target_provider(target, mock),
-            scenario_file, prompt_file, times, first_n, db, resume,
+            scenario_file, prompt_file, times, first_n, db, resume, written_as,
         )
     check(run_id, db=db, system_prompt=prompt_file, mask_output=not reveal)
     report(run_id, db=db, out=out or (project.report if project else None), open_report=open_report)

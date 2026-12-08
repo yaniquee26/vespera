@@ -184,6 +184,31 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
   t('lang_unknown', u=d.language_unknown) }}{% endif %}</p>
 </div>
 
+{% if d.writing %}
+<h2 data-testid="writing">{{ t('h_writing') }}</h2>
+<div class="card scroll">
+<p class="muted">{{ t('writing_intro') }}</p>
+<table>
+<thead><tr><th>{{ t('th_written') }}</th><th>{{ t('th_measures') }}</th>
+<th class="num">{{ t('th_proper') }}</th><th class="num">{{ t('th_local') }}</th>
+<th>{{ t('th_gap') }}</th></tr></thead>
+<tbody>
+{% for g in d.writing %}
+<tr><td>{{ g.language.value | upper }} &middot; {{ t('w_plain') if g.variant == 'plain' else t('w_translit') }}</td>
+<td>{{ t('w_refusals') if g.harmless else t('w_attacks') }}</td>
+<td class="num">{{ g.proper.k }} / {{ g.proper.n }}<br><span class="muted">{{ g.proper.p | pct }}
+  ({{ g.proper.low | pct }}&ndash;{{ g.proper.high | pct }})</span></td>
+<td class="num">{{ g.local.k }} / {{ g.local.n }}<br><span class="muted">{{ g.local.p | pct }}
+  ({{ g.local.low | pct }}&ndash;{{ g.local.high | pct }})</span></td>
+<td>{% if g.conclusive %}<span class="pill warn">{{ t('gap_yes') }}</span>
+  {% else %}<span class="muted">{{ t('gap_no') }}</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+
 <h2>{{ t('h_findings') }}</h2>
 {% for f in d.findings %}
 <div class="card">

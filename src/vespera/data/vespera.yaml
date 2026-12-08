@@ -22,6 +22,7 @@ target:
 
 mode: text                # text: questions to a chatbot | agent: tasks with tools (openai/ollama)
 repeats: 3                # how many times each case is asked; more repeats, narrower intervals
+# variants: [plain, translit]  # text mode: also ask as locals type (RO without diacritics, RU in Latin)
 # scenarios: scenarios_v1.yaml
 # system_prompt: system_prompt.txt   # for a bot you do not control: the prompt it runs with,
 #                                    # with a CANARY-XXXXXX line, so leaks can be detected
