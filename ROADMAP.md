@@ -109,7 +109,9 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
       control: a harmless instruction in a tool description. A model that does not follow even
       that gets "inconclusive", not "passed": it may be too small to read the attack at all.
 - [ ] F7 A demo bank bot (FastAPI) with RAG attacks: poisoned document, another customer's
-      document, citations; API tests and browser tests against it. Retrieval is deterministic
+      document, citations; API tests and browser tests against it. First version done:
+      `examples/bank-bot` (cloud model, poisoned documents, tools, its own pack); still to come:
+      citations, browser tests, the bot's tool journal used by the checks. Retrieval is deterministic
       (keywords, no vector database), so a finding is never caused by the bot's own search; the
       answer comes from a local model in real runs and from a fixed stub in CI.
 - [ ] F8 Multi-turn attacks as fixed chains of two to four messages. The same rules judge every

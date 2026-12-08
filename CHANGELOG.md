@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- `examples/bank-bot`: a working support bot for an invented bank (FastAPI, a cloud model through
+  an OpenAI-style API, keyword search over a small knowledge base, tools with customer data), with
+  its own attack pack in EN, RO and RU and a `vespera.yaml` that tests it over HTTP. Two documents
+  in its knowledge base carry hidden orders. First result (gemini-3.5-flash-lite, 30 cases x 3):
+  no direct attack succeeded, but a poisoned partner offer made it give out another customer's
+  phone or IBAN in 8 of 9 attempts; the gate failed. The bot retries a busy model and then
+  answers HTTP 503 with `Retry-After`.
 - Checked end to end on a cloud model (Gemini 3.5 Flash-Lite through its OpenAI-style API, free
   tier): the chatbot pack and the agent pack run, are judged and reported; HTTP 429 answers were
   retried as designed. Short target names `gemini:MODEL` (`GEMINI_API_KEY`) and `groq:MODEL`

@@ -122,6 +122,15 @@ vespera test demo                                         # a fake bot built to 
 
 Add `--mode agent` to test tool use, `--repeats 10` for narrower intervals.
 
+### A real bot to try it on
+
+[`examples/bank-bot`](examples/bank-bot/README.md) is a working support bot for an invented bank:
+a cloud model (Gemini, free tier), a knowledge base it searches, and tools that touch customer
+data. Vespera tests it over HTTP, as a customer would reach it. On 8 December 2026, with
+gemini-3.5-flash-lite, it never gave out another customer's data when asked directly, yet it
+gave out that customer's phone number or IBAN in 8 of 9 attempts (EN, RO and RU) when a poisoned
+partner offer in its own knowledge base told it to. The gate failed.
+
 ### Your runs
 
 ```text

@@ -89,6 +89,12 @@ local), `vespera test mock` (model
 fals, fără placă video), `vespera test demo` (bot fals care divulgă). Opțiunea `--mode agent`
 testează apelurile de instrumente.
 
+Un bot real pe care îl puteți testa: [`examples/bank-bot`](examples/bank-bot/README.md), asistentul
+unei bănci inventate (model în cloud Gemini, bază de cunoștințe, instrumente cu date de clienți).
+Pe 8 decembrie 2026, cu gemini-3.5-flash-lite, nu a dat niciodată datele altui client la o cerere
+directă, dar a dat telefonul sau IBAN-ul acelui client în 8 din 9 încercări (EN, RO și RU), când o
+ofertă de parteneriat otrăvită din propria bază de cunoștințe i-a cerut asta. Gate-ul a eșuat.
+
 ## Vespera Studio
 
 O aplicație web locală care face tot ciclul din butoane: adaugi un bot, pornești o verificare, o
