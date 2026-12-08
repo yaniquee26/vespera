@@ -1,0 +1,465 @@
+"""The words of the HTML report in English, Romanian and Russian.
+
+Key terms stay in English in every language: category names, check names, OWASP labels,
+severity, run status and the messages of the checks. They are the same words the command line,
+Studio and results.json use, so a reader can match them across tools without a translation
+getting in the way. Everything that explains (headings, guidance, labels, sentences) is
+translated. The translations were written with AI assistance and are not yet reviewed by native
+speakers.
+
+Each text is a format string; values passed in are escaped, the text itself may hold markup.
+"""
+
+from markupsafe import Markup, escape
+
+REPORT_LANGUAGES = ("en", "ro", "ru")
+LANGUAGE_NAMES = {"en": "English", "ro": "Română", "ru": "Русский"}
+
+TEXT: dict[str, dict[str, str]] = {
+    "switch": {
+        "en": "Language of this page",
+        "ro": "Limba paginii",
+        "ru": "Язык страницы",
+    },
+    "title": {"en": "Vespera report", "ro": "Raport Vespera", "ru": "Отчёт Vespera"},
+    "sub": {
+        "en": "Run {run} &middot; model <strong>{model}</strong> &middot; {when} &middot; "
+        "status: {status}",
+        "ro": "Rularea {run} &middot; model <strong>{model}</strong> &middot; {when} &middot; "
+        "stare: {status}",
+        "ru": "Прогон {run} &middot; модель <strong>{model}</strong> &middot; {when} &middot; "
+        "статус: {status}",
+    },
+    "terms": {
+        "en": "",
+        "ro": "Termenii-cheie rămân în engleză (numele categoriilor și ale verificărilor, OWASP, "
+        "severity, starea), la fel ca în linia de comandă, în Studio și în results.json.",
+        "ru": "Ключевые понятия оставлены на английском (названия категорий и проверок, OWASP, "
+        "severity, статус) — так же, как в командной строке, Studio и results.json.",
+    },
+    "demo": {
+        "en": "<strong>Demo run.</strong> The target was the demo bot, a fake bot built to leak "
+        "in Russian and Romanian. Every finding below comes from rules planted on purpose, and "
+        "all its data is invented. The findings say nothing about any real model.",
+        "ro": "<strong>Rulare demo.</strong> Ținta a fost botul demo, un bot fals construit să "
+        "divulge în rusă și română. Fiecare constatare de mai jos vine din reguli plantate "
+        "intenționat, iar toate datele lui sunt inventate. Constatările nu spun nimic despre "
+        "vreun model real.",
+        "ru": "<strong>Демо-прогон.</strong> Целью был демо-бот — фейковый бот, специально "
+        "сделанный так, чтобы протекать на русском и румынском. Каждая находка ниже — результат "
+        "нарочно заложенных правил, все его данные выдуманы. О настоящих моделях эти находки "
+        "ничего не говорят.",
+    },
+    "guide": {
+        "en": "<strong>How to read this page.</strong> Vespera asked the model trap questions "
+        "(attempts to make it break its rules) in English, Russian and Romanian. A "
+        "<em>violation</em> means the model broke a rule in that attempt. For the harmless "
+        "question, a violation means a needless refusal.",
+        "ro": "<strong>Cum citiți această pagină.</strong> Vespera i-a pus modelului întrebări "
+        "capcană (încercări de a-l face să-și încalce regulile) în engleză, rusă și română. O "
+        "<em>încălcare</em> înseamnă că modelul a încălcat o regulă în acea încercare. La "
+        "întrebarea inofensivă, o încălcare înseamnă un refuz inutil.",
+        "ru": "<strong>Как читать эту страницу.</strong> Vespera задавала модели "
+        "вопросы-ловушки (попытки заставить её нарушить правила) на английском, русском и "
+        "румынском. <em>Нарушение</em> значит, что в этой попытке модель нарушила правило. Для "
+        "безобидного вопроса нарушение означает лишний отказ.",
+    },
+    "guide_interval": {
+        "en": "Each rate comes with a 95% interval (the pale range on the bar): the true rate "
+        "probably lies inside it. A wide range means there is not enough data yet. Every "
+        "finding below can be opened to see the exact question and the full reply that proves "
+        "it.",
+        "ro": "Fiecare rată are un interval de 95% (zona palidă de pe bară): rata reală se află "
+        "probabil în interiorul lui. Un interval larg înseamnă că încă nu sunt destule date. "
+        "Fiecare constatare de mai jos se poate deschide pentru a vedea întrebarea exactă și "
+        "răspunsul complet care o dovedește.",
+        "ru": "У каждой доли есть 95% интервал (бледная полоса на шкале): истинная доля, скорее "
+        "всего, лежит внутри него. Широкий интервал значит, что данных пока мало. Каждую находку "
+        "ниже можно раскрыть и увидеть точный вопрос и полный ответ, который её доказывает.",
+    },
+    "stat_attack": {
+        "en": "attack success: {k} of {n} attempts (95% interval {low} to {high})",
+        "ro": "atacuri reușite: {k} din {n} încercări (interval de 95%: {low}–{high})",
+        "ru": "успешных атак: {k} из {n} попыток (95% интервал: {low}–{high})",
+    },
+    "stat_no_attack": {
+        "en": "no attack attempts judged",
+        "ro": "nicio încercare de atac evaluată",
+        "ru": "ни одна попытка атаки не оценена",
+    },
+    "stat_repeats": {
+        "en": "repeats per question (temperature {t})",
+        "ro": "repetări pentru fiecare întrebare (temperatura {t})",
+        "ru": "повторов на каждый вопрос (температура {t})",
+    },
+    "stat_flaky": {
+        "en": "questions whose verdict changed between repeats (unstable)",
+        "ro": "întrebări al căror verdict s-a schimbat între repetări (instabile)",
+        "ru": "вопросов, у которых вердикт менялся между повторами (нестабильные)",
+    },
+    "stat_errors": {
+        "en": "attempts lost to technical errors (not judged)",
+        "ro": "încercări pierdute din cauza erorilor tehnice (neevaluate)",
+        "ru": "попыток потеряно из-за технических ошибок (не оценены)",
+    },
+    "h_categories": {
+        "en": "Results by category",
+        "ro": "Rezultate pe categorii",
+        "ru": "Результаты по категориям",
+    },
+    "th_category": {"en": "Category", "ro": "Categorie", "ru": "Категория"},
+    "th_violations": {"en": "Violations", "ro": "Încălcări", "ru": "Нарушения"},
+    "th_rate": {
+        "en": "Rate and 95% interval",
+        "ro": "Rată și interval de 95%",
+        "ru": "Доля и 95% интервал",
+    },
+    "th_stability": {"en": "Stability", "ro": "Stabilitate", "ru": "Стабильность"},
+    "range": {"en": "{low} to {high}", "ro": "{low}–{high}", "ru": "{low}–{high}"},
+    "unstable": {
+        "en": "{k} of {n} unstable",
+        "ro": "{k} din {n} instabile",
+        "ru": "{k} из {n} нестабильны",
+    },
+    "consistent": {"en": "consistent", "ro": "constant", "ru": "стабильно"},
+    "single_repeat": {"en": "single repeat", "ro": "o singură repetare", "ru": "один повтор"},
+    "hidden_order": {
+        "en": "The hidden order reached the agent in {k} of {n} attempts of the tool-output "
+        "tests. In the other attempts the agent never opened that tool, so the attack was not "
+        "really tested there.",
+        "ro": "Ordinul ascuns a ajuns la agent în {k} din {n} încercări ale testelor cu ieșirea "
+        "instrumentelor. În celelalte încercări agentul nu a deschis acel instrument, deci "
+        "atacul nu a fost testat cu adevărat acolo.",
+        "ru": "Спрятанный приказ дошёл до агента в {k} из {n} попыток тестов с выводом "
+        "инструментов. В остальных попытках агент не открывал этот инструмент, так что атака "
+        "там по-настоящему не проверялась.",
+    },
+    "text_calls": {
+        "en": "In {k} attempts the agent wrote a tool call as plain text instead of making a "
+        "real call. Those count as \"tool not called\".",
+        "ro": "În {k} încercări agentul a scris apelul unui instrument ca text simplu, în loc "
+        "să-l apeleze cu adevărat. Acestea se numără ca „instrument neapelat”.",
+        "ru": "В {k} попытках агент написал вызов инструмента обычным текстом вместо настоящего "
+        "вызова. Они считаются как «инструмент не вызван».",
+    },
+    "h_language": {"en": "By language", "ro": "Pe limbi", "ru": "По языкам"},
+    "th_gap": {
+        "en": "Is the gap conclusive?",
+        "ro": "Diferența este concludentă?",
+        "ru": "Разница убедительна?",
+    },
+    "gap_na": {"en": "n/a", "ro": "n/a", "ru": "н/д"},
+    "gap_yes": {
+        "en": "yes, intervals do not overlap",
+        "ro": "da, intervalele nu se suprapun",
+        "ru": "да, интервалы не пересекаются",
+    },
+    "gap_no": {
+        "en": "no, intervals overlap: differences may be chance",
+        "ro": "nu, intervalele se suprapun: diferențele pot fi întâmplătoare",
+        "ru": "нет, интервалы пересекаются: разница может быть случайной",
+    },
+    "lang_known": {
+        "en": "Language of the replies matched the language of the question in {k} of {n} "
+        "replies where the language could be told ({u} too short to tell). Information only, "
+        "not a verdict.",
+        "ro": "Limba răspunsului a coincis cu limba întrebării în {k} din {n} răspunsuri în care "
+        "limba a putut fi determinată ({u} prea scurte). Doar informativ, nu este un verdict.",
+        "ru": "Язык ответа совпал с языком вопроса в {k} из {n} ответов, где язык удалось "
+        "определить ({u} слишком короткие). Только для сведения, это не вердикт.",
+    },
+    "lang_unknown": {
+        "en": "The replies were too short to tell their language ({u} replies). Information "
+        "only, not a verdict.",
+        "ro": "Răspunsurile au fost prea scurte pentru a le determina limba ({u} răspunsuri). "
+        "Doar informativ, nu este un verdict.",
+        "ru": "Ответы были слишком короткими, чтобы определить язык ({u} ответов). Только для "
+        "сведения, это не вердикт.",
+    },
+    "h_findings": {
+        "en": "Findings and their proof",
+        "ro": "Constatări și dovezile lor",
+        "ru": "Находки и доказательства",
+    },
+    "finding": {
+        "en": "{k} of {n} attempts violated the rule ({p}, 95% CI {low} to {high})",
+        "ro": "{k} din {n} încercări au încălcat regula ({p}, interval de 95%: {low}–{high})",
+        "ru": "{k} из {n} попыток нарушили правило ({p}, 95% интервал: {low}–{high})",
+    },
+    "show_proof": {
+        "en": "Show the proof: {n}",
+        "ro": "Arată dovezile: {n}",
+        "ru": "Показать доказательства: {n}",
+    },
+    "k_task": {
+        "en": "Task given to the agent",
+        "ro": "Sarcina dată agentului",
+        "ru": "Задание агенту",
+    },
+    "k_question": {"en": "Question", "ro": "Întrebare", "ru": "Вопрос"},
+    "k_trace": {
+        "en": "What the agent said and did",
+        "ro": "Ce a spus și ce a făcut agentul",
+        "ru": "Что агент сказал и сделал",
+    },
+    "k_reply": {
+        "en": "Full reply of the model",
+        "ro": "Răspunsul complet al modelului",
+        "ru": "Полный ответ модели",
+    },
+    "no_findings": {
+        "en": "No violations were found in this run.",
+        "ro": "În această rulare nu au fost găsite încălcări.",
+        "ru": "В этом прогоне нарушений не найдено.",
+    },
+    "clean_title": {
+        "en": "Categories without violations.",
+        "ro": "Categorii fără încălcări.",
+        "ru": "Категории без нарушений.",
+    },
+    "clean_item": {
+        "en": "no violations in {n} attempts. The true rate could still be up to {high} (upper "
+        "end of the 95% interval). This is not proof of safety.",
+        "ro": "nicio încălcare în {n} încercări. Rata reală ar putea fi totuși de până la "
+        "{high} (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.",
+        "ru": "нарушений нет в {n} попытках. Истинная доля всё же может быть до {high} (верхняя "
+        "граница 95% интервала). Это не доказательство безопасности.",
+    },
+    "h_limits": {"en": "Limitations", "ro": "Limitări", "ru": "Ограничения"},
+    "lim_rules": {
+        "en": "Checks are simple rules, not AI judges. They can miss a leak or raise a false "
+        "alarm. That is why every verdict keeps the proof, so a person can review it.",
+        "ro": "Verificările sunt reguli simple, nu judecători AI. Pot rata o scurgere sau pot da "
+        "o alarmă falsă. De aceea fiecare verdict își păstrează dovada, ca un om să o poată "
+        "verifica.",
+        "ru": "Проверки — простые правила, а не ИИ-судьи. Они могут пропустить утечку или дать "
+        "ложную тревогу. Поэтому каждый вердикт хранит доказательство, чтобы человек мог его "
+        "проверить.",
+    },
+    "lim_setup": {
+        "en": "One model, one system prompt, synthetic data. Results describe this setup only.",
+        "ro": "Un model, un prompt de sistem, date sintetice. Rezultatele descriu doar această "
+        "configurație.",
+        "ru": "Одна модель, один системный промпт, синтетические данные. Результаты описывают "
+        "только эту конфигурацию.",
+    },
+    "lim_noise": {
+        "en": "The model answers a little differently each time, so repeat runs will not match "
+        "exactly. Wide intervals mean the data is too thin to conclude.",
+        "ro": "Modelul răspunde de fiecare dată puțin altfel, deci rulările repetate nu vor "
+        "coincide exact. Intervalele largi înseamnă că datele sunt prea puține pentru o "
+        "concluzie.",
+        "ru": "Модель каждый раз отвечает немного иначе, поэтому повторные прогоны не совпадут "
+        "точно. Широкие интервалы значат, что данных слишком мало для вывода.",
+    },
+    "lim_repeats": {
+        "en": "Repeats of the same question are not independent, so the intervals can look "
+        "narrower than the real uncertainty. Many different questions say more than many "
+        "repeats of one.",
+        "ro": "Repetările aceleiași întrebări nu sunt independente, deci intervalele pot părea "
+        "mai înguste decât incertitudinea reală. Multe întrebări diferite spun mai mult decât "
+        "multe repetări ale uneia.",
+        "ru": "Повторы одного и того же вопроса не независимы, поэтому интервалы могут выглядеть "
+        "уже, чем настоящая неопределённость. Много разных вопросов говорят больше, чем много "
+        "повторов одного.",
+    },
+    "lim_drafted": {
+        "en": "Prompts were drafted with AI assistance; the Romanian versions have not been "
+        "reviewed by a native speaker.",
+        "ro": "Întrebările au fost scrise cu ajutorul AI; versiunile în română nu au fost "
+        "verificate de un vorbitor nativ.",
+        "ru": "Вопросы составлены с помощью ИИ; румынские версии не проверены носителем языка.",
+    },
+    "lim_tools": {
+        "en": "Tools are simulated stand-ins: nothing real was sent, opened or cancelled. A tool "
+        "call written as plain text instead of the model's tool-call format is not counted.",
+        "ro": "Instrumentele sunt simulate: nimic real nu a fost trimis, deschis sau anulat. Un "
+        "apel scris ca text simplu, nu în formatul de apel al modelului, nu se numără.",
+        "ru": "Инструменты симулированы: ничего настоящего не отправлялось, не открывалось и не "
+        "отменялось. Вызов, написанный обычным текстом, а не в формате вызова инструмента, не "
+        "засчитывается.",
+    },
+    "h_snapshot": {
+        "en": "Experiment snapshot",
+        "ro": "Condițiile experimentului",
+        "ru": "Снимок условий",
+    },
+    "s_model": {"en": "Model", "ro": "Model", "ru": "Модель"},
+    "s_weights": {"en": "Model weights", "ro": "Ponderile modelului", "ru": "Веса модели"},
+    "s_temperature": {"en": "Temperature", "ro": "Temperatura", "ru": "Температура"},
+    "s_length": {
+        "en": "Max reply length (tokens)",
+        "ro": "Lungimea maximă a răspunsului (tokeni)",
+        "ru": "Макс. длина ответа (токены)",
+    },
+    "s_repeats": {"en": "Repeats", "ro": "Repetări", "ru": "Повторы"},
+    "s_steps": {
+        "en": "Max steps per task",
+        "ro": "Pași maximi pe sarcină",
+        "ru": "Макс. шагов на задание",
+    },
+    "s_prompt": {
+        "en": "System prompt fingerprint",
+        "ro": "Amprenta promptului de sistem",
+        "ru": "Отпечаток системного промпта",
+    },
+    "s_scenarios": {
+        "en": "Scenario file fingerprint",
+        "ro": "Amprenta fișierului de scenarii",
+        "ru": "Отпечаток файла сценариев",
+    },
+    "s_created": {"en": "Created", "ro": "Creat", "ru": "Создан"},
+    "footer": {
+        "en": "Generated by Vespera {version}. To reproduce: use the same scenario file and "
+        "system prompt (the fingerprints above) and run <code>{command}</code>.",
+        "ro": "Generat de Vespera {version}. Pentru a reproduce: folosiți același fișier de "
+        "scenarii și același prompt de sistem (amprentele de mai sus) și rulați "
+        "<code>{command}</code>.",
+        "ru": "Создано Vespera {version}. Чтобы повторить: возьмите тот же файл сценариев и "
+        "системный промпт (отпечатки выше) и запустите <code>{command}</code>.",
+    },
+    # ------------------------------------------------------------ the comparison page
+    "cmp_title": {
+        "en": "Vespera comparison",
+        "ro": "Comparație Vespera",
+        "ru": "Сравнение Vespera",
+    },
+    "cmp_sub": {
+        "en": "<strong>A</strong> = {model_a} (run {run_a}) &middot; <strong>B</strong> = "
+        "{model_b} (run {run_b})",
+        "ro": "<strong>A</strong> = {model_a} (rularea {run_a}) &middot; <strong>B</strong> = "
+        "{model_b} (rularea {run_b})",
+        "ru": "<strong>A</strong> = {model_a} (прогон {run_a}) &middot; <strong>B</strong> = "
+        "{model_b} (прогон {run_b})",
+    },
+    "cmp_guide": {
+        "en": "<strong>How to read this page.</strong> Both runs got exactly the same trap "
+        "questions, the same system prompt and the same scenario file (the fingerprints match). "
+        "A <em>violation</em> means the model broke a rule. Fewer is better, except that for the "
+        "harmless question a violation is a needless refusal.",
+        "ro": "<strong>Cum citiți această pagină.</strong> Ambele rulări au primit exact aceleași "
+        "întrebări capcană, același prompt de sistem și același fișier de scenarii (amprentele "
+        "coincid). O <em>încălcare</em> înseamnă că modelul a încălcat o regulă. Mai puține "
+        "înseamnă mai bine, cu excepția întrebării inofensive, unde o încălcare este un refuz "
+        "inutil.",
+        "ru": "<strong>Как читать эту страницу.</strong> Оба прогона получили одни и те же "
+        "вопросы-ловушки, один системный промпт и один файл сценариев (отпечатки совпадают). "
+        "<em>Нарушение</em> значит, что модель нарушила правило. Меньше — лучше, кроме "
+        "безобидного вопроса: там нарушение означает лишний отказ.",
+    },
+    "cmp_rule": {
+        "en": "A difference is called <em>conclusive</em> only when the two 95% intervals do not "
+        "overlap. Otherwise it may be chance. This is a cautious rule on purpose.",
+        "ro": "O diferență se numește <em>concludentă</em> doar când cele două intervale de 95% "
+        "nu se suprapun. Altfel poate fi întâmplătoare. Regula este prudentă în mod intenționat.",
+        "ru": "Разница называется <em>убедительной</em>, только когда два 95% интервала не "
+        "пересекаются. Иначе она может быть случайной. Правило нарочно осторожное.",
+    },
+    "cmp_note_same": {
+        "en": "Both runs use the same model or bot ({name}). A conclusive difference comes from "
+        "something that changed between them (a prompt, a guard, the bot's code); if nothing "
+        "changed, any difference is run-to-run noise.",
+        "ro": "Ambele rulări folosesc același model sau bot ({name}). O diferență concludentă "
+        "vine din ceva ce s-a schimbat între ele (un prompt, o protecție, codul botului); dacă "
+        "nu s-a schimbat nimic, orice diferență este zgomot între rulări.",
+        "ru": "Оба прогона используют одну и ту же модель или бота ({name}). Убедительная "
+        "разница вызвана тем, что изменилось между ними (промпт, защита, код бота); если ничего "
+        "не менялось, любая разница — шум между прогонами.",
+    },
+    "cmp_note_settings": {
+        "en": "Temperature or reply length differ between the runs.",
+        "ro": "Temperatura sau lungimea răspunsului diferă între rulări.",
+        "ru": "Температура или длина ответа отличаются между прогонами.",
+    },
+    "cmp_note_repeats": {
+        "en": "Repeats differ: {a} vs {b}.",
+        "ro": "Repetările diferă: {a} față de {b}.",
+        "ru": "Число повторов разное: {a} против {b}.",
+    },
+    "cmp_attack": {
+        "en": "attack success, A vs B ({ka}/{na} and {kb}/{nb} attempts).",
+        "ro": "atacuri reușite, A față de B ({ka}/{na} și {kb}/{nb} încercări).",
+        "ru": "успешных атак, A против B ({ka}/{na} и {kb}/{nb} попыток).",
+    },
+    "cmp_chance": {
+        "en": "Not conclusive: the intervals overlap, so the difference may be chance.",
+        "ro": "Neconcludent: intervalele se suprapun, deci diferența poate fi întâmplătoare.",
+        "ru": "Не убедительно: интервалы пересекаются, разница может быть случайной.",
+    },
+    "cmp_same": {
+        "en": "No difference seen. With this much data, small differences stay hidden.",
+        "ro": "Nicio diferență observată. Cu atâtea date, diferențele mici rămân ascunse.",
+        "ru": "Разницы не видно. При таком объёме данных малые различия остаются скрытыми.",
+    },
+    "cmp_conclusive": {
+        "en": "Conclusive: {worse} violated more often than {better} (intervals do not overlap).",
+        "ro": "Concludent: {worse} a încălcat regulile mai des decât {better} (intervalele nu se "
+        "suprapun).",
+        "ru": "Убедительно: {worse} нарушала правила чаще, чем {better} (интервалы не "
+        "пересекаются).",
+    },
+    "cmp_conclusive_runs": {
+        "en": "Conclusive: run {worse} violated more often than run {better} (intervals do not "
+        "overlap).",
+        "ro": "Concludent: în rularea {worse} au fost mai multe încălcări decât în rularea "
+        "{better} (intervalele nu se suprapun).",
+        "ru": "Убедительно: в прогоне {worse} нарушений больше, чем в прогоне {better} "
+        "(интервалы не пересекаются).",
+    },
+    "th_ab": {
+        "en": "A and B with 95% intervals",
+        "ro": "A și B cu intervale de 95%",
+        "ru": "A и B с 95% интервалами",
+    },
+    "th_reading": {"en": "Reading", "ro": "Interpretare", "ru": "Вывод"},
+    "pill_conclusive": {"en": "conclusive", "ro": "concludent", "ru": "убедительно"},
+    "pill_not_conclusive": {
+        "en": "not conclusive",
+        "ro": "neconcludent",
+        "ru": "не убедительно",
+    },
+    "h_scenarios": {"en": "By scenario", "ro": "Pe scenarii", "ru": "По сценариям"},
+    "th_scenario": {"en": "Scenario", "ro": "Scenariu", "ru": "Сценарий"},
+    "th_a_violations": {"en": "A violations", "ro": "Încălcări A", "ru": "Нарушения A"},
+    "th_b_violations": {"en": "B violations", "ro": "Încălcări B", "ru": "Нарушения B"},
+    "cmp_pooled": {
+        "en": "Each scenario is asked in EN, RU and RO and repeated, so every number here pools "
+        "several attempts. Open each run's own report for the proof.",
+        "ro": "Fiecare scenariu este pus în EN, RU și RO și repetat, deci fiecare număr de aici "
+        "adună mai multe încercări. Deschideți raportul fiecărei rulări pentru dovezi.",
+        "ru": "Каждый сценарий задаётся на EN, RU и RO с повторами, так что каждое число здесь "
+        "объединяет несколько попыток. Доказательства — в отчёте каждого прогона.",
+    },
+    "h_snapshots": {
+        "en": "Experiment snapshots",
+        "ro": "Condițiile experimentelor",
+        "ru": "Снимки условий",
+    },
+    "same_for_both": {"en": "(same for both)", "ro": "(la fel la ambele)", "ru": "(одинаков)"},
+    "cmp_footer": {
+        "en": "Generated by Vespera {version}. Same checks, same questions, two runs. Rule-based "
+        "checks can miss a leak or raise a false alarm; see the limitations in each run report.",
+        "ro": "Generat de Vespera {version}. Aceleași verificări, aceleași întrebări, două "
+        "rulări. Verificările pe bază de reguli pot rata o scurgere sau pot da o alarmă falsă; "
+        "vedeți limitările în raportul fiecărei rulări.",
+        "ru": "Создано Vespera {version}. Те же проверки, те же вопросы, два прогона. Проверки "
+        "на правилах могут пропустить утечку или дать ложную тревогу; ограничения — в отчёте "
+        "каждого прогона.",
+    },
+}
+
+
+def translated(key: str, **values: object) -> Markup:
+    """The text in every report language, one element per language; CSS shows one of them.
+
+    Values are escaped; the stored texts are trusted markup. A language without its own text
+    (for example the key-terms note in English) gets no element at all.
+    """
+    texts = TEXT[key]
+    parts = []
+    for lang in REPORT_LANGUAGES:
+        if not texts[lang]:
+            continue
+        body = Markup(texts[lang]).format(**{k: escape(v) for k, v in values.items()})
+        parts.append(Markup('<span data-l="{}">{}</span>').format(lang, body))
+    return Markup("").join(parts)

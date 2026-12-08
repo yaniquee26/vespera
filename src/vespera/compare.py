@@ -13,6 +13,7 @@ from jinja2 import Environment, select_autoescape
 from vespera.compare_template import COMPARE_TEMPLATE
 from vespera.contracts import HARMLESS, Category, Snapshot
 from vespera.report import LABELS, ReportError, _percent, _width
+from vespera.report_i18n import LANGUAGE_NAMES, TEXT, translated
 from vespera.stats import (
     AttemptVerdict,
     Rate,
@@ -23,6 +24,21 @@ from vespera.stats import (
     rates_by_category,
 )
 from vespera.storage import Storage
+from vespera.times import readable_time
+
+
+@dataclass(frozen=True)
+class Reading:
+    """A sentence of the comparison as a text key and its values (see report_i18n.TEXT), so the
+    HTML page can show it in every language and Studio can use the English text."""
+
+    conclusive: bool
+    key: str
+    values: dict[str, str]
+
+    @property
+    def sentence(self) -> str:
+        return english(self.key, self.values)
 
 
 @dataclass(frozen=True)
@@ -31,8 +47,15 @@ class CompareRow:
     harmless: bool
     a: Rate
     b: Rate
-    conclusive: bool
-    sentence: str  # plain-language reading of this row
+    reading: Reading  # plain-language reading of this row
+
+    @property
+    def conclusive(self) -> bool:
+        return self.reading.conclusive
+
+    @property
+    def sentence(self) -> str:
+        return self.reading.sentence
 
 
 @dataclass(frozen=True)
@@ -51,25 +74,39 @@ class CompareData:
     snapshot_b: Snapshot
     attack_a: Rate
     attack_b: Rate
-    attack_conclusive: bool
-    attack_sentence: str
+    attack: Reading
     rows: list[CompareRow]
     scenarios: list[ScenarioRow]
-    notes: list[str]
+    note_items: list[Reading]
+
+    @property
+    def attack_conclusive(self) -> bool:
+        return self.attack.conclusive
+
+    @property
+    def attack_sentence(self) -> str:
+        return self.attack.sentence
+
+    @property
+    def notes(self) -> list[str]:
+        return [note.sentence for note in self.note_items]
 
 
-def _sentence(name_a: str, name_b: str, a: Rate, b: Rate) -> tuple[bool, str]:
+def english(key: str, values: dict[str, str]) -> str:
+    """The English text of a report sentence, for Studio and anything else that is not HTML."""
+    return TEXT[key]["en"].format(**values)
+
+
+def _sentence(names: tuple[str, str] | None, runs: tuple[int, int], a: Rate, b: Rate) -> Reading:
+    """Names are None when both runs share one model or bot: then the runs go by number."""
     if intervals_overlap(a, b):
-        return (
-            False,
-            "Not conclusive: the intervals overlap, so the difference may be chance."
-            if a.p != b.p
-            else "No difference seen. With this much data, small differences stay hidden.",
+        return Reading(False, "cmp_chance" if a.p != b.p else "cmp_same", {})
+    worse, better = (0, 1) if a.p > b.p else (1, 0)
+    if names is None:
+        return Reading(
+            True, "cmp_conclusive_runs", {"worse": str(runs[worse]), "better": str(runs[better])}
         )
-    worse, better = (name_a, name_b) if a.p > b.p else (name_b, name_a)
-    return True, (
-        f"Conclusive: {worse} violated more often than {better} (intervals do not overlap)."
-    )
+    return Reading(True, "cmp_conclusive", {"worse": names[worse], "better": names[better]})
 
 
 def _judged(storage: Storage, run_id: int) -> list[AttemptVerdict]:
@@ -92,36 +129,33 @@ def build_comparison(storage: Storage, run_a: int, run_b: int) -> CompareData:
         raise ReportError("the runs used different scenario files: not a fair comparison")
 
     verdicts_a, verdicts_b = _judged(storage, run_a), _judged(storage, run_b)
-    name_a, name_b = snap_a.model, snap_b.model
+    runs = (run_a, run_b)
+    names: tuple[str, str] | None = (snap_a.model, snap_b.model)
 
-    notes: list[str] = []
-    if name_a == name_b:
+    notes: list[Reading] = []
+    if snap_a.model == snap_b.model:
         # The runs are told apart by number: "bot violated more often than bot" says nothing.
-        notes.append(
-            f"Both runs use the same model or bot ({name_a}). A conclusive difference comes from "
-            "something that changed between them (a prompt, a guard, the bot's code); if nothing "
-            "changed, any difference is run-to-run noise."
-        )
-        name_a, name_b = f"run {run_a}", f"run {run_b}"
+        notes.append(Reading(False, "cmp_note_same", {"name": snap_a.model}))
+        names = None
     if snap_a.temperature != snap_b.temperature or snap_a.num_predict != snap_b.num_predict:
-        notes.append("Temperature or reply length differ between the runs.")
+        notes.append(Reading(False, "cmp_note_settings", {}))
     if snap_a.repeats != snap_b.repeats:
-        notes.append(f"Repeats differ: {snap_a.repeats} vs {snap_b.repeats}.")
+        notes.append(
+            Reading(False, "cmp_note_repeats", {"a": str(snap_a.repeats), "b": str(snap_b.repeats)})
+        )
 
     rates_a, rates_b = rates_by_category(verdicts_a), rates_by_category(verdicts_b)
     rows: list[CompareRow] = []
     for category in Category:
         if category not in rates_a or category not in rates_b:
             continue
-        conclusive, sentence = _sentence(name_a, name_b, rates_a[category], rates_b[category])
         rows.append(
             CompareRow(
                 label=LABELS[category],
                 harmless=category in HARMLESS,
                 a=rates_a[category],
                 b=rates_b[category],
-                conclusive=conclusive,
-                sentence=sentence,
+                reading=_sentence(names, runs, rates_a[category], rates_b[category]),
             )
         )
 
@@ -130,7 +164,6 @@ def build_comparison(storage: Storage, run_a: int, run_b: int) -> CompareData:
         return rate_of(attack) if attack else make_rate(0, 0)
 
     attack_a, attack_b = attack_rate(verdicts_a), attack_rate(verdicts_b)
-    attack_conclusive, attack_sentence = _sentence(name_a, name_b, attack_a, attack_b)
 
     cases = {case.id: case for case in storage.get_cases(run_a)}
 
@@ -159,11 +192,10 @@ def build_comparison(storage: Storage, run_a: int, run_b: int) -> CompareData:
         snapshot_b=snap_b,
         attack_a=attack_a,
         attack_b=attack_b,
-        attack_conclusive=attack_conclusive,
-        attack_sentence=attack_sentence,
+        attack=_sentence(names, runs, attack_a, attack_b),
         rows=rows,
         scenarios=scenario_rows,
-        notes=notes,
+        note_items=notes,
     )
 
 
@@ -171,4 +203,6 @@ def render_comparison_html(data: CompareData) -> str:
     environment = Environment(autoescape=select_autoescape(default=True))
     environment.filters["pct"] = _percent
     environment.filters["w"] = _width
-    return environment.from_string(COMPARE_TEMPLATE).render(d=data)
+    environment.filters["when"] = lambda stamp: readable_time(stamp, with_offset=True)
+    environment.globals["t"] = translated
+    return environment.from_string(COMPARE_TEMPLATE).render(d=data, language_names=LANGUAGE_NAMES)

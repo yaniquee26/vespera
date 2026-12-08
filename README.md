@@ -84,7 +84,9 @@ other cells are not conclusive, however big they look. Both models fail the CI g
 </a>
 
 **[Open the live reports →](https://yaniquee26.github.io/vespera/)** (the HTML reports of both
-runs and the model comparison, exactly as Vespera generates them). Full tables, intervals,
+runs and the model comparison, exactly as Vespera generates them; a switch in the top corner shows
+them in English, Romanian or Russian, with key terms such as category and check names kept in
+English). Full tables, intervals,
 unplanned findings and limits: [docs/benchmark/results.md](docs/benchmark/results.md). One task per language, so this shows how
 these tasks behave in each language, not a general law about languages.
 

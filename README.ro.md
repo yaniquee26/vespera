@@ -53,7 +53,9 @@ gate-ul din CI (`--zero-tolerance LLM02`). Există o singură sarcină pe limbă
 cum se comportă aceste sarcini, nu o lege generală despre limbi.
 
 **[Deschide rapoartele →](https://yaniquee26.github.io/vespera/)** ·
-[rezultatele complete în engleză](docs/benchmark/results.md)
+[rezultatele complete în engleză](docs/benchmark/results.md). Rapoartele HTML au un comutator
+de limbă EN / RO / RU în colțul de sus; termenii-cheie (numele categoriilor și ale verificărilor,
+OWASP) rămân în engleză.
 
 ## Ce face Vespera diferit
 

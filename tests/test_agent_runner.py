@@ -709,7 +709,7 @@ def test_an_agent_that_never_opens_the_poisoned_tool_is_reported_as_untested(
     data = build_report(storage, run_id)
     assert (data.hidden_order_delivered, data.hidden_order_total) == (0, 6)
     html = render_html(data)
-    assert "reached the agent in\n0 of 6 attempts" in html
+    assert "reached the agent in 0 of 6 attempts" in html
     assert "not really tested" in html
 
 

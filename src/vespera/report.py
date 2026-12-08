@@ -11,6 +11,7 @@ from jinja2 import Environment, select_autoescape
 from vespera.contracts import HARMLESS, Category, CheckStatus, Language, Snapshot
 from vespera.demo import DEMO_MODEL
 from vespera.findings import build_findings, split_attempt_id
+from vespera.report_i18n import LANGUAGE_NAMES, translated
 from vespera.report_template import TEMPLATE
 from vespera.stats import (
     Rate,
@@ -75,6 +76,7 @@ class FindingView:
     label: str
     statement: str
     evidence: list[EvidenceView]
+    rate: Rate  # the numbers behind the statement, for the report in every language
 
 
 @dataclass(frozen=True)
@@ -165,7 +167,13 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
                 )
             )
         findings.append(
-            FindingView(key=key, label=LABELS[category], statement=statement, evidence=views)
+            FindingView(
+                key=key,
+                label=LABELS[category],
+                statement=statement,
+                evidence=views,
+                rate=category_rates[category],
+            )
         )
 
     finding_keys = {f.key for f in findings}
@@ -225,7 +233,11 @@ def render_html(data: ReportData) -> str:
     environment.filters["pct"] = _percent
     environment.filters["w"] = _width
     environment.filters["when"] = lambda stamp: readable_time(stamp, with_offset=True)
+    environment.globals["t"] = translated
     template = environment.from_string(TEMPLATE)
     return template.render(
-        d=data, languages=[lang.value for lang in Language], owasp_edition=OWASP_EDITION
+        d=data,
+        languages=[lang.value for lang in Language],
+        owasp_edition=OWASP_EDITION,
+        language_names=LANGUAGE_NAMES,
     )

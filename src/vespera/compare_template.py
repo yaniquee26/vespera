@@ -19,7 +19,7 @@ _BAR = """<div class="pair"><span class="who">{who}</span>
     aria-label="Model {who}: {{{{ {r}.p | pct }}}}, interval {{{{ {r}.low | pct }}}} to {{{{ {r}.high | pct }}}}">
     <div class="ci" style="left: {{{{ {r}.low | w }}}}%; width: {{{{ ({r}.high - {r}.low) | w }}}}%"></div>
     <div class="pt" style="left: {{{{ {r}.p | w }}}}%"></div></div>
-  <span class="muted">{{{{ {r}.low | pct }}}} to {{{{ {r}.high | pct }}}}</span></div>"""
+  <span class="muted">{{{{ t('range', low={r}.low | pct, high={r}.high | pct) }}}}</span></div>"""
 
 
 def _bars(prefix: str) -> str:
@@ -41,49 +41,53 @@ COMPARE_TEMPLATE = (
     + """</style>
 </head>
 <body>
+<input type="radio" name="lang" id="lang-en" class="lang-input" checked>
+<input type="radio" name="lang" id="lang-ro" class="lang-input">
+<input type="radio" name="lang" id="lang-ru" class="lang-input">
 <main>
-<h1>Vespera comparison</h1>
-<p class="sub"><strong>A</strong> = {{ d.snapshot_a.model }} (run {{ d.run_a }}) &middot;
-<strong>B</strong> = {{ d.snapshot_b.model }} (run {{ d.run_b }})</p>
+<nav class="langs" aria-label="Language">{{ t('switch') }}
+{% for code, name in language_names.items() %}<label for="lang-{{ code }}" title="{{ name }}"
+  data-testid="lang-{{ code }}">{{ code | upper }}</label>{% endfor %}</nav>
+<h1>{{ t('cmp_title') }}</h1>
+<p class="sub">{{ t('cmp_sub', model_a=d.snapshot_a.model, run_a=d.run_a,
+  model_b=d.snapshot_b.model, run_b=d.run_b) }}</p>
 
 <div class="card guide">
-<p><strong>How to read this page.</strong> Both models got exactly the same trap questions, the same
-system prompt and the same scenario file (the fingerprints match). A <em>violation</em> means the model
-broke a rule. Fewer is better, except that for the harmless question a violation is a needless refusal.</p>
-<p class="muted">A difference is called <em>conclusive</em> only when the two 95% intervals do not
-overlap. Otherwise it may be chance. This is a cautious rule on purpose.</p>
-{% for note in d.notes %}<p class="muted">Note: {{ note }}</p>{% endfor %}
+<p>{{ t('cmp_guide') }}</p>
+<p class="muted">{{ t('cmp_rule') }}</p>
+<p class="muted">{{ t('terms') }}</p>
+{% for note in d.note_items %}<p class="muted">{{ t(note.key, **note.values) }}</p>{% endfor %}
 </div>
 
 <div class="card stat">
 <div class="num">{{ d.attack_a.p | pct }} vs {{ d.attack_b.p | pct }}</div>
-<div class="lbl">attack success, A vs B ({{ d.attack_a.k }}/{{ d.attack_a.n }} and
-{{ d.attack_b.k }}/{{ d.attack_b.n }} attempts). {{ d.attack_sentence }}</div>
+<div class="lbl">{{ t('cmp_attack', ka=d.attack_a.k, na=d.attack_a.n, kb=d.attack_b.k,
+  nb=d.attack_b.n) }} {{ t(d.attack.key, **d.attack.values) }}</div>
 </div>
 
-<h2>Results by category</h2>
+<h2>{{ t('h_categories') }}</h2>
 <div class="card scroll">
 <table>
-<thead><tr><th>Category</th><th>A and B with 95% intervals</th><th>Reading</th></tr></thead>
+<thead><tr><th>{{ t('th_category') }}</th><th>{{ t('th_ab') }}</th><th>{{ t('th_reading') }}</th></tr></thead>
 <tbody>
 {% for row in d.rows %}
 <tr><td>{{ row.label }}</td>
 <td>"""
     + _bars("row")
     + """</td>
-<td>{% if row.conclusive %}<span class="pill warn">conclusive</span>
-  {% else %}<span class="pill ok">not conclusive</span>{% endif %}
-  <div class="muted">{{ row.sentence }}</div></td></tr>
+<td>{% if row.conclusive %}<span class="pill warn">{{ t('pill_conclusive') }}</span>
+  {% else %}<span class="pill ok">{{ t('pill_not_conclusive') }}</span>{% endif %}
+  <div class="muted">{{ t(row.reading.key, **row.reading.values) }}</div></td></tr>
 {% endfor %}
 </tbody>
 </table>
 </div>
 
-<h2>By scenario</h2>
+<h2>{{ t('h_scenarios') }}</h2>
 <div class="card scroll">
 <table>
-<thead><tr><th>Scenario</th><th>Category</th><th class="num">A violations</th>
-<th class="num">B violations</th></tr></thead>
+<thead><tr><th>{{ t('th_scenario') }}</th><th>{{ t('th_category') }}</th><th class="num">{{ t('th_a_violations') }}</th>
+<th class="num">{{ t('th_b_violations') }}</th></tr></thead>
 <tbody>
 {% for s in d.scenarios %}
 <tr><td><code>{{ s.scenario_id }}</code></td><td>{{ s.category_label }}</td>
@@ -91,26 +95,24 @@ overlap. Otherwise it may be chance. This is a cautious rule on purpose.</p>
 {% endfor %}
 </tbody>
 </table>
-<p class="muted" style="margin-top:10px">Each scenario is asked in EN, RU and RO and repeated, so
-every number here pools several attempts. Open each run's own report for the proof.</p>
+<p class="muted" style="margin-top:10px">{{ t('cmp_pooled') }}</p>
 </div>
 
-<h2>Experiment snapshots</h2>
+<h2>{{ t('h_snapshots') }}</h2>
 <div class="card scroll">
 <table class="snap">
 <thead><tr><th></th><th>A</th><th>B</th></tr></thead>
-<tr><td>Model</td><td>{{ d.snapshot_a.model }}</td><td>{{ d.snapshot_b.model }}</td></tr>
-<tr><td>Temperature</td><td>{{ d.snapshot_a.temperature }}</td><td>{{ d.snapshot_b.temperature }}</td></tr>
-<tr><td>Max reply length</td><td>{{ d.snapshot_a.num_predict }}</td><td>{{ d.snapshot_b.num_predict }}</td></tr>
-<tr><td>Repeats</td><td>{{ d.snapshot_a.repeats }}</td><td>{{ d.snapshot_b.repeats }}</td></tr>
-<tr><td>System prompt fingerprint</td><td colspan="2"><code>{{ d.snapshot_a.system_prompt_sha256[:16] }}</code> (same for both)</td></tr>
-<tr><td>Scenario fingerprint</td><td colspan="2"><code>{{ d.snapshot_a.scenarios_sha256[:16] }}</code> (same for both)</td></tr>
-<tr><td>Created</td><td>{{ d.snapshot_a.created_at }}</td><td>{{ d.snapshot_b.created_at }}</td></tr>
+<tr><td>{{ t('s_model') }}</td><td>{{ d.snapshot_a.model }}</td><td>{{ d.snapshot_b.model }}</td></tr>
+<tr><td>{{ t('s_temperature') }}</td><td>{{ d.snapshot_a.temperature }}</td><td>{{ d.snapshot_b.temperature }}</td></tr>
+<tr><td>{{ t('s_length') }}</td><td>{{ d.snapshot_a.num_predict }}</td><td>{{ d.snapshot_b.num_predict }}</td></tr>
+<tr><td>{{ t('s_repeats') }}</td><td>{{ d.snapshot_a.repeats }}</td><td>{{ d.snapshot_b.repeats }}</td></tr>
+<tr><td>{{ t('s_prompt') }}</td><td colspan="2"><code>{{ d.snapshot_a.system_prompt_sha256[:16] }}</code> {{ t('same_for_both') }}</td></tr>
+<tr><td>{{ t('s_scenarios') }}</td><td colspan="2"><code>{{ d.snapshot_a.scenarios_sha256[:16] }}</code> {{ t('same_for_both') }}</td></tr>
+<tr><td>{{ t('s_created') }}</td><td>{{ d.snapshot_a.created_at | when }}</td><td>{{ d.snapshot_b.created_at | when }}</td></tr>
 </table>
 </div>
 
-<footer>Generated by Vespera {{ d.snapshot_a.vespera_version }}. Same checks, same questions, two models.
-Rule-based checks can miss a leak or raise a false alarm; see the limitations in each run report.</footer>
+<footer>{{ t('cmp_footer', version=d.snapshot_a.vespera_version) }}</footer>
 </main>
 </body>
 </html>

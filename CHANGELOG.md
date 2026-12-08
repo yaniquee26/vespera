@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- The HTML report and the comparison page can be read in English, Romanian or Russian: a switch
+  in the top corner changes every heading, explanation, label and sentence at once. It needs no
+  script (plain CSS), so a report stays one file that works from disk, GitHub Pages or Studio.
+  Key terms stay in English in every language (category and check names, OWASP labels,
+  severity, run status, the messages of the checks), the same words the CLI, Studio and
+  `results.json` use. The translations were written with AI assistance. The published benchmark
+  reports are rebuilt with the switch (same numbers).
 - Ollama is one option among others, not the default. `vespera init --no-interactive` writes a
   project that points at the built-in demo bot (the fake model for `--agents`), so `vespera test`
   works at once with no model and no key; the template lists your own bot, then an API (Gemini

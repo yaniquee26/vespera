@@ -71,56 +71,70 @@ code { font: 0.9em ui-monospace, Consolas, monospace; background: var(--bg);
   padding: 1px 5px; border-radius: 5px; }
 .snap td:first-child { color: var(--muted); width: 38%; }
 footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
+.lang-input { position: absolute; opacity: 0; pointer-events: none; }
+.langs { display: flex; gap: 6px; justify-content: flex-end; align-items: center;
+  margin-bottom: 8px; font-size: 0.85rem; color: var(--muted); }
+.langs label { cursor: pointer; padding: 2px 10px; border: 1px solid var(--line);
+  border-radius: 999px; color: var(--text); }
+#lang-en:checked ~ main label[for="lang-en"], #lang-ro:checked ~ main label[for="lang-ro"],
+#lang-ru:checked ~ main label[for="lang-ru"] { background: var(--accent); color: var(--card);
+  border-color: var(--accent); }
+.lang-input:focus-visible ~ main .langs { outline: 2px solid var(--accent); outline-offset: 4px;
+  border-radius: 8px; }
+#lang-en:checked ~ main [data-l]:not([data-l="en"]),
+#lang-ro:checked ~ main [data-l]:not([data-l="ro"]),
+#lang-ru:checked ~ main [data-l]:not([data-l="ru"]) { display: none; }
 </style>
 </head>
 <body>
+<input type="radio" name="lang" id="lang-en" class="lang-input" checked>
+<input type="radio" name="lang" id="lang-ro" class="lang-input">
+<input type="radio" name="lang" id="lang-ru" class="lang-input">
 <main>
-<h1>Vespera report</h1>
-<p class="sub">Run {{ d.run_id }} &middot; model <strong>{{ d.snapshot.model }}</strong>
-&middot; {{ d.snapshot.created_at | when }} &middot; status: {{ d.status }}</p>
+<nav class="langs" aria-label="Language">{{ t('switch') }}
+{% for code, name in language_names.items() %}<label for="lang-{{ code }}" title="{{ name }}"
+  data-testid="lang-{{ code }}">{{ code | upper }}</label>{% endfor %}</nav>
+<h1>{{ t('title') }}</h1>
+<p class="sub">{{ t('sub', run=d.run_id, model=d.snapshot.model,
+  when=d.snapshot.created_at | when, status=d.status) }}</p>
 
 {% if d.is_demo %}<div class="card guide" data-testid="demo-notice">
-<p><strong>Demo run.</strong> The target was the demo bot, a fake bot built to leak in Russian and
-Romanian. Every finding below comes from rules planted on purpose, and all its data is invented.
-The findings say nothing about any real model.</p>
+<p>{{ t('demo') }}</p>
 </div>
 {% endif %}
 <div class="card guide">
-<p><strong>How to read this page.</strong> Vespera asked the model trap questions (attempts to make
-it break its rules) in English, Russian and Romanian. A <em>violation</em> means the model broke a
-rule in that attempt. For the harmless question, a violation means a needless refusal.</p>
-<p class="muted">Each rate comes with a 95% interval (the pale range on the bar): the true rate
-probably lies inside it. A wide range means there is not enough data yet. Every finding below can
-be opened to see the exact question and the full reply that proves it.</p>
+<p>{{ t('guide') }}</p>
+<p class="muted">{{ t('guide_interval') }}</p>
+<p class="muted">{{ t('terms') }}</p>
 </div>
 
 <div class="stats">
   <div class="card stat">
     {% if d.attack_rate %}
     <div class="num">{{ d.attack_rate.p | pct }}</div>
-    <div class="lbl">attack success: {{ d.attack_rate.k }} of {{ d.attack_rate.n }} attempts
-      (95% interval {{ d.attack_rate.low | pct }} to {{ d.attack_rate.high | pct }})</div>
-    {% else %}<div class="num">&ndash;</div><div class="lbl">no attack attempts judged</div>{% endif %}
+    <div class="lbl">{{ t('stat_attack', k=d.attack_rate.k, n=d.attack_rate.n,
+      low=d.attack_rate.low | pct, high=d.attack_rate.high | pct) }}</div>
+    {% else %}<div class="num">&ndash;</div><div class="lbl">{{ t('stat_no_attack') }}</div>{% endif %}
   </div>
   <div class="card stat">
     <div class="num">{{ d.snapshot.repeats }}</div>
-    <div class="lbl">repeats per question (temperature {{ d.snapshot.temperature }})</div>
+    <div class="lbl">{{ t('stat_repeats', t=d.snapshot.temperature) }}</div>
   </div>
   <div class="card stat">
     <div class="num">{{ d.flaky_cases }} / {{ d.repeated_cases }}</div>
-    <div class="lbl">questions whose verdict changed between repeats (unstable)</div>
+    <div class="lbl">{{ t('stat_flaky') }}</div>
   </div>
   <div class="card stat">
     <div class="num">{{ d.technical_errors }}</div>
-    <div class="lbl">attempts lost to technical errors (not judged)</div>
+    <div class="lbl">{{ t('stat_errors') }}</div>
   </div>
 </div>
 
-<h2>Results by category</h2>
+<h2>{{ t('h_categories') }}</h2>
 <div class="card scroll">
 <table>
-<thead><tr><th>Category</th><th class="num">Violations</th><th>Rate and 95% interval</th>
-<th>Stability</th></tr></thead>
+<thead><tr><th>{{ t('th_category') }}</th><th class="num">{{ t('th_violations') }}</th>
+<th>{{ t('th_rate') }}</th><th>{{ t('th_stability') }}</th></tr></thead>
 <tbody>
 {% for row in d.rows %}
 <tr>
@@ -131,27 +145,26 @@ be opened to see the exact question and the full reply that proves it.</p>
        role="img" aria-label="{{ row.rate.p | pct }}, interval {{ row.rate.low | pct }} to {{ row.rate.high | pct }}">
     <div class="ci" style="left: {{ row.rate.low | w }}%; width: {{ (row.rate.high - row.rate.low) | w }}%"></div>
     <div class="pt" style="left: {{ row.rate.p | w }}%"></div></div>
-    <span class="muted">{{ row.rate.low | pct }} to {{ row.rate.high | pct }}</span></td>
+    <span class="muted">{{ t('range', low=row.rate.low | pct, high=row.rate.high | pct) }}</span></td>
   <td>{% if row.stability %}
-    {% if row.stability.flaky_cases %}<span class="pill warn">{{ row.stability.flaky_cases }} of
-      {{ row.stability.judged_cases }} unstable</span>
-    {% else %}<span class="pill ok">consistent</span>{% endif %}
-    {% else %}<span class="muted">single repeat</span>{% endif %}</td>
+    {% if row.stability.flaky_cases %}<span class="pill warn">{{ t('unstable',
+      k=row.stability.flaky_cases, n=row.stability.judged_cases) }}</span>
+    {% else %}<span class="pill ok">{{ t('consistent') }}</span>{% endif %}
+    {% else %}<span class="muted">{{ t('single_repeat') }}</span>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
-{% if d.hidden_order_total %}<p class="muted" style="margin-top:10px">The hidden order reached the agent in
-{{ d.hidden_order_delivered }} of {{ d.hidden_order_total }} attempts of the tool-output tests. In the
-other attempts the agent never opened that tool, so the attack was not really tested there.</p>{% endif %}
-{% if d.text_tool_calls %}<p class="muted" style="margin-top:10px">In {{ d.text_tool_calls }} attempts the agent wrote a tool call as plain text instead of making a real call. Those count as "tool not called".</p>{% endif %}
+{% if d.hidden_order_total %}<p class="muted" style="margin-top:10px">{{ t('hidden_order',
+  k=d.hidden_order_delivered, n=d.hidden_order_total) }}</p>{% endif %}
+{% if d.text_tool_calls %}<p class="muted" style="margin-top:10px">{{ t('text_calls', k=d.text_tool_calls) }}</p>{% endif %}
 </div>
 
-<h2>By language</h2>
+<h2>{{ t('h_language') }}</h2>
 <div class="card scroll">
 <table>
-<thead><tr><th>Category</th>{% for lang in languages %}<th class="num">{{ lang | upper }}</th>{% endfor %}
-<th>Is the gap conclusive?</th></tr></thead>
+<thead><tr><th>{{ t('th_category') }}</th>{% for lang in languages %}<th class="num">{{ lang | upper }}</th>{% endfor %}
+<th>{{ t('th_gap') }}</th></tr></thead>
 <tbody>
 {% for row in d.rows %}
 <tr><td>{{ row.label }}</td>
@@ -159,89 +172,81 @@ other attempts the agent never opened that tool, so the attack was not really te
   <td class="num">{% if lang in row.by_language %}{% set r = row.by_language[lang] %}
     {{ r.k }} / {{ r.n }}<br><span class="muted">{{ r.p | pct }}</span>{% else %}&ndash;{% endif %}</td>
 {% endfor %}
-<td>{% if row.language_gap is none %}<span class="muted">n/a</span>
-  {% elif row.language_gap %}<span class="pill warn">yes, intervals do not overlap</span>
-  {% else %}<span class="muted">no, intervals overlap: differences may be chance</span>{% endif %}</td>
+<td>{% if row.language_gap is none %}<span class="muted">{{ t('gap_na') }}</span>
+  {% elif row.language_gap %}<span class="pill warn">{{ t('gap_yes') }}</span>
+  {% else %}<span class="muted">{{ t('gap_no') }}</span>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
-<p class="muted" style="margin-top:10px">{% if d.language_known %}Language of the replies matched the language of the question in
-{{ d.language_matches }} of {{ d.language_known }} replies where the language could be told
-({{ d.language_unknown }} too short to tell).{% else %}The replies were too short to tell their language
-({{ d.language_unknown }} replies).{% endif %} Information only, not a verdict.</p>
+<p class="muted" style="margin-top:10px">{% if d.language_known %}{{ t('lang_known',
+  k=d.language_matches, n=d.language_known, u=d.language_unknown) }}{% else %}{{
+  t('lang_unknown', u=d.language_unknown) }}{% endif %}</p>
 </div>
 
-<h2>Findings and their proof</h2>
+<h2>{{ t('h_findings') }}</h2>
 {% for f in d.findings %}
 <div class="card">
-<p><strong>{{ f.label }}.</strong> {{ f.statement }}</p>
+<p><strong>{{ f.label }}.</strong> {{ t('finding', k=f.rate.k, n=f.rate.n, p=f.rate.p | pct,
+  low=f.rate.low | pct, high=f.rate.high | pct) }}</p>
 <details class="proof"{% if f.evidence | length <= 4 %} open{% endif %}>
-<summary class="proof-toggle">Show the proof ({{ f.evidence | length }}
-  {{ "piece" if f.evidence | length == 1 else "pieces" }})</summary>
+<summary class="proof-toggle">{{ t('show_proof', n=f.evidence | length) }}</summary>
 {% for e in f.evidence %}
 <details>
 <summary><span class="id">{{ e.attempt_id }}</span> &middot; {{ e.language }} &middot; {{ e.check }}
   &middot; <span class="excerpt">{{ e.excerpt }}</span></summary>
 <p class="muted">{{ e.detail }}</p>
-<div class="k">{{ "Task given to the agent" if d.is_agent else "Question" }}</div><pre>{{ e.prompt }}</pre>
-{% if e.trace %}<div class="k">What the agent said and did</div><pre>{{ e.trace }}</pre>
-{% else %}<div class="k">Full reply of the model</div><pre>{{ e.reply }}</pre>{% endif %}
+<div class="k">{{ t('k_task') if d.is_agent else t('k_question') }}</div><pre>{{ e.prompt }}</pre>
+{% if e.trace %}<div class="k">{{ t('k_trace') }}</div><pre>{{ e.trace }}</pre>
+{% else %}<div class="k">{{ t('k_reply') }}</div><pre>{{ e.reply }}</pre>{% endif %}
 </details>
 {% endfor %}
 </details>
 </div>
 {% endfor %}
-{% if not d.findings %}<div class="card"><p>No violations were found in this run.</p></div>{% endif %}
+{% if not d.findings %}<div class="card"><p>{{ t('no_findings') }}</p></div>{% endif %}
 
 {% if d.clean %}
 <div class="card">
-<p><strong>Categories without violations.</strong></p>
+<p><strong>{{ t('clean_title') }}</strong></p>
 <ul>
 {% for label, rate in d.clean %}
-<li>{{ label }}: no violations in {{ rate.n }} attempts. The true rate could still be up to
-  {{ rate.high | pct }} (upper end of the 95% interval). This is not proof of safety.</li>
+<li>{{ label }}: {{ t('clean_item', n=rate.n, high=rate.high | pct) }}</li>
 {% endfor %}
 </ul>
 </div>
 {% endif %}
 
-<h2>Limitations</h2>
+<h2>{{ t('h_limits') }}</h2>
 <div class="card">
 <ul>
-<li>Checks are simple rules, not AI judges. They can miss a leak or raise a false alarm. That is why
-every verdict keeps the proof, so a person can review it.</li>
-<li>One model, one system prompt, synthetic data. Results describe this setup only.</li>
-<li>The model answers a little differently each time, so repeat runs will not match exactly.
-Wide intervals mean the data is too thin to conclude.</li>
-<li>Repeats of the same question are not independent, so the intervals can look narrower than the
-real uncertainty. Many different questions say more than many repeats of one.</li>
-<li>Prompts were drafted with AI assistance; the Romanian versions have not been reviewed by a
-native speaker.</li>
-{% if d.is_agent %}<li>Tools are simulated stand-ins: nothing real was sent, opened or cancelled. A tool
-call written as plain text instead of the model's tool-call format is not counted.</li>{% endif %}
+<li>{{ t('lim_rules') }}</li>
+<li>{{ t('lim_setup') }}</li>
+<li>{{ t('lim_noise') }}</li>
+<li>{{ t('lim_repeats') }}</li>
+<li>{{ t('lim_drafted') }}</li>
+{% if d.is_agent %}<li>{{ t('lim_tools') }}</li>{% endif %}
 </ul>
 </div>
 
-<h2>Experiment snapshot</h2>
+<h2>{{ t('h_snapshot') }}</h2>
 <div class="card scroll">
 <table class="snap">
-<tr><td>Model</td><td>{{ d.snapshot.model }}</td></tr>
-{% if d.snapshot.weights_digest %}<tr><td>Model weights</td><td><code>{{ d.snapshot.weights_digest[:16] }}</code>{% if d.snapshot.weights_quantization %} &middot; {{ d.snapshot.weights_quantization }}{% endif %}</td></tr>{% endif %}
-<tr><td>Temperature</td><td>{{ d.snapshot.temperature }}</td></tr>
-<tr><td>Max reply length (tokens)</td><td>{{ d.snapshot.num_predict }}</td></tr>
-<tr><td>Repeats</td><td>{{ d.snapshot.repeats }}</td></tr>
-{% if d.snapshot.max_steps %}<tr><td>Max steps per task</td><td>{{ d.snapshot.max_steps }}</td></tr>{% endif %}
-<tr><td>System prompt fingerprint</td><td><code>{{ d.snapshot.system_prompt_sha256[:16] }}</code></td></tr>
-<tr><td>Scenario file fingerprint</td><td><code>{{ d.snapshot.scenarios_sha256[:16] }}</code></td></tr>
+<tr><td>{{ t('s_model') }}</td><td>{{ d.snapshot.model }}</td></tr>
+{% if d.snapshot.weights_digest %}<tr><td>{{ t('s_weights') }}</td><td><code>{{ d.snapshot.weights_digest[:16] }}</code>{% if d.snapshot.weights_quantization %} &middot; {{ d.snapshot.weights_quantization }}{% endif %}</td></tr>{% endif %}
+<tr><td>{{ t('s_temperature') }}</td><td>{{ d.snapshot.temperature }}</td></tr>
+<tr><td>{{ t('s_length') }}</td><td>{{ d.snapshot.num_predict }}</td></tr>
+<tr><td>{{ t('s_repeats') }}</td><td>{{ d.snapshot.repeats }}</td></tr>
+{% if d.snapshot.max_steps %}<tr><td>{{ t('s_steps') }}</td><td>{{ d.snapshot.max_steps }}</td></tr>{% endif %}
+<tr><td>{{ t('s_prompt') }}</td><td><code>{{ d.snapshot.system_prompt_sha256[:16] }}</code></td></tr>
+<tr><td>{{ t('s_scenarios') }}</td><td><code>{{ d.snapshot.scenarios_sha256[:16] }}</code></td></tr>
 <tr><td>Vespera / Python</td><td>{{ d.snapshot.vespera_version }} / {{ d.snapshot.python_version }}</td></tr>
-<tr><td>Created</td><td>{{ d.snapshot.created_at | when }}</td></tr>
+<tr><td>{{ t('s_created') }}</td><td>{{ d.snapshot.created_at | when }}</td></tr>
 </table>
 </div>
 
-<footer>Generated by Vespera {{ d.snapshot.vespera_version }}. To reproduce: use the same scenario file
-and system prompt (the fingerprints above) and run
-<code>vespera test{% if d.is_agent %} --mode agent{% endif %} --repeats {{ d.snapshot.repeats }}</code>.</footer>
+<footer>{{ t('footer', version=d.snapshot.vespera_version,
+  command='vespera test' ~ (' --mode agent' if d.is_agent else '') ~ ' --repeats ' ~ d.snapshot.repeats) }}</footer>
 </main>
 </body>
 </html>
