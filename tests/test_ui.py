@@ -211,7 +211,12 @@ def test_reading_the_workspace_never_creates_the_database(space: Workspace) -> N
 
 def test_key_variables_cover_the_services_that_need_a_key() -> None:
     names = {key.name: key.used_by for key in key_variables()}
-    assert names == {"OPENAI_API_KEY": "openai", "OPENROUTER_API_KEY": "openrouter"}
+    assert names == {
+        "OPENAI_API_KEY": "openai",
+        "OPENROUTER_API_KEY": "openrouter",
+        "GROQ_API_KEY": "groq",
+        "GEMINI_API_KEY": "gemini",
+    }
 
 
 def _tokens(css: str, block: int) -> dict[str, str]:

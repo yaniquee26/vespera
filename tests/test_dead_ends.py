@@ -69,7 +69,7 @@ def test_a_target_that_never_answers_leaves_no_empty_run(
         patch.setattr(targets, "MockProvider", ServerDown)
         broken = runner.invoke(app, ["test", "mock", *SMALL])
     assert broken.exit_code == 1
-    assert "[FAIL] the target never answered, so run 1 was not kept." in broken.output
+    assert "[FAIL] the target gave no usable answer, so run 1 was not kept." in broken.output
     assert "Last error: nothing answers at http://localhost:11434" in broken.output
     assert "--resume" not in broken.output
     assert "Tip: check the target first: `vespera doctor`" in broken.output
@@ -79,6 +79,23 @@ def test_a_target_that_never_answers_leaves_no_empty_run(
     later = runner.invoke(app, ["test", "mock", *SMALL])
     assert later.exit_code == 0, later.output
     assert "Started run 2" in later.output
+
+
+def test_a_short_run_where_every_attempt_failed_is_not_kept(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Two attempts are too few to stop the run for errors in a row, yet nothing was learned.
+    _example_files()
+    with monkeypatch.context() as patch:
+        patch.setattr(targets, "MockProvider", ServerDown)
+        broken = runner.invoke(app, ["test", "mock", "--limit", "2", "--repeats", "1",
+                                     "--no-config"])
+    assert broken.exit_code == 1
+    assert "[FAIL] the target gave no usable answer, so run 1 was not kept." in broken.output
+    assert "Last error: nothing answers at http://localhost:11434" in broken.output
+    assert "vespera check" not in broken.output
+    with Storage(Path("runs/vespera.db")) as storage:
+        assert storage.list_runs() == []
 
 
 def test_resuming_with_other_settings_says_what_to_do() -> None:

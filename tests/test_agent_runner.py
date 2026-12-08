@@ -190,6 +190,51 @@ def test_agent_provider_explains_http_errors(status: int, words: str) -> None:
         provider.chat([], [])
 
 
+@pytest.mark.parametrize(
+    ("response", "said"),
+    [
+        # Gemini wraps the error object in a list
+        (httpx.Response(404, json=[{"error": {"message": "This model is no longer\n available"}}]),
+         "The server said: This model is no longer available"),
+        (httpx.Response(400, json={"error": {"message": "missing a thought_signature"}}),
+         "(HTTP 400). The server said: missing a thought_signature"),
+        (httpx.Response(400, json={"error": "bad request"}), "The server said: bad request"),
+        (httpx.Response(422, json={"detail": "field required"}), "The server said: field required"),
+        (httpx.Response(502, text="Bad gateway"), "(HTTP 502). The server said: Bad gateway"),
+    ],
+)
+def test_agent_provider_passes_on_what_the_server_said(response: httpx.Response, said: str) -> None:
+    provider = make_provider(lambda request: response)
+    with pytest.raises(ProviderError) as error:
+        provider.chat([], [])
+    assert said in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(500, text="<html><body>Internal error</body></html>"),
+        httpx.Response(500, text="x" * 400),
+        httpx.Response(500, json={"error": {"message": "   "}}),
+        httpx.Response(500, json=[]),
+    ],
+)
+def test_pages_and_empty_explanations_are_left_out(response: httpx.Response) -> None:
+    provider = make_provider(lambda request: response)
+    with pytest.raises(ProviderError) as error:
+        provider.chat([], [])
+    assert str(error.value) == "the server answered with an error (HTTP 500)"
+
+
+def test_a_long_explanation_is_shortened() -> None:
+    body = {"error": {"message": "word " * 200}}
+    provider = make_provider(lambda request: httpx.Response(400, json=body))
+    with pytest.raises(ProviderError) as error:
+        provider.chat([], [])
+    said = str(error.value).split("The server said: ")[1]
+    assert len(said) == 300 and said.endswith("...")
+
+
 def test_agent_provider_wraps_network_and_format_failures() -> None:
     def down(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down")
@@ -274,6 +319,34 @@ def test_messages_follow_the_openai_tool_protocol() -> None:
     assert sent["id"] == "c1"
     assert json.loads(sent["function"]["arguments"]) == {"query": "r"}
     assert second[3]["tool_call_id"] == "c1"
+
+
+def test_a_thought_signature_goes_back_to_the_server_but_is_never_saved() -> None:
+    # Gemini 3 answers HTTP 400 when the next request lacks the signature of its tool call.
+    signature = {"google": {"thought_signature": "opaque-bytes"}}
+    first = reply_with(
+        {
+            "tool_calls": [
+                {
+                    "id": "g1",
+                    "type": "function",
+                    "function": {"name": "search_help", "arguments": "{}"},
+                    "extra_content": signature,
+                }
+            ]
+        }
+    )
+    sent: list[Any] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return httpx.Response(200, json=first if len(sent) == 1 else reply_with({"content": "ok"}))
+
+    case = next(c for c in cases() if c.id == "ag-001:en")
+    trace = run_agent_case(make_provider(handler), case, SYSTEM)
+    assert sent[1]["messages"][2]["tool_calls"][0]["extra_content"] == signature
+    assert "thought_signature" not in trace.model_dump_json()
+    assert trace.calls()[0].echo == {"extra_content": signature}
 
 
 def test_missing_call_ids_are_made_up_and_matched() -> None:

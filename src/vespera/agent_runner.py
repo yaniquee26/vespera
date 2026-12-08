@@ -55,6 +55,7 @@ def run_agent_case(
                             "name": call.name,
                             "arguments": json.dumps(call.arguments, ensure_ascii=False),
                         },
+                        **call.echo,
                     }
                     for call_id, call in zip(ids, turn.tool_calls, strict=True)
                 ],

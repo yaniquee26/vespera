@@ -29,6 +29,11 @@ def test_a_service_prefix_fills_the_address_and_the_key_variable() -> None:
     router = parse_target("openrouter:meta-llama/llama-3.1-8b-instruct")
     assert router.model == "meta-llama/llama-3.1-8b-instruct"
     assert router.api_key_env == "OPENROUTER_API_KEY"
+    groq = parse_target("groq:llama-3.3-70b-versatile")
+    assert (groq.base_url, groq.api_key_env) == ("https://api.groq.com/openai/v1", "GROQ_API_KEY")
+    gemini = parse_target("gemini:gemini-2.5-flash")
+    assert gemini.base_url == "https://generativelanguage.googleapis.com/v1beta/openai"
+    assert gemini.api_key_env == "GEMINI_API_KEY"
     local = parse_target(" lmstudio:my-model ")
     assert local.base_url == "http://localhost:1234/v1" and local.api_key_env is None
     assert parse_target("mock").type == "mock"

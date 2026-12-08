@@ -82,8 +82,10 @@ vespera test --open   # прогон, проверки, отчёт и гейт; 
 модель работает через [Ollama](https://ollama.com): установите её и выполните
 `ollama pull qwen2.5:7b`; `vespera doctor` проверит, что Ollama отвечает.
 
-Без файла проекта: `vespera test qwen2.5:7b` (локальная модель Ollama),
-`vespera test openai:gpt-4o-mini` (берёт ключ из `OPENAI_API_KEY`), `vespera test mock`
+Без файла проекта: `vespera test gemini:gemini-3.5-flash-lite` (берёт ключ из
+`GEMINI_API_KEY`, бесплатный тариф), `vespera test groq:MODEL` (`GROQ_API_KEY`),
+`vespera test openai:gpt-4o-mini` (`OPENAI_API_KEY`), `vespera test qwen2.5:7b` (локальная
+модель Ollama), `vespera test mock`
 (модель-заглушка, видеокарта не нужна), `vespera test demo` (фейковый бот, который протекает).
 Флаг `--mode agent` проверяет вызовы инструментов.
 

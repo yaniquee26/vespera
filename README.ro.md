@@ -82,8 +82,10 @@ Linkul zip nu are nevoie de Git; cu Git, același lucru îl face
 Un model local rulează prin [Ollama](https://ollama.com): instalează-l, apoi
 `ollama pull qwen2.5:7b`; `vespera doctor` verifică dacă Ollama răspunde.
 
-Fără fișier de proiect: `vespera test qwen2.5:7b` (model Ollama local),
-`vespera test openai:gpt-4o-mini` (citește cheia din `OPENAI_API_KEY`), `vespera test mock` (model
+Fără fișier de proiect: `vespera test gemini:gemini-3.5-flash-lite` (citește cheia din
+`GEMINI_API_KEY`, nivel gratuit), `vespera test groq:MODEL` (`GROQ_API_KEY`),
+`vespera test openai:gpt-4o-mini` (`OPENAI_API_KEY`), `vespera test qwen2.5:7b` (model Ollama
+local), `vespera test mock` (model
 fals, fără placă video), `vespera test demo` (bot fals care divulgă). Opțiunea `--mode agent`
 testează apelurile de instrumente.
 

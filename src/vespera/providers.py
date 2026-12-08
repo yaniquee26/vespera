@@ -255,7 +255,7 @@ class OpenAICompatibleProvider(BaseProvider):
             response.raise_for_status()
             content = response.json()["choices"][0]["message"]["content"]
         except httpx.HTTPStatusError as exc:
-            raise ProviderError(_explain_http_error(self.model, exc.response.status_code)) from exc
+            raise ProviderError(_explain_http_error(self.model, exc.response)) from exc
         except httpx.HTTPError as exc:
             raise ProviderError(_server_error(exc, self._client)) from exc
         except (KeyError, IndexError, TypeError, ValueError) as exc:
@@ -343,8 +343,9 @@ class HttpProvider(BaseProvider):
             response.raise_for_status()
             data = response.json()
         except httpx.HTTPStatusError as exc:
-            status = exc.response.status_code
-            raise ProviderError(_explain_http_error(self.model, status, "target.url")) from exc
+            raise ProviderError(
+                _explain_http_error(self.model, exc.response, "target.url")
+            ) from exc
         except httpx.HTTPError as exc:
             # the bot's address is not repeated: it can be private, and the user knows it
             where = "the bot's address (target.url)"
@@ -398,19 +399,54 @@ def _server_error(exc: httpx.HTTPError, client: httpx.Client) -> str:
     return explain_transport_error(exc, address_of(url), hint)
 
 
-def _explain_http_error(model: str, status: int, where: str = "--model and --base-url") -> str:
+SERVER_DETAIL_LIMIT = 300
+
+
+def server_detail(response: httpx.Response) -> str:
+    """The server's own explanation of an error, shortened; empty when it gave none.
+
+    OpenAI-style servers answer {"error": {"message": ...}}; Gemini wraps the same object in a
+    list. Anything else is used as plain text only when it is short and not an HTML page.
+    """
+    try:
+        data: Any = response.json()
+    except ValueError:
+        text = response.text.strip()
+        if not text or text.startswith("<") or len(text) > SERVER_DETAIL_LIMIT:
+            return ""
+        return " ".join(text.split())
+    if isinstance(data, list) and data:
+        data = data[0]
+    message: Any = None
+    if isinstance(data, dict):
+        error = data.get("error")
+        message = error.get("message") if isinstance(error, dict) else error
+        message = message or data.get("message") or data.get("detail")
+    if not isinstance(message, str) or not message.strip():
+        return ""
+    message = " ".join(message.split())
+    if len(message) > SERVER_DETAIL_LIMIT:
+        message = message[: SERVER_DETAIL_LIMIT - 3].rstrip() + "..."
+    return message
+
+
+def _explain_http_error(
+    model: str, response: httpx.Response, where: str = "--model and --base-url"
+) -> str:
+    status = response.status_code
     if status in (401, 403):
-        return f"the server refused the API key (HTTP {status}): check the key and its rights"
-    if status == 404:
-        return (
-            f"model '{model}' or the address was not found (HTTP 404): check {where}"
-        )
-    if status == 429:
-        return (
+        text = f"the server refused the API key (HTTP {status}): check the key and its rights"
+    elif status == 404:
+        text = f"model '{model}' or the address was not found (HTTP 404): check {where}"
+    elif status == 429:
+        text = (
             "too many requests or no credit left (HTTP 429): "
             "slow down with target.request_interval or check the account"
         )
-    return f"the server answered with an error (HTTP {status})"
+    else:
+        text = f"the server answered with an error (HTTP {status})"
+    detail = server_detail(response)
+    return f"{text}. The server said: {detail}" if detail else text
 
 
 class AgentProvider(_RequestCounters, ABC):
@@ -461,6 +497,11 @@ def tool_schema(tool: ToolSpec) -> dict[str, Any]:
     }
 
 
+# Parts of a tool call that a server wants back as they were: Gemini 3 answers HTTP 400 when the
+# thought signature in "extra_content" is missing from the next request.
+ECHOED_CALL_FIELDS = ("extra_content",)
+
+
 def parse_agent_turn(data: Any) -> AgentTurn:
     """Read one OpenAI-style reply. Raises KeyError, TypeError or ValueError when malformed."""
     message = data["choices"][0]["message"]
@@ -483,6 +524,7 @@ def parse_agent_turn(data: Any) -> AgentTurn:
                 id=str(raw.get("id") or f"call_{index}"),
                 name=function["name"],
                 arguments=arguments,
+                echo={key: raw[key] for key in ECHOED_CALL_FIELDS if key in raw},
             )
         )
     return AgentTurn(text=content, tool_calls=calls)
@@ -536,7 +578,7 @@ class OpenAICompatibleAgentProvider(AgentProvider):
                     f"model '{self.model}' does not support tools: use a model that can call "
                     "tools, for example qwen2.5:7b"
                 ) from exc
-            raise ProviderError(_explain_http_error(self.model, exc.response.status_code)) from exc
+            raise ProviderError(_explain_http_error(self.model, exc.response)) from exc
         except httpx.HTTPError as exc:
             raise ProviderError(_server_error(exc, self._client)) from exc
         except (KeyError, IndexError, TypeError, ValueError) as exc:

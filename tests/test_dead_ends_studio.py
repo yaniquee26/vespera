@@ -96,7 +96,7 @@ def test_a_studio_check_on_a_target_that_never_answers_leaves_nothing_to_open(
     state = jobs.current()
     assert state.state == "failed" and state.run_id is None
     assert state.message is not None
-    assert state.message.startswith("the target never answered, so run 1 was not kept")
+    assert state.message.startswith("the target gave no usable answer, so run 1 was not kept")
     assert state.tip is not None and "Test connection" in state.tip
     with Storage(space.database) as storage:
         assert storage.list_runs() == []

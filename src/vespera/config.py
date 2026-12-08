@@ -58,12 +58,15 @@ class TargetConfig(BaseModel):
 SERVICES: dict[str, tuple[str, str | None]] = {
     "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
     "lmstudio": ("http://localhost:1234/v1", None),
 }
 
 TARGET_EXAMPLES = (
     "qwen2.5:7b (local Ollama), ollama:llama3.1:8b, openai:gpt-4o-mini, "
-    "openrouter:meta-llama/llama-3.1-8b-instruct, lmstudio:MODEL, mock, demo"
+    "openrouter:meta-llama/llama-3.1-8b-instruct, groq:MODEL, gemini:MODEL, lmstudio:MODEL, "
+    "mock, demo"
 )
 
 

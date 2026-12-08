@@ -166,12 +166,21 @@ def run_and_save(
             if resumed or storage.answered_count(run_id):
                 raise RunStopped(str(exc)) from exc
             storage.delete_run(run_id)  # nothing was learned: no empty run left in the list
-            raise TargetUnreachable(
-                f"the target never answered, so run {run_id} was not kept. "
-                f"Last error: {exc.last_error}",
-                tip=UNREACHABLE_TIP,
-            ) from exc
+            raise _no_answer(run_id, exc.last_error) from exc
+        if not resumed and summary.attempted and not storage.answered_count(run_id):
+            # A short run can fail every attempt before the run is stopped for errors in a row.
+            error = storage.last_error(run_id) or "unknown"
+            storage.delete_run(run_id)
+            raise _no_answer(run_id, error)
     return run_id, summary
+
+
+def _no_answer(run_id: int, last_error: str) -> TargetUnreachable:
+    return TargetUnreachable(
+        f"the target gave no usable answer, so run {run_id} was not kept. "
+        f"Last error: {last_error}",
+        tip=UNREACHABLE_TIP,
+    )
 
 
 def execute_text_run(

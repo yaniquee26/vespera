@@ -159,6 +159,15 @@ class Storage:
         ).fetchone()
         return int(row[0])
 
+    def last_error(self, run_id: int) -> str | None:
+        """The technical error of the latest failed attempt of a run, if any."""
+        row = self._db.execute(
+            "SELECT error FROM attempts WHERE run_id = ? AND error IS NOT NULL "
+            "ORDER BY rowid DESC LIMIT 1",
+            (run_id,),
+        ).fetchone()
+        return None if row is None else str(row[0])
+
     def delete_run(self, run_id: int) -> None:
         """Remove a run and everything saved for it. Its id is not given to a later run."""
         for table in ("check_results", "traces", "attempts", "cases"):

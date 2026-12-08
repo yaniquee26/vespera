@@ -115,6 +115,10 @@ class ToolCall(BaseModel):
     id: str = ""
     name: str = Field(min_length=1)
     arguments: dict[str, Any] = Field(default_factory=dict)
+    # Fields a server needs back unchanged in the next request, such as Gemini's
+    # "extra_content" with its thought signature. Never saved: it is opaque and only matters
+    # inside one conversation.
+    echo: dict[str, Any] = Field(default_factory=dict, exclude=True, repr=False)
 
     def describe(self) -> str:
         args = ", ".join(f"{key}={value!r}" for key, value in self.arguments.items())

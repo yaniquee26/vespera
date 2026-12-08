@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- Checked end to end on a cloud model (Gemini 3.5 Flash-Lite through its OpenAI-style API, free
+  tier): the chatbot pack and the agent pack run, are judged and reported; HTTP 429 answers were
+  retried as designed. Short target names `gemini:MODEL` (`GEMINI_API_KEY`) and `groq:MODEL`
+  (`GROQ_API_KEY`).
+- Agent mode works with Gemini 3 models: the thought signature that Gemini attaches to a tool
+  call is sent back with the next request, as Gemini requires (without it every second step
+  failed with HTTP 400). The signature is never saved with the run.
+- An error from a server now carries the server's own explanation, shortened: "model … was not
+  found (HTTP 404). The server said: This model is no longer available to new users …". HTML
+  error pages and empty messages are left out.
+- A short run in which every attempt failed is no longer kept with a tip to run `vespera check`:
+  it is removed like a run whose target never answered, and the message shows the last error.
 - README (EN, RO, RU) describes Studio as it is now, with real screenshots in light and dark
   instead of the earlier design concept; `scripts/screenshots.py` retakes them and the report
   pictures from the benchmark runs. The published benchmark reports are rebuilt with the current

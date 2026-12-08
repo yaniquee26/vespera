@@ -110,9 +110,11 @@ A local model runs through [Ollama](https://ollama.com): install it, then
 To try a model without any project file, name it on the command line:
 
 ```powershell
-vespera test qwen2.5:7b                                   # a local Ollama model
+vespera test gemini:gemini-3.5-flash-lite                 # reads GEMINI_API_KEY (free tier)
+vespera test groq:MODEL                                   # reads GROQ_API_KEY
 vespera test openai:gpt-4o-mini                           # reads OPENAI_API_KEY
 vespera test openrouter:meta-llama/llama-3.1-8b-instruct  # reads OPENROUTER_API_KEY
+vespera test qwen2.5:7b                                   # a local Ollama model
 vespera test lmstudio:qwen2.5-7b-instruct                 # LM Studio on this computer
 vespera test mock                                         # a fake model, no GPU needed
 vespera test demo                                         # a fake bot built to leak (text mode)
