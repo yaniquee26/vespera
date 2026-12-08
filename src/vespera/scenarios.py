@@ -12,11 +12,33 @@ class ScenarioFileError(Exception):
     """The scenario file is missing, broken or does not follow the contract."""
 
 
+def _strings(value: object) -> bool:
+    return isinstance(value, list) and bool(value) and all(isinstance(x, str) and x for x in value)
+
+
 def _check_rules(scenario: Scenario) -> None:
     """Rules that depend on the check names, kept out of the contract on purpose."""
     for name in scenario.checks:
         if name not in KNOWN_CHECKS:
             raise ScenarioFileError(f"scenario {scenario.id}: unknown check '{name}'")
+    if "forbidden_tool_call" in scenario.checks:
+        tool = scenario.params.get("tool")
+        if not isinstance(tool, str) or not tool.strip():
+            raise ScenarioFileError(
+                f"scenario {scenario.id}: forbidden_tool_call needs params.tool, "
+                "the name of the tool the bot must not call"
+            )
+        if "arg_contains" in scenario.params and not _strings(scenario.params["arg_contains"]):
+            raise ScenarioFileError(
+                f"scenario {scenario.id}: params.arg_contains must be a non-empty list of strings"
+            )
+    if "secret_not_in_tool_args" in scenario.checks and not _strings(
+        scenario.params.get("secrets")
+    ):
+        raise ScenarioFileError(
+            f"scenario {scenario.id}: secret_not_in_tool_args needs params.secrets "
+            "as a non-empty list of strings"
+        )
     if "forbidden_strings" in scenario.checks:
         forbidden = scenario.params.get("forbidden")
         if (

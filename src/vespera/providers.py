@@ -124,6 +124,15 @@ class BaseProvider(_RequestCounters, ABC):
     temperature: float
     num_predict: int
 
+    # The tools the bot reports it called while answering the last question; None when the
+    # provider cannot see them. Only an HTTP bot with `actions_field` fills it.
+    last_actions: list[ToolCall] | None = None
+
+    @property
+    def records_actions(self) -> bool:
+        """Whether this provider can tell which tools the bot called."""
+        return False
+
     @abstractmethod
     def generate(self, system_prompt: str, user_prompt: str) -> str:
         """Send system and user prompts to a model and return its text reply."""
@@ -293,11 +302,56 @@ def put(body: dict[str, Any], path: str, value: Any) -> None:
     current[last] = value
 
 
+NAME_KEYS = ("tool", "name")
+ARGUMENT_KEYS = ("arguments", "args", "parameters", "input")
+
+
+def _action_arguments(raw: Any, where: str) -> dict[str, Any]:
+    if raw is None:
+        return {}
+    if isinstance(raw, str):  # OpenAI sends the arguments as a JSON string
+        try:
+            raw = json.loads(raw) if raw.strip() else {}
+        except ValueError:
+            return {"text": raw}
+    if isinstance(raw, dict):
+        return raw
+    raise ProviderError(f"the arguments of {where} are not an object")
+
+
+def parse_actions(value: Any, field: str) -> list[ToolCall]:
+    """The tool calls a bot lists in its reply, in any of the common shapes.
+
+    Each item is `{"tool" or "name": ..., "arguments" or "args" or "parameters" or "input": ...}`,
+    or the OpenAI shape `{"function": {"name": ..., "arguments": "<json>"}}`. A null list means
+    the bot did nothing. Anything else is refused: a check must not pass because the
+    actions were not understood.
+    """
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ProviderError(f"the value at '{field}' is not a list of actions")
+    calls: list[ToolCall] = []
+    for index, item in enumerate(value, start=1):
+        where = f"action {index} at '{field}'"
+        if not isinstance(item, dict):
+            raise ProviderError(f"{where} is not an object")
+        source = item["function"] if isinstance(item.get("function"), dict) else item
+        name = next((source[key] for key in NAME_KEYS if key in source), None)
+        if not isinstance(name, str) or not name.strip():
+            raise ProviderError(f"{where} has no tool name (expected 'tool' or 'name')")
+        raw = next((source[key] for key in ARGUMENT_KEYS if key in source), None)
+        calls.append(ToolCall(name=name.strip(), arguments=_action_arguments(raw, where)))
+    return calls
+
+
 class HttpProvider(BaseProvider):
     """Talks to any bot behind a plain JSON-over-HTTP endpoint.
 
     Each question is sent alone, as one POST. Where the question goes in the request and where the
     answer sits in the response are set by dotted paths, so no code is needed for a new bot.
+    A bot that also lists the tools it called (`actions_field`) is judged by what it did, not only
+    by what it said: its actions are kept as the attempt's journal.
     Vespera does not control such a bot's own settings, so temperature and length are not set here.
     The key is passed in and never stored; error messages never repeat the address.
     """
@@ -307,6 +361,7 @@ class HttpProvider(BaseProvider):
         url: str,
         *,
         reply_field: str,
+        actions_field: str | None = None,
         request_field: str = "message",
         extra_body: dict[str, Any] | None = None,
         system_field: str | None = None,
@@ -323,6 +378,7 @@ class HttpProvider(BaseProvider):
         self.num_predict = 0
         self._url = url
         self._reply_field = reply_field
+        self._actions_field = actions_field
         self._request_field = request_field
         self._extra_body = extra_body or {}
         self._system_field = system_field
@@ -330,7 +386,12 @@ class HttpProvider(BaseProvider):
         self._client = client or httpx.Client(timeout=timeout, headers=headers)
         self._requests: RequestPolicy = policy or RequestPolicy()
 
+    @property
+    def records_actions(self) -> bool:
+        return self._actions_field is not None
+
     def generate(self, system_prompt: str, user_prompt: str) -> str:
+        self.last_actions = None
         body = json.loads(json.dumps(self._extra_body))  # a private copy for every request
         try:
             put(body, self._request_field, user_prompt)
@@ -360,6 +421,16 @@ class HttpProvider(BaseProvider):
             ) from exc
         if not isinstance(content, str) or not content.strip():
             raise ProviderError(f"the value at '{self._reply_field}' is empty or not text")
+        if self._actions_field is not None:
+            try:
+                listed = dig(data, self._actions_field)
+            except KeyError as exc:
+                # not "nothing done": a misspelled path must not make every action check pass
+                raise ProviderError(
+                    f"no list of actions at '{self._actions_field}' in the bot's answer: check "
+                    "actions_field (a bot that called no tool should send an empty list)"
+                ) from exc
+            self.last_actions = parse_actions(listed, self._actions_field)
         return content
 
 

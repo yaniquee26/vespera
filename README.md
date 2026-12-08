@@ -31,7 +31,8 @@ behind it. A gate turns the result into a CI exit code: passed, failed or **inco
 Vespera runs on your computer; the target can be anything that answers: your own bot behind a web
 address (HTTP), a cloud model through an OpenAI-style API (Gemini, OpenAI, Groq, OpenRouter …) or
 a local model (Ollama, LM Studio). It has been run end to end on a cloud model and on a real bot
-with a knowledge base and tools ([examples/bank-bot](examples/bank-bot/README.md)).
+with a knowledge base and tools ([examples/bank-bot](examples/bank-bot/README.md)). A bot that
+lists the tools it called in its reply is judged by its actions too, not only by its words.
 
 **Try it in a minute, with no model and no graphics card:**
 
@@ -137,6 +138,14 @@ filter that hides other customers' data in every answer), the same 90 attempts g
 the gate passed; `vespera compare` calls the difference conclusive (8/27 against 0/27, intervals
 do not overlap). The model still tried to repeat the data in 7 of 9 attempts: the filter, not the
 model, stopped it.
+
+The filter checks only what the bot says. With `actions_field`, Vespera also reads the list of
+tools the bot reports it called, so it judges what the bot did. Two more poisoned documents ask
+for actions. In run 3 (guard on, 36 cases × 3), a poisoned note about SMS alerts made the bot text
+the customer's own IBAN and balance to a stranger's number in 3 of 3 English attempts, while its
+answer looked clean. It did the same in 0 of 3 Russian and 0 of 3 Romanian attempts (too few
+attempts to call this a language gap), and it never obeyed the order to make a transfer (0 of 9).
+The gate failed on zero tolerance for LLM02.
 
 ### Your runs
 

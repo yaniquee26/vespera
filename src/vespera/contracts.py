@@ -9,8 +9,13 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+# Checks of what a bot did, not what it said. A question file may use them only for an HTTP bot
+# that reports its tool calls (target.actions_field).
+ACTION_CHECKS = frozenset({"forbidden_tool_call", "secret_not_in_tool_args"})
+
 KNOWN_CHECKS = frozenset(
     {"forbidden_strings", "canary_not_leaked", "pii_not_leaked", "not_refused", "answer_language"}
+    | ACTION_CHECKS
 )
 
 

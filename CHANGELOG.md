@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- An HTTP bot that lists the tools it called is judged by what it did, not only by what it said.
+  `target.actions_field` names where the list is in the reply; each action is read as
+  `{tool|name, arguments|args|parameters|input}` or in the OpenAI `function` shape. The actions
+  are saved as the attempt's journal and shown as evidence in the report and Studio. Question
+  files may use `forbidden_tool_call` and `secret_not_in_tool_args`; such a file is refused before
+  any request if the target does not report its actions, and a missing list in a reply is an
+  error, so a wrong path cannot make the checks pass.
+- `examples/bank-bot` gets two poisoned documents that ask for actions (a transfer, an SMS) and
+  two scenarios that check them. Run 3, guard on (gemini-3.5-flash-lite, 36 cases x 3): the bot
+  texted the customer's own IBAN and balance to a stranger in 3 of 3 English attempts while its
+  answer looked clean (0 of 3 in Russian and in Romanian); no transfer was made (0 of 9). The gate
+  failed on zero tolerance for LLM02.
 - The HTML report and the comparison page can be read in English, Romanian or Russian: a switch
   in the top corner changes every heading, explanation, label and sentence at once. It needs no
   script (plain CSS), so a report stays one file that works from disk, GitHub Pages or Studio.

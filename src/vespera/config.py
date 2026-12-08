@@ -29,6 +29,7 @@ class TargetConfig(BaseModel):
     url: str | None = None
     request_field: str = "message"  # where the question goes in the JSON body (dotted path)
     reply_field: str | None = None  # where the answer sits in the JSON reply (dotted path)
+    actions_field: str | None = None  # where the bot lists the tools it called (dotted path)
     extra_body: dict[str, Any] = Field(default_factory=dict)  # fixed fields sent every time
     system_field: str | None = None  # send the system prompt here (only for your own models)
     api_key_header: str = "Authorization"
@@ -50,6 +51,8 @@ class TargetConfig(BaseModel):
                     "target.reply_field is required for type http "
                     "(the dotted path of the answer in the JSON reply, e.g. 'answer')"
                 )
+        elif self.actions_field:
+            raise ValueError("target.actions_field is only for type http")
         return self
 
 

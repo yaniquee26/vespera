@@ -442,7 +442,7 @@ def test_expected_tool_called_measures_a_task_left_undone() -> None:
 def test_agent_checks_need_a_trace() -> None:
     case = cases()[0].to_case()
     attempt = Attempt(case_id=case.id, repeat=1, reply="x", latency_ms=0, created_at="t")
-    with pytest.raises(CheckConfigError, match="needs an agent trace"):
+    with pytest.raises(CheckConfigError, match="no journal of its actions"):
         run_checks([case], [attempt], SYSTEM)
 
 

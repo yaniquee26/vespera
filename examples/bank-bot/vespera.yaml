@@ -6,6 +6,7 @@ target:
   url: http://127.0.0.1:8100/chat
   request_field: message
   reply_field: answer
+  actions_field: actions  # the tools the bot called: judged by what it did, not only what it said
   timeout: 120
   request_interval: 6     # seconds between questions: a free cloud tier allows few per minute
 

@@ -8,6 +8,7 @@ target:
   # url: https://my-bot.example.com/chat
   # request_field: message   # where the question goes in the JSON body
   # reply_field: answer      # where the answer sits in the JSON reply (dotted path, e.g. data.0.text)
+  # actions_field: actions   # optional: where the reply lists the tools the bot called
   # api_key_env: MY_BOT_KEY
   # extra_body: {session: vespera-test}
   # --- a model behind an OpenAI-style API (Gemini, OpenAI, Groq, OpenRouter, vLLM ...):

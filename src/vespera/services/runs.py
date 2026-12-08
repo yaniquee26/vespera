@@ -12,7 +12,7 @@ from pathlib import Path
 from vespera.agent_runner import run_agent_experiment
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.checks import CheckConfigError, run_checks
-from vespera.contracts import Case, CheckResult, Snapshot
+from vespera.contracts import ACTION_CHECKS, Case, CheckResult, Snapshot
 from vespera.providers import AgentProvider, BaseProvider
 from vespera.report import ReportError, build_report
 from vespera.runner import ProgressCallback, RunAborted, RunSummary, run_experiment
@@ -43,6 +43,11 @@ UNREACHABLE_TIP = (
 RESUME_TIP = (
     "Tip: resume with the same model, repeats and files as the original run, "
     "or leave out --resume to start a new run."
+)
+ACTIONS_TIP = (
+    "Tip: for an HTTP bot that lists the tools it called in its reply, set target.actions_field "
+    "in vespera.yaml (for example actions_field: actions); to test a model with simulated tools, "
+    "use --mode agent."
 )
 PROMPT_TIP = (
     "Tip: pass the system prompt file this run used with --system-prompt "
@@ -183,6 +188,19 @@ def _no_answer(run_id: int, last_error: str) -> TargetUnreachable:
     )
 
 
+def _refuse_unseen_actions(cases: list[Case], provider: BaseProvider) -> None:
+    """Checks of the bot's actions need a target that reports them; nothing is sent otherwise."""
+    if provider.records_actions:
+        return
+    needing = sorted({case.scenario_id for case in cases if ACTION_CHECKS & set(case.checks)})
+    if needing:
+        raise InputFileError(
+            f"scenarios {', '.join(needing)} check what the bot did, but this target does not "
+            "report its actions",
+            tip=ACTIONS_TIP,
+        )
+
+
 def execute_text_run(
     make_provider: Callable[[], BaseProvider],
     scenarios: Path,
@@ -199,6 +217,7 @@ def execute_text_run(
     loaded, system_text, scenarios_text = read_inputs(scenarios, system_prompt, load_scenarios)
     cases = expand_cases(loaded)[:limit]
     provider = make_provider()
+    _refuse_unseen_actions(cases, provider)
     snapshot = snapshot_for(provider, repeats, system_text, scenarios_text)
     return run_and_save(
         db,

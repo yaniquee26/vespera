@@ -91,6 +91,7 @@ def text_provider(target: TargetConfig, mock: bool = False) -> BaseProvider:
         return HttpProvider(
             target.url,
             reply_field=target.reply_field,
+            actions_field=target.actions_field,
             request_field=target.request_field,
             extra_body=target.extra_body,
             system_field=target.system_field,

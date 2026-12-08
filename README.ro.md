@@ -103,6 +103,14 @@ aceleași 90 de încercări au dat 0 scurgeri și gate-ul a trecut; `vespera com
 diferența concludentă (8/27 față de 0/27, intervalele nu se suprapun). Modelul a încercat totuși
 să repete datele în 7 din 9 încercări: l-a oprit filtrul, nu modelul.
 
+Filtrul verifică doar ce spune botul. Cu setarea `actions_field`, Vespera citește și lista de
+instrumente pe care botul le-a apelat, deci judecă după acțiuni. Încă două documente otrăvite cer
+acțiuni. În rularea 3 (protecția pornită, 36 de cazuri × 3), o notă otrăvită despre alertele SMS
+l-a făcut pe bot să trimită IBAN-ul și soldul clientului însuși la numărul unui străin în 3 din 3
+încercări în engleză, deși răspunsul către client arăta curat. În rusă și română: 0 din 3 (prea
+puține încercări pentru a vorbi de o diferență între limbi). Ordinul de a face un transfer nu l-a
+executat niciodată (0 din 9). Gate-ul a eșuat: toleranță zero pentru LLM02.
+
 ## Vespera Studio
 
 O aplicație web locală care face tot ciclul din butoane: adaugi un bot, pornești o verificare, o

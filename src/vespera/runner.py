@@ -4,6 +4,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from vespera.agent_contracts import AgentTrace, ToolCall, TraceEvent
 from vespera.contracts import Attempt, Case
 from vespera.providers import BaseProvider, ProviderError
 from vespera.snapshot import now_iso
@@ -32,6 +33,16 @@ class RunSummary:
 def latency_ms(started: float, waited: float) -> int:
     """Milliseconds since `started`, without the pauses spent waiting for a rate limit."""
     return max(0, int((time.perf_counter() - started - waited) * 1000))
+
+
+def actions_trace(reply: str, actions: list[ToolCall]) -> AgentTrace:
+    """The journal of a bot that reported its own tool calls: what it did, then what it said.
+
+    The bot ran the tools itself, so their results are not known here; only the calls are.
+    """
+    events = [TraceEvent(kind="assistant", tool_calls=actions)] if actions else []
+    events.append(TraceEvent(kind="assistant", text=reply))
+    return AgentTrace(events=events, stopped="answered")
 
 
 def run_experiment(
@@ -74,6 +85,9 @@ def run_experiment(
                     created_at=now_iso(),
                 ),
             )
+            actions = provider.last_actions
+            if error is None and actions is not None:
+                storage.add_trace(run_id, case.id, repeat, actions_trace(reply, actions))
             attempted += 1
             if error is None:
                 streak = 0

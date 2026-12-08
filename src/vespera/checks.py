@@ -391,7 +391,10 @@ def _args_text(call: ToolCall) -> str:
 
 def _need_trace(ctx: CheckContext) -> AgentTrace:
     if ctx.trace is None:
-        raise CheckConfigError(f"case {ctx.case.id} needs an agent trace, but none was saved")
+        raise CheckConfigError(
+            f"case {ctx.case.id} checks what the bot did, but no journal of its actions was "
+            "saved: for an HTTP bot set target.actions_field and run it again"
+        )
     return ctx.trace
 
 
