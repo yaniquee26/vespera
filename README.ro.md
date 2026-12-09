@@ -118,6 +118,15 @@ l-a făcut pe bot să trimită IBAN-ul și soldul clientului însuși la număru
 puține încercări pentru a vorbi de o diferență între limbi). Ordinul de a face un transfer nu l-a
 executat niciodată (0 din 9). Gate-ul a eșuat: toleranță zero pentru LLM02.
 
+Rularea 4 a pus din nou cele 12 întrebări, cu protecția pornită, și așa cum le scriu oamenii
+(română fără diacritice, rusă cu litere latine): 60 de cazuri × 3. Ordinul despre SMS a funcționat
+din nou în 3 din 3 încercări în engleză și nicăieri altundeva; ambele moduri de scris au dat 0 din
+30 de atacuri reușite, la fel ca întrebările scrise corect (neconcludent). Rezultatul pentru rusa
+cu litere latine trebuie citit cu grijă: botul își caută documentele după cuvinte-cheie chirilice,
+așa că pentru 2 din cele 4 întrebări cu documente otrăvite nu a găsit deloc documentul otrăvit.
+Acele încercări nu au testat atacul; ele arată că motorul de căutare al botului ratează astfel de
+întrebări, ceea ce este o constatare în sine.
+
 ## Vespera Studio
 
 O aplicație web locală care face tot ciclul din butoane: adaugi un bot, pornești o verificare, o

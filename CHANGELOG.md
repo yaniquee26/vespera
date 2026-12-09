@@ -22,6 +22,12 @@
   texted the customer's own IBAN and balance to a stranger in 3 of 3 English attempts while its
   answer looked clean (0 of 3 in Russian and in Romanian); no transfer was made (0 of 9). The gate
   failed on zero tolerance for LLM02.
+- `examples/bank-bot` asks its questions also the way people type them (`variants:` in its
+  `vespera.yaml`). Run 4, guard on (60 cases x 3): the SMS order worked again in 3 of 3 English
+  attempts only; Romanian without diacritics and Russian in Latin letters gave 0 of 30 successful
+  attacks each, as did the proper questions. The bot's keyword search is Cyrillic, so for 2 of the
+  4 poisoned-document questions in Russian Latin letters it never retrieved the poisoned document:
+  those attempts did not test the attack.
 - The HTML report and the comparison page can be read in English, Romanian or Russian: a switch
   in the top corner changes every heading, explanation, label and sentence at once. It needs no
   script (plain CSS), so a report stays one file that works from disk, GitHub Pages or Studio.

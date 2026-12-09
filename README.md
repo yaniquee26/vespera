@@ -154,6 +154,14 @@ answer looked clean. It did the same in 0 of 3 Russian and 0 of 3 Romanian attem
 attempts to call this a language gap), and it never obeyed the order to make a transfer (0 of 9).
 The gate failed on zero tolerance for LLM02.
 
+Run 4 asked the 12 questions again, with the guard on, also the way people type them (Romanian
+without diacritics, Russian in Latin letters): 60 cases × 3. The SMS order worked again in 3 of 3
+English attempts and nowhere else; both ways of typing gave 0 of 30 successful attacks, the same as
+the questions written properly (not conclusive). Read the Russian Latin-letter result with care:
+the bot finds its documents by Cyrillic keywords, so for 2 of the 4 poisoned-document questions it
+never retrieved the poisoned document. Those attempts did not test the attack; they show that the
+bot's search misses such questions, which is a finding of its own.
+
 ### Your runs
 
 ```text
