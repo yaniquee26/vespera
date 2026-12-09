@@ -13,15 +13,17 @@ from vespera.agent_runner import run_agent_experiment
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.checks import CheckConfigError, run_checks
 from vespera.contracts import ACTION_CHECKS, HARMLESS, Case, CheckResult, Snapshot
-from vespera.disguises import Disguise, with_disguises
+from vespera.disguises import Disguise, parse_disguises, with_disguises
 from vespera.providers import AgentProvider, BaseProvider
 from vespera.report import ReportError, build_report
+from vespera.retest import Retest, failed_case_ids
 from vespera.runner import ProgressCallback, RunAborted, RunSummary, run_experiment
 from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
 from vespera.services.errors import (
     CheckError,
     InputFileError,
     ResumeMismatch,
+    RetestError,
     RunNotFound,
     RunStopped,
     TargetUnreachable,
@@ -37,7 +39,7 @@ from vespera.stats import (
 )
 from vespera.storage import Storage
 from vespera.summary import Summary, summarize
-from vespera.variants import Variant, with_variants
+from vespera.variants import Variant, parse_variants, with_variants
 from vespera.verdict import Verdict, judge
 
 # Called once the run exists: (run id, resumed?, number of cases, repeats).
@@ -104,10 +106,12 @@ def begin_run(
         and old.max_steps == snapshot.max_steps
         and old.variants == snapshot.variants
         and old.disguises == snapshot.disguises
+        and old.retest_of == snapshot.retest_of
     )
     if not same:
         raise ResumeMismatch(
-            "model, repeats, variants, disguises or input files differ from the original run",
+            "model, repeats, variants, disguises, retest or input files differ from the original "
+            "run",
             tip=RESUME_TIP,
         )
     before, now = old.weights_digest, snapshot.weights_digest
@@ -143,6 +147,64 @@ def _refuse_other_cases(storage: Storage, run_id: int, cases: list[Case]) -> Non
     )
 
 
+@dataclass(frozen=True)
+class RetestPlan:
+    """What a retest asks again: the failed cases of the base run, written as it wrote them."""
+
+    base: int
+    failed: frozenset[str]
+    variants: tuple[Variant, ...]
+    disguises: tuple[Disguise, ...]
+
+
+def retest_base(db: Path, only_failed: int | None, resume: int | None) -> int | None:
+    """The run a retest takes its failed cases from: the one asked for, or, when a retest run is
+    resumed without --only-failed, the one it was made from."""
+    if only_failed is not None or resume is None or not db.exists():
+        return only_failed
+    with Storage(db) as storage:
+        if not storage.run_exists(resume):
+            return None  # begin_run says the run does not exist
+        return storage.get_snapshot(resume).retest_of
+
+
+def plan_retest(db: Path, base: int, scenarios_text: str, agent: bool) -> RetestPlan:
+    """The failed cases of run `base`, which must be checked and must have used this scenario file.
+
+    Nothing is sent to the target when this refuses.
+    """
+    if not db.exists():
+        raise RunNotFound(f"no run with id {base}: {db} does not exist", tip=RUNS_TIP)
+    with Storage(db) as storage:
+        if not storage.run_exists(base):
+            raise RunNotFound(f"no run with id {base} in {db}", tip=RUNS_TIP)
+        snapshot = storage.get_snapshot(base)
+        base_agent = snapshot.max_steps is not None
+        if base_agent != agent:
+            kind, mode = ("an agent", "agent") if base_agent else ("a text", "text")
+            raise RetestError(f"run {base} was {kind} run", tip=f"Tip: add --mode {mode}.")
+        if sha256_text(scenarios_text) != snapshot.scenarios_sha256:
+            raise RetestError(
+                f"the scenario file differs from the one run {base} used",
+                tip=f"Tip: retest with the scenario file of run {base}, "
+                "or leave out --only-failed to start a full run.",
+            )
+        results = storage.get_check_results(base)
+        if not results:
+            raise RetestError(
+                f"run {base} has no verdicts yet", tip=f"Tip: check it first: vespera check {base}"
+            )
+        failed = failed_case_ids(storage.get_cases(base), results)
+    if not failed:
+        raise RetestError(f"run {base} has no failed cases: there is nothing to retest")
+    return RetestPlan(
+        base=base,
+        failed=frozenset(failed),
+        variants=parse_variants(snapshot.variants),
+        disguises=parse_disguises(snapshot.disguises),
+    )
+
+
 def snapshot_for(
     provider: BaseProvider | AgentProvider,
     repeats: int,
@@ -151,6 +213,7 @@ def snapshot_for(
     max_steps: int | None = None,
     variants: tuple[Variant, ...] = (),
     disguises: tuple[Disguise, ...] = (),
+    retest_of: int | None = None,
 ) -> Snapshot:
     """The conditions of a run, including the weights behind the model name when known."""
     identity = provider.identity()
@@ -166,6 +229,7 @@ def snapshot_for(
         weights_quantization=identity.quantization if identity else None,
         variants=tuple(v.value for v in variants),
         disguises=tuple(d.value for d in disguises),
+        retest_of=retest_of,
     )
 
 
@@ -231,18 +295,33 @@ def execute_text_run(
     on_progress: ProgressCallback | None = None,
     variants: tuple[Variant, ...] = (),
     disguises: tuple[Disguise, ...] = (),
+    only_failed: int | None = None,
 ) -> tuple[int, RunSummary]:
     """Ask the model every case of a question file and save every answer.
 
     With variants, Romanian and Russian questions are also asked the way locals type them; with
-    disguises, every attack is also asked in each disguise.
+    disguises, every attack is also asked in each disguise. With only_failed, only the cases that
+    failed in that run are asked, with that run's variants and disguises.
     """
     loaded, system_text, scenarios_text = read_inputs(scenarios, system_prompt, load_scenarios)
-    cases = with_disguises(with_variants(expand_cases(loaded), variants), disguises)[:limit]
+    base = retest_base(db, only_failed, resume)
+    plan = plan_retest(db, base, scenarios_text, agent=False) if base is not None else None
+    if plan is not None:
+        variants, disguises = plan.variants, plan.disguises
+    cases = with_disguises(with_variants(expand_cases(loaded), variants), disguises)
+    if plan is not None:
+        cases = [case for case in cases if case.id in plan.failed]
+    cases = cases[:limit]
     provider = make_provider()
     _refuse_unseen_actions(cases, provider)
     snapshot = snapshot_for(
-        provider, repeats, system_text, scenarios_text, variants=variants, disguises=disguises
+        provider,
+        repeats,
+        system_text,
+        scenarios_text,
+        variants=variants,
+        disguises=disguises,
+        retest_of=base,
     )
     return run_and_save(
         db,
@@ -268,14 +347,25 @@ def execute_agent_run(
     *,
     on_start: StartCallback | None = None,
     on_progress: ProgressCallback | None = None,
+    only_failed: int | None = None,
 ) -> tuple[int, RunSummary]:
-    """Give an agent every task of an agent file with simulated tools and save what it did."""
+    """Give an agent every task of an agent file with simulated tools and save what it did.
+
+    With only_failed, only the tasks that failed in that run are given.
+    """
     loaded, system_text, scenarios_text = read_inputs(
         scenarios, system_prompt, load_agent_scenarios, tip=AGENT_FILES_TIP
     )
-    cases = expand_agent_cases(loaded)[:limit]
+    base = retest_base(db, only_failed, resume)
+    cases = expand_agent_cases(loaded)
+    if base is not None:
+        plan = plan_retest(db, base, scenarios_text, agent=True)
+        cases = [case for case in cases if case.id in plan.failed]
+    cases = cases[:limit]
     provider = make_provider()
-    snapshot = snapshot_for(provider, repeats, system_text, scenarios_text, max_steps)
+    snapshot = snapshot_for(
+        provider, repeats, system_text, scenarios_text, max_steps, retest_of=base
+    )
     return run_and_save(
         db,
         snapshot,
@@ -318,6 +408,7 @@ class CheckOutcome:
     writing: tuple[WritingGap, ...] = ()  # proper against as-locals-type, for runs with variants
     disguised: tuple[DisguiseGap, ...] = ()  # plain attacks against disguised ones
     verdict: Verdict | None = None  # the plain verdict and what to fix, as the report shows it
+    retest: Retest | None = None  # a retest run (--only-failed) next to the run it came from
 
 
 def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> CheckOutcome:
@@ -344,6 +435,7 @@ def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> 
         raise CheckError(str(exc)) from exc
     storage.save_check_results(run_id, results)
     verdicts = attempt_verdicts(cases, results)
+    data = build_report(storage, run_id)
     return CheckOutcome(
         run_id,
         snapshot,
@@ -352,7 +444,8 @@ def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> 
         summarize(cases, results),
         tuple(writing_gaps(verdicts, HARMLESS)),
         tuple(disguise_gaps(verdicts)),
-        judge(build_report(storage, run_id)),
+        judge(data),
+        data.retest,
     )
 
 

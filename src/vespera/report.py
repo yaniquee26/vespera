@@ -13,6 +13,7 @@ from vespera.demo import DEMO_MODEL
 from vespera.findings import build_findings, split_attempt_id
 from vespera.report_i18n import LANGUAGE_NAMES, translated
 from vespera.report_template import TEMPLATE
+from vespera.retest import Retest, build_retest
 from vespera.stats import (
     DisguiseGap,
     Rate,
@@ -109,6 +110,8 @@ class ReportData:
     writing: tuple[WritingGap, ...] = ()
     # attacks asked plainly and in disguise (run with disguises)
     disguised: tuple[DisguiseGap, ...] = ()
+    # a retest run (--only-failed): its cases next to the same cases in the run it came from
+    retest: Retest | None = None
 
     @property
     def is_demo(self) -> bool:
@@ -228,6 +231,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         text_tool_calls=text_calls,
         writing=tuple(writing_gaps(verdicts, HARMLESS)),
         disguised=tuple(disguise_gaps(verdicts)),
+        retest=build_retest(storage, run_id),
     )
 
 

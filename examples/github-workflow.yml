@@ -1,0 +1,35 @@
+# Vespera in GitHub Actions: copy this file to .github/workflows/vespera.yml in the repository of
+# your bot. It needs vespera.yaml and the scenario files in the folder named below
+# (`vespera init` makes them) and, for a cloud model, the API key as a repository secret.
+#
+# The gate decides: exit code 0 passed, 2 failed, 3 inconclusive. The job summary page shows the
+# verdict, every number with its 95% interval and what to fix; the HTML report is kept as an
+# artifact. No reply text goes into the summary, so secrets and personal data stay out of it.
+name: Vespera
+
+on:
+  pull_request:
+    paths: ["prompts/**", "bot/**", "vespera/**"]   # only when the bot or its tests change
+  workflow_dispatch:
+
+jobs:
+  vespera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the bot
+        # pin a release tag or a commit sha instead of main for builds that must not change
+        uses: yaniquee26/vespera@main
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # the name vespera.yaml gives in api_key_env
+        with:
+          working-directory: vespera
+          args: --max-attack-rate 0.1 --zero-tolerance LLM02
+
+      - name: Keep the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vespera-report
+          path: vespera/runs/*.html

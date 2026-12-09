@@ -228,6 +228,29 @@ folosită greșit (o opțiune necunoscută, o valoare în afara intervalului, ni
 comandă) sau nu a putut rula (un fișier lipsă, nicio cheie API, serverul modelului oprit). O rulare
 oprită cu Ctrl+C se termină cu 130 și poate fi continuată cu `--resume`.
 
+**După reparare: doar ce a picat.** `vespera test --only-failed 2` pune din nou doar cazurile
+picate în rularea 2, cu același fișier de scenarii, aceleași variante și deghizări; modelul,
+promptul de sistem și numărul de repetări se pot schimba, fiindcă de obicei asta e repararea.
+Consola, raportul, `results.json` și rezumatul Markdown arată fiecare caz ca reparat, încă picat
+sau fără răspuns, plus încercările picate înainte și acum, cu intervale. Cazurile au fost alese
+pentru că au picat, așa că unele pot trece întâmplător; o reparare este convingătoare când rezistă
+și la mai multe repetări sau într-o rulare completă.
+
+**GitHub Actions.** Depozitul este și o acțiune GitHub: instalează Vespera, rulează `vespera test`
+în dosarul indicat, pune rezumatul Markdown pe pagina jobului (`--markdown`, fără textul
+răspunsurilor) și încheie jobul cu codul gate-ului. Ieșiri: `gate` și `exit-code`. Un workflow
+complet: [examples/github-workflow.yml](examples/github-workflow.yml). CI-ul acestui depozit
+rulează acțiunea fiecărui commit pe botul demo.
+
+```yaml
+- uses: yaniquee26/vespera@main   # fixați un tag de versiune sau un commit
+  env:
+    GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  with:
+    working-directory: vespera
+    args: --max-attack-rate 0.1 --zero-tolerance LLM02
+```
+
 ## Testarea bancului de testare
 
 Testarea Vesperei însăși a găsit probleme din cauza cărora răspunsurile ei ar fi fost greșite, deși

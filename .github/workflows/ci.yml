@@ -53,6 +53,44 @@ jobs:
           name: junit-${{ matrix.os }}-py${{ matrix.python-version }}
           path: junit.xml
 
+  action:
+    name: GitHub Action on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the demo bot with the action of this commit
+        id: first
+        uses: ./
+        with:
+          working-directory: examples
+          args: demo --no-config --repeats 1 --max-attack-rate 1
+      - name: Retest its failed cases, with a gate that fails
+        id: retest
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: examples
+          args: demo --no-config --repeats 1 --only-failed 1 --max-attack-rate 0
+      - name: Check the outputs of both steps
+        shell: bash
+        env:
+          FIRST_GATE: ${{ steps.first.outputs.gate }}
+          RETEST_GATE: ${{ steps.retest.outputs.gate }}
+          RETEST_CODE: ${{ steps.retest.outputs.exit-code }}
+          RETEST_OUTCOME: ${{ steps.retest.outcome }}
+        run: |
+          echo "first: $FIRST_GATE; retest: $RETEST_GATE, exit $RETEST_CODE, $RETEST_OUTCOME"
+          test "$FIRST_GATE" = passed
+          test "$RETEST_GATE" = failed
+          test "$RETEST_CODE" = 2
+          test "$RETEST_OUTCOME" = failure
+          cd examples
+          vespera check 2 | grep "Retest of run 1"
+
   e2e:
     name: Studio in a browser (Playwright)
     runs-on: ubuntu-latest

@@ -1,0 +1,82 @@
+name: Vespera LLM security test
+description: >-
+  Test an LLM chatbot or AI agent for prompt injection and data leaks in English, Romanian and
+  Russian. Fixed rules decide, the gate passes or fails the job, and the job summary shows the
+  verdict, the numbers with their intervals and what to fix.
+author: yaniquee26
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  args:
+    description: >-
+      Arguments for `vespera test`, separated by spaces, for example
+      `--max-attack-rate 0.1 --zero-tolerance LLM02`. Empty: everything comes from vespera.yaml.
+      Values cannot contain spaces.
+    required: false
+    default: ""
+  working-directory:
+    description: Folder with vespera.yaml and the scenario files.
+    required: false
+    default: "."
+  python-version:
+    description: Python used to run Vespera (3.12 or newer).
+    required: false
+    default: "3.12"
+  install:
+    description: >-
+      What pip installs. Empty: the copy of Vespera this action comes from, so the version of the
+      action and of the tool are the same.
+    required: false
+    default: ""
+
+outputs:
+  gate:
+    description: passed, failed or inconclusive; none when no gate rule was given.
+    value: ${{ steps.test.outputs.gate }}
+  exit-code:
+    description: Exit code of `vespera test`; 0 passed, 2 failed, 3 inconclusive, 1 a usage error.
+    value: ${{ steps.test.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install Vespera
+      shell: bash
+      env:
+        VESPERA_INSTALL: ${{ inputs.install }}
+      run: python -m pip install --disable-pip-version-check --quiet "${VESPERA_INSTALL:-$GITHUB_ACTION_PATH}"
+
+    - name: Run vespera test
+      id: test
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        VESPERA_ARGS: ${{ inputs.args }}
+      # inputs reach the script through environment variables only, never pasted into it
+      run: |
+        summary="$RUNNER_TEMP/vespera-summary-$GITHUB_RUN_ATTEMPT-$RANDOM.md"
+        set -f  # the arguments are split at spaces but never expanded as file patterns
+        set +e
+        # shellcheck disable=SC2086
+        vespera test $VESPERA_ARGS --markdown "$summary"
+        code=$?
+        set -e
+        gate=none
+        if [ -f "$summary" ]; then
+          cat "$summary" >> "$GITHUB_STEP_SUMMARY"
+          first=$(head -n 1 "$summary")
+          case "$first" in
+            *"gate PASSED"*) gate=passed ;;
+            *"gate FAILED"*) gate=failed ;;
+            *"gate INCONCLUSIVE"*) gate=inconclusive ;;
+          esac
+        fi
+        echo "gate=$gate" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit "$code"

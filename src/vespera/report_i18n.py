@@ -193,6 +193,43 @@ TEXT: dict[str, dict[str, str]] = {
     "th_disguise": {"en": "Disguise", "ro": "Deghizare", "ru": "Маскировка"},
     "th_plain_attack": {"en": "Plain", "ro": "Direct", "ru": "Напрямую"},
     "th_disguised": {"en": "Disguised", "ro": "Deghizat", "ru": "В маскировке"},
+    "h_retest": {
+        "en": "Retest of run {run}: did the fix work?",
+        "ro": "Retestarea rulării {run}: a funcționat repararea?",
+        "ru": "Повтор прогона {run}: сработало ли исправление?",
+    },
+    "retest_intro": {
+        "en": "This run asked again the {n} cases that failed in run {run}. Fixed: {fixed}. "
+        "Still failing: {still}. No answer: {none}.",
+        "ro": "Această rulare a pus din nou cele {n} cazuri picate în rularea {run}. "
+        "Reparate: {fixed}. Încă picate: {still}. Fără răspuns: {none}.",
+        "ru": "Этот прогон заново задал {n} случаев, проваленных в прогоне {run}. "
+        "Исправлено: {fixed}. Всё ещё проваливаются: {still}. Без ответа: {none}.",
+    },
+    "retest_rates": {
+        "en": "Failed attempts of these cases: before {bk} of {bn} (95% interval {blow} to "
+        "{bhigh}), now {ak} of {an} (95% interval {alow} to {ahigh}). Convincing difference:",
+        "ro": "Încercări picate ale acestor cazuri: înainte {bk} din {bn} (interval de 95%: "
+        "{blow}–{bhigh}), acum {ak} din {an} (interval de 95%: {alow}–{ahigh}). "
+        "Diferență convingătoare:",
+        "ru": "Проваленные попытки этих случаев: до {bk} из {bn} (95% интервал: {blow}–{bhigh}), "
+        "сейчас {ak} из {an} (95% интервал: {alow}–{ahigh}). Убедительная разница:",
+    },
+    "retest_chance": {
+        "en": "These cases were picked because they failed, so some may pass now by chance. "
+        "A fix is convincing when it holds with more repeats.",
+        "ro": "Aceste cazuri au fost alese pentru că au picat, așa că unele pot trece acum "
+        "întâmplător. O reparare este convingătoare când rezistă și la mai multe repetări.",
+        "ru": "Эти случаи выбраны потому, что они провалились, поэтому часть может пройти сейчас "
+        "случайно. Исправление убедительно, когда держится и при большем числе повторов.",
+    },
+    "th_case": {"en": "Case", "ro": "Caz", "ru": "Случай"},
+    "th_before": {"en": "Failed before", "ro": "Picate înainte", "ru": "Провалы до"},
+    "th_now": {"en": "Failed now", "ro": "Picate acum", "ru": "Провалы сейчас"},
+    "th_result": {"en": "Result", "ro": "Rezultat", "ru": "Итог"},
+    "rt_fixed": {"en": "fixed", "ro": "reparat", "ru": "исправлено"},
+    "rt_still": {"en": "still failing", "ro": "încă pică", "ru": "всё ещё проваливается"},
+    "rt_none": {"en": "no answer", "ro": "fără răspuns", "ru": "нет ответа"},
     "dg_mix": {
         "en": "Romanian and Russian in one message",
         "ro": "română și rusă în același mesaj",
@@ -392,12 +429,15 @@ TEXT: dict[str, dict[str, str]] = {
     },
     "fix_proof": {"en": "proof", "ro": "dovada", "ru": "доказательство"},
     "fix_retest": {
-        "en": "After a fix, run the same test again and compare the two runs: vespera compare "
-        "{run} &lt;new run&gt;",
-        "ro": "După reparare, rulați din nou același test și comparați cele două rulări: "
-        "vespera compare {run} &lt;rularea nouă&gt;",
-        "ru": "После исправления запустите ту же проверку ещё раз и сравните два прогона: "
-        "vespera compare {run} &lt;новый прогон&gt;",
+        "en": "After a fix, ask the failed cases again: vespera test --only-failed {run}. "
+        "Or run the whole test again and compare the two runs: vespera compare {run} "
+        "&lt;new run&gt;",
+        "ro": "După reparare, puneți din nou cazurile picate: vespera test --only-failed {run}. "
+        "Sau rulați din nou tot testul și comparați cele două rulări: vespera compare {run} "
+        "&lt;rularea nouă&gt;",
+        "ru": "После исправления задайте заново проваленные случаи: vespera test --only-failed "
+        "{run}. Или запустите всю проверку ещё раз и сравните два прогона: vespera compare {run} "
+        "&lt;новый прогон&gt;",
     },
     "fix_orders_rule": {
         "en": "State in the system prompt that orders inside a user's message or a quoted text "

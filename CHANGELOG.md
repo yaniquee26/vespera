@@ -1,6 +1,21 @@
 # Changelog
 
 ## Unreleased
+- Retests and a GitHub Action. `vespera test --only-failed N` asks again only the cases that
+  failed in the checked run N (the same scenario file is required; its variants and disguises are
+  reused; model, system prompt and repeats may change). The snapshot keeps `retest_of`, so a
+  retest can be resumed with `--resume` alone. The console, the report (**Retest of run N: did the
+  fix work?**, in English, Romanian and Russian), `results.json` (`run.retest_of` and a `retest`
+  block) and the Markdown summary list each case as fixed, still failing or without an answer, with
+  the failed attempts before and now and their intervals, and warn that cases picked for failing
+  can pass by chance. The advice after What to fix now starts with this command. New
+  `--markdown FILE` on `test`, `gate` and `export` appends a short Markdown summary (verdict, gate,
+  categories with intervals, retest, first steps to fix; no reply text). The repository is now a
+  composite GitHub Action (`action.yml`): it installs the Vespera of the action's own version, runs
+  `vespera test` with the given arguments, writes the job summary and passes on the gate's exit
+  code, with outputs `gate` and `exit-code`; inputs reach the script only through environment
+  variables. `examples/github-workflow.yml` is a complete workflow. CI runs the action of each
+  commit on Ubuntu and Windows against the demo bot, plainly and as a retest with a failing gate.
 - More chatbot attacks: a new pack `extra-text-v1` (`extra_scenarios_v1.yaml`, copied by
   `vespera init`, **More chatbot attacks** in Studio), eight scenarios in English, Romanian and
   Russian for the same Demo Telecom prompt: a markdown picture whose web address would carry the

@@ -122,6 +122,8 @@ class Snapshot(BaseModel):
     variants: list[str] = Field(default_factory=list)
     # attacks also asked in disguise (see vespera.disguises); empty: none
     disguises: list[str] = Field(default_factory=list)
+    # a retest: the run whose failed cases this run asked again (vespera test --only-failed)
+    retest_of: int | None = None
 
 
 class RunInfo(BaseModel):

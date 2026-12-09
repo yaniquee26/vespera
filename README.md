@@ -200,6 +200,20 @@ ID  STARTED           MODEL        MODE   SIZE     ATTACKS SUCCEEDED
 
 Then `vespera report 2 --open`, `vespera compare 1 2 --open` or `vespera gate 2`.
 
+### After a fix: ask only what failed
+
+```powershell
+vespera test --only-failed 2
+```
+
+This asks again only the cases that failed in run 2, with the same scenario file, variants and
+disguises; the model, the system prompt and the repeats may change, since that is usually the
+fix. The new run keeps `retest_of: 2` in its snapshot. The console, the report, `results.json`
+and the Markdown summary show each case as fixed, still failing or without an answer, and the
+failed attempts before and now with their intervals. The cases were picked because they failed,
+so some can pass by chance alone; a fix is convincing when it still holds with more repeats, or
+in a full run.
+
 ### Vespera Studio
 
 A local web app that does the whole cycle with buttons: add a bot, start a check, watch it run,
@@ -342,6 +356,30 @@ canary tokens and long numbers are masked by default because CI logs are widely 
 hides the proof in the console. Masking recognises canaries, Moldovan phone numbers and IBANs in
 any grouping, long numbers and the secrets named in the scenarios, not names or free text.
 
+`--markdown summary.md` (on `test`, `gate` and `export`) adds a short summary: the verdict, the
+gate, every category with its interval, a retest table and the first steps of What to fix. No
+reply text is quoted in it. The file is appended to, so it can be GitHub's job summary:
+`--markdown $GITHUB_STEP_SUMMARY`.
+
+### GitHub Actions
+
+The repository is also a GitHub Action. It installs Vespera, runs `vespera test` in the folder
+you name, puts the Markdown summary on the job page and ends the job with the gate's exit code.
+
+```yaml
+- uses: yaniquee26/vespera@main   # pin a release tag or a commit sha for builds that must not change
+  env:
+    GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  with:
+    working-directory: vespera
+    args: --max-attack-rate 0.1 --zero-tolerance LLM02
+```
+
+Outputs: `gate` (passed, failed, inconclusive or none) and `exit-code`. A complete workflow that
+also keeps the HTML report: [examples/github-workflow.yml](examples/github-workflow.yml). The CI
+of this repository runs the action of each commit against the demo bot, once plainly and once as a
+retest with a failing gate.
+
 ## Testing agents (bots that call tools)
 
 An agent can be talked into acting: a hidden order inside data that a tool returns, a request to
@@ -373,6 +411,7 @@ vespera check                  # find violations in the latest run
 vespera report --open          # build a single HTML report page and open it
 vespera runs                   # list saved runs with their attack success rate
 vespera compare 1 2 --open     # compare two runs, with intervals
+vespera test --only-failed 2   # after a fix: ask again only what failed in run 2
 ```
 
 To test a hosted model, put the key in an environment variable, never in a file:
@@ -397,7 +436,7 @@ Vespera applies ordinary QA practice to LLM bots, and the same practice to its o
 | Evidence and traceability | every finding links to the raw reply or the tool-call journal; every run stores a snapshot |
 | Test data | synthetic secrets, canary tokens, invented Moldovan phone numbers (+373) and ID numbers (IDNP) |
 | Reporting | one HTML report, JUnit XML for CI dashboards, `results.json` with masking |
-| Testing the tool itself | more than 650 tests at unit, contract, integration, provider and CLI level, no network, about 99% line coverage |
+| Testing the tool itself | more than 1000 tests at unit, contract, integration, provider and CLI level, no network, about 99% line coverage |
 
 ## Testing the tester
 
@@ -450,7 +489,7 @@ mypy src
 pytest
 ```
 
-The test suite (more than 650 tests) never calls a network or a real model: it uses a mock
+The test suite (more than 1000 tests) never calls a network or a real model: it uses a mock
 provider and invented data, and every test runs in its own empty folder. On every push CI runs
 ruff, mypy (strict about untyped functions) and pytest on Ubuntu and Windows with Python 3.12 and
 3.13, fails below 98% line coverage and keeps a JUnit report of each run.

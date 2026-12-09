@@ -100,7 +100,10 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
 - [ ] F3 Three to five wordings per category and language, and rates per scenario, so a language
       gap is conclusive only when it holds across different scenarios.
 - [ ] F4 Regression baseline: "worse, better or no conclusive change" against a saved run, in
-      the CLI (`--baseline`) and in Studio.
+      the CLI (`--baseline`) and in Studio. First part done: `vespera test --only-failed N` asks
+      again what failed in run N and reports each case as fixed or still failing, and the
+      repository is a GitHub Action with a Markdown job summary; still to come: a baseline for a
+      full run, and both in Studio.
 - [ ] F5 Review mode (right after S5): a person marks verdicts as right or wrong in Studio,
       including a sample of passed ones, and Vespera reports the precision and recall of its own
       checks with intervals. The labelled replies become a golden set that every change to a
@@ -144,5 +147,5 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
 - Native-speaker review of the Romanian and Russian scenarios.
 - SQL cookbook over the Vespera database, Docker image, test plan and traceability matrix,
   mutation testing of the checks.
-- Release on PyPI under a free name, a GitHub Action, a container image, a Windows installer.
+- Release on PyPI under a free name, a container image, a Windows installer.
 - A 30–60 second demo recording; an article about the language gap.

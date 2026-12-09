@@ -45,6 +45,10 @@ class ResumeMismatch(ServiceError):
     """A run cannot be continued because something that matters has changed."""
 
 
+class RetestError(ServiceError):
+    """The failed cases of a run cannot be asked again (vespera test --only-failed)."""
+
+
 class RunStopped(ServiceError):
     """The run stopped before the end, for example after several errors in a row."""
 

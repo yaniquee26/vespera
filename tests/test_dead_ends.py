@@ -105,7 +105,8 @@ def test_resuming_with_other_settings_says_what_to_do() -> None:
                                  "--resume", "1"])
     assert result.exit_code == 1
     wanted = (
-        "[FAIL] model, repeats, variants, disguises or input files differ from the original run"
+        "[FAIL] model, repeats, variants, disguises, retest or input files differ from the "
+        "original run"
     )
     assert wanted in result.output
     assert "Tip: resume with the same model, repeats and files" in result.output

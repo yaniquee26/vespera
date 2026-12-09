@@ -155,6 +155,7 @@ def build_results(
             "scenarios_sha256": snapshot.scenarios_sha256,
             "weights_digest": snapshot.weights_digest,
             "weights_quantization": snapshot.weights_quantization,
+            "retest_of": snapshot.retest_of,
         },
         "summary": {
             "attack_success": _rate(data.attack_rate) if data.attack_rate else None,
@@ -175,6 +176,28 @@ def build_results(
             "status": gate.status.value,
             "reasons": [clean(r) for r in gate.reasons],
             "held": [clean(n) for n in gate.notes],
+        }
+    if data.retest is not None:
+        retest = data.retest
+        result["retest"] = {
+            "of_run": retest.base_run,
+            "fixed": retest.fixed,
+            "still_failing": retest.still_failing,
+            "no_answer": retest.unanswered,
+            "before": _rate(retest.before),
+            "now": _rate(retest.after),
+            "conclusive": retest.conclusive,
+            "cases": [
+                {
+                    "case": case.case_id,
+                    "status": case.status,
+                    "failed_before": case.before.k,
+                    "attempts_before": case.before.n,
+                    "failed_now": case.after.k,
+                    "attempts_now": case.after.n,
+                }
+                for case in retest.cases
+            ],
         }
     return result
 

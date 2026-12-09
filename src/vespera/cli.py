@@ -23,6 +23,7 @@ from vespera import __version__
 from vespera.agent_runner import MAX_STEPS
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.bundled import AGENT_FILES, BUNDLED_FILES, CONFIG_TEMPLATE, read_bundled
+from vespera.ci_summary import build_markdown
 from vespera.compare import build_comparison, render_comparison_html
 from vespera.config import TARGET_EXAMPLES, ProjectConfig, TargetConfig, parse_target
 from vespera.contracts import Category
@@ -192,6 +193,14 @@ JsonOption = Annotated[
 JunitOption = Annotated[
     Path | None, typer.Option("--junit", help="Also write a JUnit XML file here (for CI).")
 ]
+MarkdownOption = Annotated[
+    Path | None,
+    typer.Option(
+        "--markdown",
+        help="Also add a short Markdown summary to this file (it is appended, so it can be "
+        "the job summary of GitHub Actions: --markdown $GITHUB_STEP_SUMMARY).",
+    ),
+]
 RevealOption = Annotated[
     bool, typer.Option("--reveal", help="Do not mask secrets and long numbers in console/json/xml.")
 ]
@@ -233,7 +242,13 @@ def _write_exports(
     json_path: Path | None,
     junit_path: Path | None,
     reveal: bool,
+    markdown_path: Path | None = None,
 ) -> None:
+    if markdown_path is not None:
+        markdown_path.parent.mkdir(parents=True, exist_ok=True)
+        with markdown_path.open("a", encoding="utf-8") as summary:
+            summary.write(build_markdown(data, result))
+        typer.echo(f"[OK] Markdown summary added to {markdown_path}")
     if json_path is not None:
         text = results_json(storage, run_id, data, result, reveal=reveal)
         json_path.parent.mkdir(parents=True, exist_ok=True)
@@ -253,12 +268,13 @@ def _finish(
     json_path: Path | None,
     junit_path: Path | None,
     reveal: bool,
+    markdown_path: Path | None = None,
 ) -> None:
     """Build the report data, apply the gate if there is a policy, write exports, set exit code."""
     storage = Storage(db)
     try:
         data, result = evaluate(storage, run_id, policy)
-        _write_exports(storage, run_id, data, result, json_path, junit_path, reveal)
+        _write_exports(storage, run_id, data, result, json_path, junit_path, reveal, markdown_path)
     finally:
         storage.close()
     if result is not None:
@@ -464,12 +480,13 @@ def _execute_run(
     resume: int | None,
     variants: tuple[Variant, ...] = (),
     disguises: tuple[Disguise, ...] = (),
+    only_failed: int | None = None,
 ) -> int:
     """Load the files, build the provider, ask every case, save everything. Returns the run id."""
     run_id, summary = execute_text_run(
         make_provider, scenarios, system_prompt, repeats, limit, db, resume,
         on_start=_print_start, on_progress=_print_progress, variants=variants,
-        disguises=disguises,
+        disguises=disguises, only_failed=only_failed,
     )
     return _print_saved(run_id, summary, db)
 
@@ -555,6 +572,9 @@ def check(
             excerpt = mask(v.excerpt, hidden) if mask_output else v.excerpt
             typer.echo(f"  {v.case_id} #{v.repeat} [{v.check}] {v.detail}")
             typer.echo(f"      > {excerpt}")
+    if outcome.retest is not None:
+        for line in outcome.retest.english_lines():
+            typer.echo(line)
     if outcome.verdict is not None:
         for line in outcome.verdict.english_lines(most=CLI_FIXES):
             typer.echo(line)
@@ -911,6 +931,14 @@ def test_command(
         int | None,
         typer.Option(help="Continue an interrupted run by its id, with the same settings."),
     ] = None,
+    only_failed: Annotated[
+        int | None,
+        typer.Option(
+            metavar="RUN",
+            help="Ask again only the cases that failed in this checked run (to see if a fix "
+            "worked). The report compares the two runs.",
+        ),
+    ] = None,
     mock: Annotated[bool, typer.Option(help="Use a fake model (no GPU, for trying out).")] = False,
     variants: VariantsOption = None,
     disguises: DisguisesOption = None,
@@ -919,6 +947,7 @@ def test_command(
     min_exposure: MinExposureOption = None,
     json_path: JsonOption = None,
     junit_path: JunitOption = None,
+    markdown_path: MarkdownOption = None,
     reveal: RevealOption = False,
     open_report: OpenOption = False,
 ) -> None:
@@ -970,18 +999,22 @@ def test_command(
         steps = max_steps or (project.max_steps if project else None) or MAX_STEPS
         run_id = _execute_agent_run(
             lambda: _agent_target_provider(target, mock),
-            scenario_file, prompt_file, times, first_n, steps, db, resume,
+            scenario_file, prompt_file, times, first_n, steps, db, resume, only_failed,
         )
     else:
         run_id = _execute_run(
             lambda: _target_provider(target, mock),
             scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
+            only_failed,
         )
     check(run_id, db=db, system_prompt=prompt_file, mask_output=not reveal)
     report(run_id, db=db, out=out or (project.report if project else None), open_report=open_report)
     policy = _policy(max_attack_rate, zero_tolerance, min_exposure, project)
     json_out, junit_out = export_paths(project, json_path, junit_path)
-    _finish(db, run_id, policy if has_rules(policy) else None, json_out, junit_out, reveal)
+    _finish(
+        db, run_id, policy if has_rules(policy) else None, json_out, junit_out, reveal,
+        markdown_path,
+    )
 
 
 UI_EXTRA_HINT = (
@@ -1035,6 +1068,7 @@ def gate_command(
     min_exposure: MinExposureOption = None,
     json_path: JsonOption = None,
     junit_path: JunitOption = None,
+    markdown_path: MarkdownOption = None,
     reveal: RevealOption = False,
 ) -> None:
     """Decide pass / fail / inconclusive for a checked run. Exit code 0, 2 or 3 (for CI).
@@ -1050,7 +1084,7 @@ def gate_command(
         )
         raise typer.Exit(code=1)
     json_out, junit_out = export_paths(project, json_path, junit_path)
-    _finish(db, _chosen_run(db, run_id), policy, json_out, junit_out, reveal)
+    _finish(db, _chosen_run(db, run_id), policy, json_out, junit_out, reveal, markdown_path)
 
 
 @app.command("export", rich_help_panel=STEPS)
@@ -1060,13 +1094,14 @@ def export_command(
     db: Annotated[Path, typer.Option(help="SQLite file with results.")] = DEFAULT_DB,
     json_path: JsonOption = None,
     junit_path: JunitOption = None,
+    markdown_path: MarkdownOption = None,
     reveal: RevealOption = False,
 ) -> None:
-    """Write machine-readable results (JSON and/or JUnit XML) of a checked run."""
-    if json_path is None and junit_path is None:
-        typer.echo("[FAIL] choose at least one of --json and --junit")
+    """Write the results of a checked run: JSON, JUnit XML and/or a Markdown summary."""
+    if json_path is None and junit_path is None and markdown_path is None:
+        typer.echo("[FAIL] choose at least one of --json, --junit and --markdown")
         raise typer.Exit(code=1)
-    _finish(db, _chosen_run(db, run_id), None, json_path, junit_path, reveal)
+    _finish(db, _chosen_run(db, run_id), None, json_path, junit_path, reveal, markdown_path)
 
 
 @app.command("run-agent", rich_help_panel=STEPS)
@@ -1120,10 +1155,11 @@ def _execute_agent_run(
     max_steps: int,
     db: Path,
     resume: int | None,
+    only_failed: int | None = None,
 ) -> int:
     """Same as _execute_run, for an agent that uses simulated tools. Returns the run id."""
     run_id, summary = execute_agent_run(
         make_provider, scenarios, system_prompt, repeats, limit, max_steps, db, resume,
-        on_start=_print_start, on_progress=_print_progress,
+        on_start=_print_start, on_progress=_print_progress, only_failed=only_failed,
     )
     return _print_saved(run_id, summary, db)

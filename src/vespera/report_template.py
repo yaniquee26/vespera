@@ -118,6 +118,34 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 {% if v.reasons %}<ul>{% for r in v.reasons %}<li>{{ t(r.key, **r.values) }}</li>{% endfor %}</ul>{% endif %}
 </div>
 
+{% if d.retest %}{% set rt = d.retest %}
+<h2 data-testid="retest">{{ t('h_retest', run=rt.base_run) }}</h2>
+<div class="card scroll">
+<p>{{ t('retest_intro', run=rt.base_run, n=rt.cases | length, fixed=rt.fixed,
+  still=rt.still_failing, none=rt.unanswered) }}</p>
+<p class="muted">{{ t('retest_rates', bk=rt.before.k, bn=rt.before.n, blow=rt.before.low | pct,
+  bhigh=rt.before.high | pct, ak=rt.after.k, an=rt.after.n, alow=rt.after.low | pct,
+  ahigh=rt.after.high | pct) }} {% if rt.conclusive %}<span class="pill ok">{{ t('gap_yes') }}</span>{% else %}<span
+  class="muted">{{ t('gap_no') }}</span>{% endif %}</p>
+<table>
+<thead><tr><th>{{ t('th_case') }}</th><th class="num">{{ t('th_before') }}</th>
+<th class="num">{{ t('th_now') }}</th><th>{{ t('th_result') }}</th></tr></thead>
+<tbody>
+{% for c in rt.cases %}
+<tr data-testid="retest-{{ c.status }}"><td>{{ c.case_id }}</td>
+<td class="num">{{ c.before.k }} / {{ c.before.n }}</td>
+<td class="num">{% if c.after.n %}{{ c.after.k }} / {{ c.after.n }}{% else %}&ndash;{% endif %}</td>
+<td>{% if c.status == 'fixed' %}<span class="pill ok">{{ t('rt_fixed') }}</span>
+  {% elif c.status == 'still_failing' %}<span class="pill warn">{{ t('rt_still') }}</span>
+  {% else %}<span class="muted">{{ t('rt_none') }}</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+<p class="muted">{{ t('retest_chance') }}</p>
+</div>
+{% endif %}
+
 {% if v.problems %}
 <h2 data-testid="fix">{{ t('h_fix') }}</h2>
 <p class="muted">{{ t('fix_intro') }}</p>
