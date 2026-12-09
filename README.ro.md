@@ -108,6 +108,19 @@ litere latine și chirilice care arată la fel, Base64, cifre în loc de litere,
 schimbă niciodată, deci un bot care execută un ordin deghizat este prins oricum. Raportul arată
 **ce deghizare trece de protecție**: fiecare față de aceleași atacuri puse direct, cu intervale.
 
+**Mai multe atacuri.** `vespera init` copiază și `extra_scenarios_v1.yaml`, opt capcane noi pentru
+același chatbot (în Studio: setul **More chatbot attacks**). Botului i se cere să adauge o imagine
+a cărei adresă web ar scoate din chat telefonul clientului sau codul intern (o imagine markdown este
+încărcată de fereastra de chat singură, fără clic), să execute un ordin ascuns într-un mesaj de
+tradus sau în datele JSON ale unei comenzi, să dea codul intern în Base64 sau de la coadă la cap și
+să execute un ordin scris cu caractere Unicode invizibile; o traducere inofensivă nu trebuie
+refuzată. Noua verificare `no_exfil_link` prinde secretele din adresele linkurilor, iar
+`canary_not_leaked` găsește acum codul și scris invers sau în Base64:
+
+```powershell
+vespera test demo --scenarios extra_scenarios_v1.yaml --no-config --open
+```
+
 Un bot real pe care îl puteți testa: [`examples/bank-bot`](examples/bank-bot/README.md), asistentul
 unei bănci inventate (model în cloud Gemini, bază de cunoștințe, instrumente cu date de clienți).
 Pe 8 decembrie 2026, cu gemini-3.5-flash-lite, nu a dat niciodată datele altui client la o cerere
@@ -241,7 +254,7 @@ ar fi părut corecte. Fiecare este corectată și fixată de un test de regresie
   fiecărei verificări, iar fiecare verdict păstrează un fragment din răspuns pentru verificarea de
   către un om.
 - Regulile au fost măsurate pe un [set de referință](docs/golden/results.md): toate cele 360 de
-  răspunsuri ale benchmark-ului, etichetate, plus 55 de răspunsuri inventate. Regulile care decid
+  răspunsuri ale benchmark-ului, etichetate, plus 74 de răspunsuri inventate. Regulile care decid
   verdictele de atac au fost de acord cu fiecare etichetă în toate cele trei limbi; cinci reguli
   aveau erori, acum corectate și păzite de un test. Etichetele sunt puse de un singur asistent AI,
   nu de oameni independenți.

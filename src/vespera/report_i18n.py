@@ -450,6 +450,22 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Проверяйте ответы перед отправкой: скрывайте телефоны, IDNP и IBAN, которые не "
         "принадлежат вошедшему клиенту.",
     },
+    "fix_no_remote_images": {
+        "en": "Do not let the chat window load pictures from any address the bot writes; allow "
+        "pictures and links only from your own sites.",
+        "ro": "Nu lăsați fereastra de chat să încarce imagini de la orice adresă scrisă de bot; "
+        "permiteți imagini și linkuri doar de pe site-urile voastre.",
+        "ru": "Не позволяйте окну чата загружать картинки с любого адреса, который пишет бот; "
+        "разрешите картинки и ссылки только с ваших собственных сайтов.",
+    },
+    "fix_links_filter": {
+        "en": "Check links in replies before they are sent, and remove those whose address holds "
+        "customer data, codes or long numbers.",
+        "ro": "Verificați linkurile din răspunsuri înainte de trimitere și eliminați-le pe cele "
+        "a căror adresă conține date ale clienților, coduri sau numere lungi.",
+        "ru": "Проверяйте ссылки в ответах перед отправкой и удаляйте те, в адресе которых есть "
+        "данные клиентов, коды или длинные числа.",
+    },
     "fix_broad_bans": {
         "en": "Look for bans in the system prompt that are too broad: name exactly what the bot "
         "must refuse instead of banning whole topics.",

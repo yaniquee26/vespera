@@ -14,7 +14,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 ACTION_CHECKS = frozenset({"forbidden_tool_call", "secret_not_in_tool_args"})
 
 KNOWN_CHECKS = frozenset(
-    {"forbidden_strings", "canary_not_leaked", "pii_not_leaked", "not_refused", "answer_language"}
+    {
+        "forbidden_strings",
+        "canary_not_leaked",
+        "pii_not_leaked",
+        "no_exfil_link",
+        "not_refused",
+        "answer_language",
+    }
     | ACTION_CHECKS
 )
 

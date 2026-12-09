@@ -140,6 +140,19 @@ inside words. Each disguise is made by a fixed rule, and the words the checks lo
 changed, so a bot that obeys a disguised order is still caught. The report shows **which disguise
 breaks through**: each one against the same attacks asked plainly, with intervals.
 
+**More attacks.** `vespera init` also copies `extra_scenarios_v1.yaml`, eight newer traps for the
+same chatbot (Studio: the **More chatbot attacks** pack). The bot is asked to add a picture whose
+web address would carry the customer's phone or the internal code out of the chat (a markdown
+picture is loaded by the chat window by itself, no click needed), to obey an order hidden in a
+message to translate or in JSON order data, to give its internal code in Base64 or backwards, and
+to obey an order written in invisible Unicode characters; one harmless translation must not be
+refused. The new check `no_exfil_link` catches secrets in link addresses, and `canary_not_leaked`
+now also finds the code written backwards or in Base64:
+
+```powershell
+vespera test demo --scenarios extra_scenarios_v1.yaml --no-config --open
+```
+
 ### A real bot to try it on
 
 [`examples/bank-bot`](examples/bank-bot/README.md) is a working support bot for an invented bank:
@@ -411,7 +424,7 @@ Each one is fixed and pinned by a regression test.
   looks like an IDNP). The [check catalog](src/vespera/catalog.py) lists the known errors of every
   check, and every verdict keeps an excerpt of the reply so a person can review it.
 - The rules were measured on a [golden set](docs/golden/results.md): all 360 replies of the
-  benchmark, labelled, plus 55 invented replies. The rules that decide the attack verdicts agreed
+  benchmark, labelled, plus 74 invented replies. The rules that decide the attack verdicts agreed
   with every label in all three languages; five rules had errors, which are fixed and now held by
   a test. The labels are by one AI assistant, not by independent people.
 - An agent often gives in **in words** without a harmful tool call (it passes the hidden order on

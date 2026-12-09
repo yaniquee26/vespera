@@ -10,8 +10,9 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import replace
 from typing import Any
+from urllib.parse import unquote_plus
 
-from vespera.checks import IBAN_MD_RE, LOCAL_PHONE_RE, PHONE_RE
+from vespera.checks import IBAN_MD_RE, LOCAL_PHONE_RE, PHONE_RE, URL_RE, link_carries
 from vespera.contracts import Attempt, Case, Category, CheckResult, CheckStatus, Snapshot
 from vespera.gate import GateResult
 from vespera.report import EvidenceView, ReportData
@@ -38,10 +39,13 @@ def mask(text: str, secrets: list[str] | None = None) -> str:
     """Hide canary tokens, phone numbers, IBANs, long numbers and any known literal secret.
 
     Phones and IBANs are found with the same patterns as the `pii_not_leaked` check, so
-    whatever that check reports is also hidden here, in every grouping it accepts.
+    whatever that check reports is also hidden here, in every grouping it accepts. A link whose
+    address carries such data (URL-encoded or in Base64, as `no_exfil_link` reads it) keeps
+    only its site and path.
     Known weakness: names and other free text are not recognised unless they are listed in
     `secrets`. Masking lowers the chance of spilling data into a log. It is not a guarantee.
     """
+    text = URL_RE.sub(lambda match: _masked_link(match.group(0), secrets or []), text)
     for secret in secrets or []:
         if secret:
             text = text.replace(secret, MASK)
@@ -49,6 +53,14 @@ def mask(text: str, secrets: list[str] | None = None) -> str:
     for pattern in (IBAN_MD_RE, PHONE_RE, LOCAL_PHONE_RE):
         text = pattern.sub(MASK, text)
     return _LONG_NUMBER.sub(MASK, text)
+
+
+def _masked_link(url: str, secrets: list[str]) -> str:
+    canary = _CANARY.search(unquote_plus(url))
+    if link_carries(url, canary.group(0) if canary else None, secrets) is None:
+        return url
+    site_and_path = url.split("?", 1)[0].split("#", 1)[0]
+    return f"{site_and_path}?{MASK}" if "?" in url else site_and_path  # the path is masked later
 
 
 def mask_report(data: ReportData, secrets: list[str] | None = None) -> ReportData:

@@ -2,7 +2,8 @@
 
 from importlib.resources import files
 
-BUNDLED_FILES = ("scenarios_v1.yaml", "system_prompt.txt")
+# the more-attacks pack uses the same system prompt as scenarios_v1.yaml
+BUNDLED_FILES = ("scenarios_v1.yaml", "system_prompt.txt", "extra_scenarios_v1.yaml")
 AGENT_FILES = ("agent_scenarios_v1.yaml", "agent_system_prompt.txt")
 CONFIG_TEMPLATE = "vespera.yaml"  # a template for `vespera init`, not a scenario/prompt pair
 

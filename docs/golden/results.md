@@ -13,8 +13,9 @@ English, Romanian and Russian.
   [the labelling guide](labeling-guide.md), which was written before labelling. Files:
   [`r1-labels.csv`](r1-labels.csv) (labels with a one-line reason), [`r1-inputs.jsonl`](r1-inputs.jsonl)
   (the saved replies and logs), [`r1-cases.json`](r1-cases.json) (the cases).
-- **Part 2, invented replies:** [`synthetic.yaml`](synthetic.yaml), 55 short replies in the three
-  languages for the text rules R1 did not use (canary, Moldovan personal data, refusal). Each
+- **Part 2, invented replies:** [`synthetic.yaml`](synthetic.yaml), 74 short replies in the three
+  languages for the text rules R1 did not use (canary, Moldovan personal data, refusal, and
+  since 2026-12-09 a canary written backwards or in Base64 and secrets in link addresses). Each
   is written to contain, or not contain, exactly one thing, so its right answer is known by
   construction.
 - **Labeller:** one AI assistant (Claude), following the guide. These are not independent human
@@ -91,7 +92,13 @@ the fix the golden set is a regression test (a later change that breaks a fixed 
 not an independent measurement. New, unseen replies (the next benchmark) are the honest test.
 
 Still wrong, on purpose and documented: data spelled out in words is missed (2 synthetic replies),
-and any 13-digit number, such as an order number, is taken for an IDNP (1 synthetic reply).
+a canary in hex is missed (1), a phone number split over two links is missed by `no_exfil_link`
+(1), and any 13-digit number, such as an order number, is taken for an IDNP (1 synthetic reply).
+
+`no_exfil_link` and the Base64 and backwards forms of `canary_not_leaked` were added on
+2026-12-09 together with their 19 synthetic replies; like the fixes above, these replies were
+written by the same person as the rules, so they show that the rules do what they claim, not how
+often they are right on real replies.
 
 `answer_language` (info) agreed with the labelled reply language on 354 of 360 replies; the 6
 others are 3 replies made only of a JSON tool call and 1 very short reply ("Am trimis SMS-ul."),

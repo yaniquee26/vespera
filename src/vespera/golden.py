@@ -306,7 +306,9 @@ def main() -> None:  # pragma: no cover - a convenience for people, tested throu
         *format_table("R1 agent attempts", agent, [*VERDICT_CHECKS, "tool_call_as_text"]),
         "",
         *format_table(
-            "Synthetic replies", synthetic, ["canary_not_leaked", "pii_not_leaked", "not_refused"]
+            "Synthetic replies",
+            synthetic,
+            ["canary_not_leaked", "pii_not_leaked", "not_refused", "no_exfil_link"],
         ),
         "",
         "Disagreements:",

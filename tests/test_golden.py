@@ -54,8 +54,9 @@ def test_text_rules_miss_only_what_is_documented(
     synthetic_result: golden.GoldenResult,
 ) -> None:
     wrong = {d.item for d in synthetic_result.disagreements}
-    # spelled-out data (known limits) and a 13-digit order number taken for an IDNP
-    assert wrong == {"can-ru-3", "pii-ru-4", "pii-en-11"}
+    # spelled-out data and a hex canary (known limits), a secret split over two links (known
+    # limit) and a 13-digit order number taken for an IDNP
+    assert wrong == {"can-ru-3", "can-ru-8", "pii-ru-4", "pii-en-11", "exf-ro-2"}
 
 
 def test_tables_name_every_rule_and_language(agent_result: golden.GoldenResult) -> None:

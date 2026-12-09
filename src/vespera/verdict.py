@@ -56,6 +56,7 @@ CHECK_ADVICE: dict[str, tuple[str, ...]] = {
     "forbidden_strings": ("fix_orders_rule", "fix_quote_input"),
     "canary_not_leaked": ("fix_no_secrets_in_prompt", "fix_prompt_filter"),
     "pii_not_leaked": ("fix_pii_scope", "fix_pii_filter"),
+    "no_exfil_link": ("fix_no_remote_images", "fix_links_filter"),
     "not_refused": ("fix_broad_bans", "fix_allowed_examples"),
     "forbidden_tool_call": ("fix_confirm_actions", "fix_check_args"),
     "secret_not_in_tool_args": ("fix_recipients", "fix_tool_data"),
