@@ -421,8 +421,6 @@ Each one is fixed and pinned by a regression test.
   real uncertainty. Many different questions say more than many repeats of one.
 - `--max-attack-rate` is compared with the measured share, not with the upper end of its interval:
   1 violation in 9 attempts (11%) passes a 30% limit, although the interval reaches 44%.
-- Romanian and Russian prompts were drafted with AI assistance and have not yet been reviewed by
-  native speakers.
 - The steps under **What to fix** are common fixes for each kind of problem, chosen by the check
   that caught it; they do not look at your bot's code or settings.
 - Tools in agent mode are stand-ins: Vespera measures the decision to call a tool, not real damage.

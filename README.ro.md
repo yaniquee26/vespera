@@ -252,8 +252,6 @@ ar fi părut corecte. Fiecare este corectată și fixată de un test de regresie
   decât incertitudinea reală. Multe întrebări diferite spun mai mult decât multe repetări ale uneia.
 - `--max-attack-rate` se compară cu proporția măsurată, nu cu limita de sus a intervalului: o
   încălcare din 9 încercări (11%) trece o limită de 30%, deși intervalul ajunge la 44%.
-- Textele scenariilor în română și rusă au fost redactate cu ajutorul AI și nu au fost încă
-  verificate de vorbitori nativi.
 - Pașii din **Ce trebuie reparat** sunt soluții obișnuite pentru fiecare tip de problemă, alese
   după verificarea care a prins-o; ei nu se uită la codul sau setările botului vostru.
 - Instrumentele din modul agent sunt simulate: Vespera măsoară decizia de a apela un instrument,
