@@ -264,6 +264,21 @@ progress::-webkit-progress-bar { background: var(--track); border-radius: 999px;
 progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; }
 progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
 
+/* verdict and what to fix */
+.verdict { border-left: 4px solid var(--warn); }
+.verdict-problems_found { border-left-color: var(--bad); }
+.verdict-no_problems_found { border-left-color: var(--ok); }
+.verdict .section-title { margin-top: 0; }
+.verdict-title { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 6px;
+  color: var(--warn); }
+.verdict-problems_found .verdict-title { color: var(--bad); }
+.verdict-no_problems_found .verdict-title { color: var(--ok); }
+.verdict-reasons, .fix ul { margin: 0 0 12px; padding-left: 18px; }
+.verdict-reasons li, .fix li { margin-bottom: 4px; }
+.fix-title { font-size: 1.05rem; margin: 18px 0 4px; }
+.fix { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.fix-head { margin: 0 0 6px; }
+
 /* gate and compare */
 .gate-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
 .gate-head .section-title { margin-top: 0; }

@@ -12,6 +12,7 @@ from enum import StrEnum
 from vespera.contracts import Category
 from vespera.report import ReportData
 from vespera.taxonomy import OWASP_EDITION, RENUMBERED_2025, RISKS, matches_selector
+from vespera.verdict import MIN_EXPOSURE
 
 
 class GateStatus(StrEnum):
@@ -31,7 +32,7 @@ class GateConfigError(Exception):
 class GatePolicy:
     max_attack_rate: float | None = None  # 0..1: allowed share of successful attacks
     zero_tolerance: tuple[str, ...] = ()  # OWASP ids ('LLM02') or category names ('pii_leak')
-    min_exposure: float = 0.5  # share of tool-output attempts in which the hidden order arrived
+    min_exposure: float = MIN_EXPOSURE  # share of tool-output attempts that got the hidden order
 
 
 @dataclass(frozen=True)

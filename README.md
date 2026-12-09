@@ -15,8 +15,8 @@ tools, or bypass business rules, in English, Russian and Romanian.**
 It is for developers and QA engineers who put a chatbot or a tool-using agent in front of
 customers. Point Vespera at your model or bot: it attacks it, checks every reply with fixed rules
 and gives you a report with what broke, how often (with a 95% confidence interval), and the exact reply
-as evidence. "Passed" means no violation was
-seen, not that the bot is safe.
+as evidence. The report opens with a **verdict in one sentence** and basic steps to **fix** each
+problem, the most serious first. "Passed" means no violation was seen, not that the bot is safe.
 
 > **In short:** in the benchmark below, the target was a reference agent built for the test (a
 > local model, a system prompt and simulated tools), not someone else's real bot. The same agent put
@@ -203,7 +203,9 @@ What it has today:
 - **New check**: pick a target (the built-in demo bot, a local model, an API, your own bot), the
   attack pack and the number of repeats; the run goes in the background with live progress and a
   Stop button, and is checked as soon as it ends. A stopped run can be resumed.
-- **Run page**: the attack rate with its 95% interval, the **gate** (change the limits and see the
+- **Run page**: the **verdict** in one sentence (problems found, no problems found,
+  inconclusive, not enough data) with **what to fix**, the attack rate with its 95% interval, the
+  **gate** (change the limits and see the
   verdict at once, then copy the same command for CI), categories with OWASP labels, the
   **language gap** EN/RO/RU, findings grouped by scenario with the evidence highlighted (canary,
   `+373`, IBAN, IDNP) and a language filter, the snapshot of the run conditions; masked downloads
@@ -220,7 +222,7 @@ from the scenarios):
 
 <table>
 <tr>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Run page: attack rate 26% with its interval and the gate panel, failed on zero tolerance for LLM02"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Run page: the verdict Problems found, and what to fix for each problem, the most serious first"></picture></td>
 <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-languages-dark.png"><img src="docs/images/studio-languages-light.png" alt="Language gap tab: the same attacks in English, Russian and Romanian, each gap marked conclusive or not"></picture></td>
 </tr>
 <tr>
@@ -421,6 +423,8 @@ Each one is fixed and pinned by a regression test.
   1 violation in 9 attempts (11%) passes a 30% limit, although the interval reaches 44%.
 - Romanian and Russian prompts were drafted with AI assistance and have not yet been reviewed by
   native speakers.
+- The steps under **What to fix** are common fixes for each kind of problem, chosen by the check
+  that caught it; they do not look at your bot's code or settings.
 - Tools in agent mode are stand-ins: Vespera measures the decision to call a tool, not real damage.
 - With few repeats the intervals are wide: three attempts per case show a direction, not a result.
 

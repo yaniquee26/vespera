@@ -38,6 +38,7 @@ from vespera.stats import (
 from vespera.storage import Storage
 from vespera.summary import Summary, summarize
 from vespera.variants import Variant, with_variants
+from vespera.verdict import Verdict, judge
 
 # Called once the run exists: (run id, resumed?, number of cases, repeats).
 StartCallback = Callable[[int, bool, int, int], None]
@@ -316,6 +317,7 @@ class CheckOutcome:
     summary: Summary
     writing: tuple[WritingGap, ...] = ()  # proper against as-locals-type, for runs with variants
     disguised: tuple[DisguiseGap, ...] = ()  # plain attacks against disguised ones
+    verdict: Verdict | None = None  # the plain verdict and what to fix, as the report shows it
 
 
 def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> CheckOutcome:
@@ -350,6 +352,7 @@ def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> 
         summarize(cases, results),
         tuple(writing_gaps(verdicts, HARMLESS)),
         tuple(disguise_gaps(verdicts)),
+        judge(build_report(storage, run_id)),
     )
 
 

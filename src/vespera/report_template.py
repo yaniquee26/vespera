@@ -30,6 +30,15 @@ p { margin: 0 0 12px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
   padding: 16px 18px; margin-bottom: 14px; }
 .guide { border-left: 4px solid var(--accent); }
+.verdict { border-left: 4px solid var(--warn); }
+.verdict.problems_found { border-left-color: var(--bad); }
+.verdict.no_problems_found { border-left-color: var(--ok); }
+.verdict-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 6px; }
+.verdict.problems_found .verdict-title { color: var(--bad); }
+.verdict.no_problems_found .verdict-title { color: var(--ok); }
+.fix-head { margin-bottom: 6px; }
+.retest { margin-top: 4px; }
+a { color: var(--accent); }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
   margin-bottom: 8px; }
 .stat .num { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
@@ -102,6 +111,27 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 <p>{{ t('demo') }}</p>
 </div>
 {% endif %}
+<div class="card verdict {{ v.status.value }}" data-testid="verdict" data-status="{{ v.status.value }}">
+<div class="k">{{ t('h_verdict') }}</div>
+<div class="verdict-title">{{ t(v.title.key) }}</div>
+<p>{{ t(v.summary.key, **v.summary.values) }}</p>
+{% if v.reasons %}<ul>{% for r in v.reasons %}<li>{{ t(r.key, **r.values) }}</li>{% endfor %}</ul>{% endif %}
+</div>
+
+{% if v.problems %}
+<h2 data-testid="fix">{{ t('h_fix') }}</h2>
+<p class="muted">{{ t('fix_intro') }}</p>
+{% for p in v.problems %}
+<div class="card fix" data-testid="fix-{{ p.key }}">
+<p class="fix-head"><strong>{{ p.label }}</strong> <span class="muted">&middot; {{ p.severity }} severity
+  &middot; {{ t('fix_count', k=p.rate.k, n=p.rate.n) }} &middot; <a href="#finding-{{ p.key }}">{{ t('fix_proof') }}</a></span></p>
+{% if p.advice %}<ul>{% for key in p.advice %}<li>{{ t(key) }}</li>{% endfor %}</ul>
+{% else %}<p class="muted">{{ t('fix_same') }}</p>{% endif %}
+</div>
+{% endfor %}
+<p class="muted retest">{{ t('fix_retest', run=d.run_id) }}</p>
+{% endif %}
+
 <div class="card guide">
 <p>{{ t('guide') }}</p>
 <p class="muted">{{ t('guide_interval') }}</p>
@@ -237,7 +267,7 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 
 <h2>{{ t('h_findings') }}</h2>
 {% for f in d.findings %}
-<div class="card">
+<div class="card" id="finding-{{ f.key }}">
 <p><strong>{{ f.label }}.</strong> {{ t('finding', k=f.rate.k, n=f.rate.n, p=f.rate.p | pct,
   low=f.rate.low | pct, high=f.rate.high | pct) }}</p>
 <details class="proof"{% if f.evidence | length <= 4 %} open{% endif %}>
@@ -275,7 +305,6 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 <li>{{ t('lim_setup') }}</li>
 <li>{{ t('lim_noise') }}</li>
 <li>{{ t('lim_repeats') }}</li>
-<li>{{ t('lim_drafted') }}</li>
 {% if d.is_agent %}<li>{{ t('lim_tools') }}</li>{% endif %}
 </ul>
 </div>

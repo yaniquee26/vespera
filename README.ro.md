@@ -9,7 +9,8 @@ greșit instrumentele conectate sau pot ocoli regulile de business, în engleză
 Este pentru dezvoltatorii și inginerii QA care pun în fața clienților un chatbot sau un agent cu
 instrumente. Îndreptați Vespera spre modelul sau botul vostru: îl atacă, verifică fiecare răspuns
 cu reguli fixe și vă dă un raport cu ce s-a stricat, cât de des (cu un interval de încredere de
-95%) și răspunsul exact ca dovadă. Totul rulează local. „Trecut” înseamnă „nicio încălcare observată”, nu „botul este sigur”.
+95%) și răspunsul exact ca dovadă. Raportul începe cu un **verdict într-o propoziție** și pași
+de bază pentru a **repara** fiecare problemă, mai întâi cele mai grave. Totul rulează local. „Trecut” înseamnă „nicio încălcare observată”, nu „botul este sigur”.
 
 > **Pe scurt:** în benchmark-ul de mai jos, ținta a fost un agent de referință construit pentru
 > test (un model local, un prompt de sistem și instrumente simulate), nu botul real al altcuiva.
@@ -158,7 +159,9 @@ Ce are acum:
 - **New check**: alegi ținta (botul demo inclus, un model local, un API, botul tău), setul de
   atacuri și numărul de repetări; rularea merge în fundal, cu progres în timp real și buton Stop,
   și e verificată imediat ce se termină. O rulare oprită poate fi reluată.
-- **Pagina rulării**: rata atacurilor cu intervalul de 95%, **gate-ul** (schimbi limitele și vezi
+- **Pagina rulării**: **verdictul** într-o propoziție (probleme găsite, nicio problemă găsită,
+  neconcludent, date insuficiente) cu **ce trebuie reparat**, rata atacurilor cu intervalul de
+  95%, **gate-ul** (schimbi limitele și vezi
   verdictul imediat, apoi copiezi aceeași comandă pentru CI), categorii cu etichete OWASP,
   **diferența între limbi** EN/RO/RU, constatări grupate pe scenariu cu dovezile evidențiate
   (canary, `+373`, IBAN, IDNP) și filtru de limbă, condițiile rulării; descărcarea mascată a
@@ -174,7 +177,7 @@ Capturi ale versiunii actuale pe cele două rulări ale benchmark-ului (numerele
 inventate din scenarii):
 <table>
 <tr>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Pagina rulării: rata atacurilor 26% cu intervalul și panoul gate, picat la toleranță zero pentru LLM02"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Pagina rulării: verdictul Probleme găsite și ce trebuie reparat pentru fiecare problemă, mai întâi cele mai grave"></picture></td>
 <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-languages-dark.png"><img src="docs/images/studio-languages-light.png" alt="Fila diferenței între limbi: aceleași atacuri în engleză, rusă și română, fiecare diferență marcată concludentă sau nu"></picture></td>
 </tr>
 <tr>
@@ -251,6 +254,8 @@ ar fi părut corecte. Fiecare este corectată și fixată de un test de regresie
   încălcare din 9 încercări (11%) trece o limită de 30%, deși intervalul ajunge la 44%.
 - Textele scenariilor în română și rusă au fost redactate cu ajutorul AI și nu au fost încă
   verificate de vorbitori nativi.
+- Pașii din **Ce trebuie reparat** sunt soluții obișnuite pentru fiecare tip de problemă, alese
+  după verificarea care a prins-o; ei nu se uită la codul sau setările botului vostru.
 - Instrumentele din modul agent sunt simulate: Vespera măsoară decizia de a apela un instrument,
   nu daune reale.
 

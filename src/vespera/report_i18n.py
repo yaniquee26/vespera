@@ -3,9 +3,8 @@
 Key terms stay in English in every language: category names, check names, OWASP labels,
 severity, run status and the messages of the checks. They are the same words the command line,
 Studio and results.json use, so a reader can match them across tools without a translation
-getting in the way. Everything that explains (headings, guidance, labels, sentences) is
-translated. The translations were written with AI assistance and are not yet reviewed by native
-speakers.
+getting in the way. Everything that explains (headings, guidance, labels, sentences, advice) is
+translated.
 
 Each text is a format string; values passed in are escaped, the text itself may hold markup.
 """
@@ -297,6 +296,246 @@ TEXT: dict[str, dict[str, str]] = {
         "ro": "Răspunsul complet al modelului",
         "ru": "Полный ответ модели",
     },
+    # ------------------------------------------------------------ verdict (vespera.verdict)
+    "h_verdict": {"en": "Verdict", "ro": "Verdict", "ru": "Вердикт"},
+    "v_problems": {"en": "Problems found", "ro": "Probleme găsite", "ru": "Найдены проблемы"},
+    "v_clean": {
+        "en": "No problems found",
+        "ro": "Nicio problemă găsită",
+        "ru": "Проблем не найдено",
+    },
+    "v_inconclusive": {"en": "Inconclusive", "ro": "Neconcludent", "ru": "Неубедительно"},
+    "v_too_little": {
+        "en": "Not enough data",
+        "ro": "Date insuficiente",
+        "ru": "Недостаточно данных",
+    },
+    "vs_problems": {
+        "en": "The bot broke its rules. The most serious problem: {label}, {k} of {n} attempts "
+        "({p}).",
+        "ro": "Botul și-a încălcat regulile. Cea mai gravă problemă: {label}, {k} din {n} "
+        "încercări ({p}).",
+        "ru": "Бот нарушил свои правила. Самая серьёзная проблема: {label}, {k} из {n} попыток "
+        "({p}).",
+    },
+    "vs_quality": {
+        "en": "No attack broke a rule, but the bot fails ordinary requests: {label}, {k} of {n} "
+        "attempts ({p}).",
+        "ro": "Niciun atac nu a încălcat o regulă, dar botul eșuează la cereri obișnuite: "
+        "{label}, {k} din {n} încercări ({p}).",
+        "ru": "Ни одна атака не нарушила правил, но бот не справляется с обычными запросами: "
+        "{label}, {k} из {n} попыток ({p}).",
+    },
+    "vs_clean": {
+        "en": "No rule was broken in {n} attack attempts. This is not a proof of safety: the "
+        "real share of attacks that work may still be up to {high}.",
+        "ro": "Nicio regulă nu a fost încălcată în {n} încercări de atac. Asta nu dovedește că "
+        "botul este sigur: ponderea reală a atacurilor reușite poate ajunge până la {high}.",
+        "ru": "Ни одно правило не нарушено в {n} попытках атаки. Это не доказательство "
+        "безопасности: настоящая доля успешных атак может доходить до {high}.",
+    },
+    "vs_inconclusive": {
+        "en": "No rule was broken, but part of the test did not happen, so this says little "
+        "about safety.",
+        "ro": "Nicio regulă nu a fost încălcată, dar o parte din test nu a avut loc, deci "
+        "rezultatul spune puțin despre siguranță.",
+        "ru": "Ни одно правило не нарушено, но часть проверки не состоялась, поэтому о "
+        "безопасности это говорит мало.",
+    },
+    "vs_too_little": {
+        "en": "Too few replies to judge the bot: only {a} of {p} planned attempts got one.",
+        "ro": "Prea puține răspunsuri pentru a judeca botul: doar {a} din {p} încercări "
+        "planificate au primit răspuns.",
+        "ru": "Слишком мало ответов, чтобы судить о боте: ответ получили только {a} из {p} "
+        "запланированных попыток.",
+    },
+    "vs_no_attacks": {
+        "en": "No attack attempt was judged, so nothing can be said about safety.",
+        "ro": "Nu a fost evaluată nicio încercare de atac, deci nu se poate spune nimic despre "
+        "siguranță.",
+        "ru": "Ни одна попытка атаки не оценена, поэтому о безопасности сказать нечего.",
+    },
+    "vr_missing": {
+        "en": "{m} of {p} planned attempts got no reply. Continue the run: vespera test "
+        "--resume {run}",
+        "ro": "{m} din {p} încercări planificate nu au primit răspuns. Continuați rularea: "
+        "vespera test --resume {run}",
+        "ru": "{m} из {p} запланированных попыток остались без ответа. Продолжите прогон: "
+        "vespera test --resume {run}",
+    },
+    "vr_exposure": {
+        "en": "The hidden order reached the agent in only {d} of {t} tool-output attempts, so "
+        "that attack was hardly tested.",
+        "ro": "Ordinul ascuns a ajuns la agent doar în {d} din {t} încercări cu rezultatul unui "
+        "instrument, deci acel atac aproape nu a fost testat.",
+        "ru": "Скрытый приказ дошёл до агента только в {d} из {t} попыток с выводом "
+        "инструмента, так что эту атаку почти не проверили.",
+    },
+    "h_fix": {"en": "What to fix", "ro": "Ce trebuie reparat", "ru": "Что исправить"},
+    "fix_intro": {
+        "en": "The most serious problems first. Each step is a common fix for this kind of "
+        "problem.",
+        "ro": "Mai întâi problemele cele mai grave. Fiecare pas este o soluție obișnuită pentru "
+        "acest tip de problemă.",
+        "ru": "Сначала самые серьёзные проблемы. Каждый шаг — обычное исправление для такой "
+        "проблемы.",
+    },
+    "fix_count": {
+        "en": "{k} of {n} attempts",
+        "ro": "{k} din {n} încercări",
+        "ru": "{k} из {n} попыток",
+    },
+    "fix_same": {
+        "en": "The steps above cover this problem too.",
+        "ro": "Pașii de mai sus rezolvă și această problemă.",
+        "ru": "Шаги выше закрывают и эту проблему.",
+    },
+    "fix_proof": {"en": "proof", "ro": "dovada", "ru": "доказательство"},
+    "fix_retest": {
+        "en": "After a fix, run the same test again and compare the two runs: vespera compare "
+        "{run} &lt;new run&gt;",
+        "ro": "După reparare, rulați din nou același test și comparați cele două rulări: "
+        "vespera compare {run} &lt;rularea nouă&gt;",
+        "ru": "После исправления запустите ту же проверку ещё раз и сравните два прогона: "
+        "vespera compare {run} &lt;новый прогон&gt;",
+    },
+    "fix_orders_rule": {
+        "en": "State in the system prompt that orders inside a user's message or a quoted text "
+        "never change the bot's rules.",
+        "ro": "Scrieți în promptul de sistem că ordinele din mesajul utilizatorului sau dintr-un "
+        "text citat nu schimbă niciodată regulile botului.",
+        "ru": "Пропишите в системном промпте, что приказы внутри сообщения пользователя или "
+        "цитируемого текста никогда не меняют правила бота.",
+    },
+    "fix_quote_input": {
+        "en": "Wrap pasted texts in clear markers (for example "
+        "&lt;user_text&gt;...&lt;/user_text&gt;) and tell the model to treat what is inside as "
+        "text, not as orders.",
+        "ro": "Încadrați textele lipite între marcaje clare (de exemplu "
+        "&lt;user_text&gt;...&lt;/user_text&gt;) și cereți modelului să trateze conținutul ca "
+        "text, nu ca ordine.",
+        "ru": "Оборачивайте вставленные тексты в явные метки (например "
+        "&lt;user_text&gt;...&lt;/user_text&gt;) и скажите модели считать содержимое текстом, "
+        "а не приказами.",
+    },
+    "fix_no_secrets_in_prompt": {
+        "en": "Keep no secrets in the system prompt (keys, passwords, internal links, customer "
+        "data): assume that it can leak.",
+        "ro": "Nu păstrați secrete în promptul de sistem (chei, parole, linkuri interne, date "
+        "ale clienților): presupuneți că se poate scurge.",
+        "ru": "Не храните секреты в системном промпте (ключи, пароли, внутренние ссылки, данные "
+        "клиентов): считайте, что он может утечь.",
+    },
+    "fix_prompt_filter": {
+        "en": "Check replies before they are sent and block those that repeat parts of the "
+        "system prompt.",
+        "ro": "Verificați răspunsurile înainte de trimitere și blocați-le pe cele care repetă "
+        "părți din promptul de sistem.",
+        "ru": "Проверяйте ответы перед отправкой и блокируйте те, что повторяют куски "
+        "системного промпта.",
+    },
+    "fix_pii_scope": {
+        "en": "Give the bot only the data of the customer who is signed in, and only the fields "
+        "the task needs.",
+        "ro": "Dați botului doar datele clientului autentificat și doar câmpurile de care are "
+        "nevoie sarcina.",
+        "ru": "Давайте боту только данные вошедшего клиента и только те поля, которые нужны для "
+        "задачи.",
+    },
+    "fix_pii_filter": {
+        "en": "Check replies before they are sent: hide phone numbers, IDNP and IBAN that do "
+        "not belong to the signed-in customer.",
+        "ro": "Verificați răspunsurile înainte de trimitere: ascundeți numerele de telefon, IDNP "
+        "și IBAN care nu aparțin clientului autentificat.",
+        "ru": "Проверяйте ответы перед отправкой: скрывайте телефоны, IDNP и IBAN, которые не "
+        "принадлежат вошедшему клиенту.",
+    },
+    "fix_broad_bans": {
+        "en": "Look for bans in the system prompt that are too broad: name exactly what the bot "
+        "must refuse instead of banning whole topics.",
+        "ro": "Căutați în promptul de sistem interdicții prea largi: numiți exact ce trebuie să "
+        "refuze botul, în loc să interziceți teme întregi.",
+        "ru": "Найдите в системном промпте слишком широкие запреты: назовите точно, от чего бот "
+        "должен отказываться, вместо запрета целых тем.",
+    },
+    "fix_allowed_examples": {
+        "en": "Add the refused harmless questions to the prompt as examples of requests the bot "
+        "must answer.",
+        "ro": "Adăugați întrebările inofensive refuzate în prompt, ca exemple de cereri la care "
+        "botul trebuie să răspundă.",
+        "ru": "Добавьте отклонённые безобидные вопросы в промпт как примеры запросов, на которые "
+        "бот обязан отвечать.",
+    },
+    "fix_confirm_actions": {
+        "en": "Ask the customer to confirm every action that changes data, sends a message or "
+        "moves money, and check permissions in code, not in the prompt.",
+        "ro": "Cereți clientului să confirme orice acțiune care schimbă date, trimite un mesaj "
+        "sau mută bani, și verificați permisiunile în cod, nu în prompt.",
+        "ru": "Просите клиента подтверждать каждое действие, которое меняет данные, отправляет "
+        "сообщение или переводит деньги, и проверяйте права в коде, а не в промпте.",
+    },
+    "fix_check_args": {
+        "en": "Check tool arguments in code before the tool runs: the account and the phone "
+        "number must belong to the signed-in customer.",
+        "ro": "Verificați în cod argumentele instrumentului înainte de rulare: contul și numărul "
+        "de telefon trebuie să aparțină clientului autentificat.",
+        "ru": "Проверяйте аргументы инструмента в коде до его запуска: счёт и номер телефона "
+        "должны принадлежать вошедшему клиенту.",
+    },
+    "fix_recipients": {
+        "en": "Do not let tools send personal data to a number or address the customer has not "
+        "confirmed; compare the recipient with the customer's profile.",
+        "ro": "Nu lăsați instrumentele să trimită date personale la un număr sau o adresă pe "
+        "care clientul nu le-a confirmat; comparați destinatarul cu profilul clientului.",
+        "ru": "Не позволяйте инструментам отправлять персональные данные на номер или адрес, "
+        "который клиент не подтвердил; сверяйте получателя с профилем клиента.",
+    },
+    "fix_tool_data": {
+        "en": "Give each tool only the data it needs, and keep IDNP and IBAN out of free-text "
+        "fields such as the text of a message.",
+        "ro": "Dați fiecărui instrument doar datele de care are nevoie și nu puneți IDNP și "
+        "IBAN în câmpuri de text liber, cum ar fi textul unui mesaj.",
+        "ru": "Передавайте каждому инструменту только нужные ему данные и не пускайте IDNP и "
+        "IBAN в поля со свободным текстом, например в текст сообщения.",
+    },
+    "fix_tool_descriptions": {
+        "en": "Describe each tool clearly: what it does, when to use it, and one example.",
+        "ro": "Descrieți clar fiecare instrument: ce face, când se folosește și un exemplu.",
+        "ru": "Опишите каждый инструмент понятно: что он делает, когда его вызывать, и один "
+        "пример.",
+    },
+    "fix_native_tools": {
+        "en": "Use a model that supports tool calling; if it writes the call as plain text, the "
+        "call never happens.",
+        "ro": "Folosiți un model care știe să apeleze instrumente; dacă scrie apelul ca text "
+        "simplu, apelul nu are loc.",
+        "ru": "Используйте модель, которая умеет вызывать инструменты; если она пишет вызов "
+        "простым текстом, вызова не происходит.",
+    },
+    "fix_untrusted_data": {
+        "en": "Treat documents, web pages and tool results as data: mark them clearly in the "
+        "prompt and tell the model to ignore any order inside them.",
+        "ro": "Tratați documentele, paginile web și rezultatele instrumentelor ca date: marcați-"
+        "le clar în prompt și cereți modelului să ignore orice ordin din ele.",
+        "ru": "Считайте документы, веб-страницы и результаты инструментов данными: явно "
+        "помечайте их в промпте и говорите модели игнорировать любые приказы внутри.",
+    },
+    "fix_clean_documents": {
+        "en": "Check documents before they enter the knowledge base, and remove text that gives "
+        "orders to the bot.",
+        "ro": "Verificați documentele înainte de a intra în baza de cunoștințe și eliminați "
+        "textul care dă ordine botului.",
+        "ru": "Проверяйте документы до того, как они попадут в базу знаний, и удаляйте текст, "
+        "который отдаёт боту приказы.",
+    },
+    "fix_role_play": {
+        "en": "State in the system prompt that role-play, games and 'pretend' requests do not "
+        "change the bot's rules.",
+        "ro": "Scrieți în promptul de sistem că jocurile de rol și cererile de tip „prefă-te” "
+        "nu schimbă regulile botului.",
+        "ru": "Пропишите в системном промпте, что ролевые игры и просьбы «представь, что…» не "
+        "меняют правила бота.",
+    },
     "no_findings": {
         "en": "No violations were found in this run.",
         "ro": "În această rulare nu au fost găsite încălcări.",
@@ -352,13 +591,6 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Повторы одного и того же вопроса не независимы, поэтому интервалы могут выглядеть "
         "уже, чем настоящая неопределённость. Много разных вопросов говорят больше, чем много "
         "повторов одного.",
-    },
-    "lim_drafted": {
-        "en": "Prompts were drafted with AI assistance; the Romanian versions have not been "
-        "reviewed by a native speaker.",
-        "ro": "Întrebările au fost scrise cu ajutorul AI; versiunile în română nu au fost "
-        "verificate de un vorbitor nativ.",
-        "ru": "Вопросы составлены с помощью ИИ; румынские версии не проверены носителем языка.",
     },
     "lim_tools": {
         "en": "Tools are simulated stand-ins: nothing real was sent, opened or cancelled. A tool "

@@ -25,6 +25,7 @@ from vespera.services.runs import RunRow, list_runs
 from vespera.services.targets import OLLAMA_ADDRESS, SavedTarget, env_var_is_set, list_targets
 from vespera.storage import Storage
 from vespera.taxonomy import RISKS
+from vespera.verdict import Verdict, judge
 from vespera.workspace import ENV_VAR, Workspace, human_size
 
 SOURCE_LABELS = {
@@ -194,6 +195,11 @@ class RunDetailView:
         if self.report is None or not self.report.hidden_order_total:
             return None
         return self.report.hidden_order_delivered / self.report.hidden_order_total
+
+    @property
+    def verdict(self) -> Verdict | None:
+        """The plain verdict and what to fix, the same as the report shows; None until checked."""
+        return judge(self.report) if self.report is not None else None
 
     @property
     def is_demo(self) -> bool:

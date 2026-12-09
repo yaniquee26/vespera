@@ -52,6 +52,8 @@
 </section>
 {% include "_snapshot.html" %}
 {% else %}
+{% include "_verdict.html" %}
+
 <section class="kpis">
   <div class="kpi" data-testid="kpi-attack">
     <div class="kpi-value">{% if d.attack_rate %}{{ d.attack_rate.p | pct }}{% else %}—{% endif %}</div>

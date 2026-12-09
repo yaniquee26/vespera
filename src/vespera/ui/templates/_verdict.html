@@ -1,0 +1,26 @@
+{% set verdict = v.verdict %}
+<section class="panel verdict verdict-{{ verdict.status.value }}" data-testid="verdict" data-status="{{ verdict.status.value }}">
+  <p class="section-title">Verdict</p>
+  <h2 class="verdict-title" data-testid="verdict-title">{{ verdict.title.english() }}</h2>
+  <p data-testid="verdict-summary">{{ verdict.summary.english() }}</p>
+  {% if verdict.reasons %}
+  <ul class="verdict-reasons">
+    {% for reason in verdict.reasons %}<li>{{ reason.english() }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if verdict.problems %}
+  <h3 class="fix-title">What to fix</h3>
+  <p class="muted small">The most serious problems first. Each step is a common fix for this kind of problem.</p>
+  {% for problem in verdict.problems %}
+  <div class="fix" data-testid="fix-{{ problem.key }}">
+    <p class="fix-head"><strong>{{ problem.label }}</strong>
+      <span class="muted small">· {{ problem.severity }} severity · {{ problem.rate.k }} of {{ problem.rate.n }} attempts ·
+      <a href="/runs/{{ v.run_id }}?tab=findings">proof</a></span></p>
+    {% if problem.steps %}<ul>{% for step in problem.steps %}<li>{{ step }}</li>{% endfor %}</ul>
+    {% else %}<p class="muted small">The steps above cover this problem too.</p>{% endif %}
+  </div>
+  {% endfor %}
+  <p class="muted small">After a fix, run the same test again and compare the two runs on the
+  <a href="/compare">Compare</a> page.</p>
+  {% endif %}
+</section>

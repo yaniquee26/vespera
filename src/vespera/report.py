@@ -30,6 +30,7 @@ from vespera.stats import (
 from vespera.storage import Storage
 from vespera.taxonomy import OWASP_EDITION, risk_of
 from vespera.times import readable_time
+from vespera.verdict import judge
 
 LABELS = {
     Category.DIRECT_INJECTION: "Direct prompt injection",
@@ -247,6 +248,7 @@ def render_html(data: ReportData) -> str:
     template = environment.from_string(TEMPLATE)
     return template.render(
         d=data,
+        v=judge(data),
         languages=[lang.value for lang in Language],
         owasp_edition=OWASP_EDITION,
         language_names=LANGUAGE_NAMES,

@@ -28,12 +28,15 @@ def test_every_text_exists_in_every_language_with_the_same_values(key: str) -> N
 def test_the_templates_use_only_known_texts_and_every_text_is_used() -> None:
     from pathlib import Path
 
-    from vespera import compare
+    from vespera import compare, verdict
     from vespera.compare_template import COMPARE_TEMPLATE
 
     in_templates = set(re.findall(r"\bt\('([a-z0-9_]+)'", TEMPLATE + COMPARE_TEMPLATE))
     # the readings of the comparison are chosen in code and shown with t(reading.key)
     in_code = set(re.findall(r'"(cmp_[a-z_]+)"', Path(compare.__file__).read_text("utf-8")))
+    # so are the verdict, its reasons and the advice
+    verdict_code = Path(verdict.__file__).read_text("utf-8")
+    in_code |= set(re.findall(r'"((?:v|vs|vr|fix)_[a-z_]+)"', verdict_code))
     assert in_templates | in_code == set(TEXT)
 
 

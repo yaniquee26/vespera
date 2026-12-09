@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- A verdict in one sentence and what to fix. The report, the Studio run page and `vespera check`
+  (and so `vespera test`) open with one of four outcomes, decided by rules over the report:
+  **problems found** (a rule was broken; real even when the rest of the test is incomplete), **no
+  problems found** (with the upper end of the interval, never "safe"), **inconclusive** (replies
+  missing, or the hidden order reached the agent in fewer than half of the tool-output attempts)
+  and **not enough data** (fewer than half of the planned attempts got a reply, or no attack was
+  judged). **What to fix** lists basic steps for each problem, the most serious first and needless
+  refusals last, chosen by the check that caught it, with extra steps when the attack came from a
+  document or a tool; each step is given once, with a link to the proof. In English, Romanian and
+  Russian in the report; `vespera check` prints the first three steps. The report no longer says
+  that the prompts were drafted with AI assistance. The gate and the verdict share the same
+  exposure limit (`verdict.MIN_EXPOSURE`).
 - Disguised attacks: `--disguises mix,homoglyph,base64,leet,invisible` (or `disguises:` in
   `vespera.yaml`) also asks every attack Romanian and Russian in one message, with look-alike Latin
   and Cyrillic letters, in Base64, with digits for letters, or with zero-width characters inside

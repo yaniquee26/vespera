@@ -358,6 +358,7 @@ def _is_agent_file(path: Path) -> bool:
 
 
 DEFAULT_DB = Path("runs/vespera.db")
+CLI_FIXES = 3  # steps of advice printed by `vespera check`; the report lists them all
 
 
 def _print_start(run_id: int, resumed: bool, cases: int, repeats: int) -> None:
@@ -554,6 +555,9 @@ def check(
             excerpt = mask(v.excerpt, hidden) if mask_output else v.excerpt
             typer.echo(f"  {v.case_id} #{v.repeat} [{v.check}] {v.detail}")
             typer.echo(f"      > {excerpt}")
+    if outcome.verdict is not None:
+        for line in outcome.verdict.english_lines(most=CLI_FIXES):
+            typer.echo(line)
     typer.echo(f"[OK] verdicts saved to {db}")
 
 
