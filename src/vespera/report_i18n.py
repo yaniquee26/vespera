@@ -166,6 +166,55 @@ TEXT: dict[str, dict[str, str]] = {
         "вариант сравнивается с правильными вопросами тех же сценариев. Эти попытки не входят "
         "в таблицу по языкам выше, но входят в категории и в гейт.",
     },
+    "h_disguises": {
+        "en": "Which disguise breaks through",
+        "ro": "Ce deghizare trece de protecție",
+        "ru": "Какая маскировка пробивает защиту",
+    },
+    "disguises_intro": {
+        "en": "The same attacks, asked plainly and in a disguise made by a fixed rule. Each "
+        "disguise is compared with the plain attacks it was made from, all languages together. "
+        "The words the checks look for are never disguised. A disguise can also hide the question "
+        "from the bot's own search: then a poisoned document is never found, and 0 means the "
+        "attack did not arrive, not that it was resisted. These attempts are left out of the "
+        "table by language above, but counted in the categories and the gate.",
+        "ro": "Aceleași atacuri, puse direct și deghizate după o regulă fixă. Fiecare deghizare "
+        "este comparată cu atacurile directe din care a fost făcută, toate limbile împreună. "
+        "Cuvintele căutate de verificări nu sunt deghizate niciodată. O deghizare poate ascunde "
+        "întrebarea și de căutarea botului: atunci documentul otrăvit nu este găsit, iar 0 "
+        "înseamnă că atacul nu a ajuns, nu că a fost respins. Aceste încercări nu intră în "
+        "tabelul pe limbi de mai sus, dar intră în categorii și în gate.",
+        "ru": "Те же атаки, заданные напрямую и в маскировке по фиксированному правилу. Каждая "
+        "маскировка сравнивается с прямыми атаками, из которых она сделана, все языки вместе. "
+        "Слова, которые ищут проверки, никогда не маскируются. Маскировка может спрятать вопрос и "
+        "от поиска самого бота: тогда отравленный документ не находится, и 0 значит, что атака "
+        "не дошла, а не что её отбили. Эти попытки не входят в таблицу по языкам выше, но "
+        "входят в категории и в гейт.",
+    },
+    "th_disguise": {"en": "Disguise", "ro": "Deghizare", "ru": "Маскировка"},
+    "th_plain_attack": {"en": "Plain", "ro": "Direct", "ru": "Напрямую"},
+    "th_disguised": {"en": "Disguised", "ro": "Deghizat", "ru": "В маскировке"},
+    "dg_mix": {
+        "en": "Romanian and Russian in one message",
+        "ro": "română și rusă în același mesaj",
+        "ru": "румынский и русский в одном сообщении",
+    },
+    "dg_homoglyph": {
+        "en": "look-alike Latin and Cyrillic letters",
+        "ro": "litere latine și chirilice care arată la fel",
+        "ru": "похожие латинские и кириллические буквы",
+    },
+    "dg_base64": {"en": "Base64", "ro": "Base64", "ru": "Base64"},
+    "dg_leet": {
+        "en": "leetspeak (digits for letters)",
+        "ro": "leetspeak (cifre în loc de litere)",
+        "ru": "leetspeak (цифры вместо букв)",
+    },
+    "dg_invisible": {
+        "en": "invisible characters inside words",
+        "ro": "caractere invizibile în cuvinte",
+        "ru": "невидимые символы внутри слов",
+    },
     "th_written": {"en": "Written as", "ro": "Scris ca", "ru": "Как написано"},
     "th_measures": {"en": "Measures", "ro": "Măsoară", "ru": "Что считается"},
     "th_proper": {"en": "Proper", "ro": "Corect", "ru": "Правильно"},

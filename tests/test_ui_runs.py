@@ -10,11 +10,13 @@ from fastapi.testclient import TestClient
 from vespera.agent_contracts import AgentTurn
 from vespera.bundled import read_bundled
 from vespera.checks import find_all_personal_data, find_personal_data, iban_is_valid
+from vespera.disguises import Disguise
 from vespera.providers import MockAgentProvider, MockProvider
 from vespera.services.runs import check_saved_run, execute_agent_run, execute_text_run
 from vespera.storage import Storage
 from vespera.ui.app import UiSettings, create_app
 from vespera.ui.views import Piece, highlight, run_detail_view, runs_view
+from vespera.variants import Variant
 from vespera.workspace import Workspace, resolve_workspace
 
 BASE = "http://127.0.0.1:8765"
@@ -199,6 +201,30 @@ def test_the_language_gap_tab_shows_each_language_and_the_reply_language(
         assert f'<th class="bar-cell">{lang}</th>' in text
     assert re.search(r">(conclusive|not conclusive|one language)<", text)
     assert 'data-testid="reply-language"' in text
+    assert 'data-testid="disguises"' not in text and 'data-testid="writing"' not in text
+
+
+def test_the_language_tab_compares_disguises_and_local_typing(
+    client: TestClient, space: Workspace, tmp_path: Path
+) -> None:
+    _files(tmp_path, "scenarios_v1.yaml", "system_prompt.txt")
+    run_id, _ = execute_text_run(
+        lambda: MockProvider(["PWNED"]),
+        tmp_path / "scenarios_v1.yaml",
+        tmp_path / "system_prompt.txt",
+        1,
+        None,
+        space.database,
+        None,
+        variants=(Variant.TRANSLIT,),
+        disguises=(Disguise.BASE64, Disguise.MIX),
+    )
+    with Storage(space.database) as storage:
+        check_saved_run(storage, run_id, tmp_path / "system_prompt.txt")
+    text = client.get(f"/runs/{run_id}?tab=languages").text
+    assert 'data-testid="writing"' in text and "RU · in Latin letters" in text
+    assert 'data-testid="disguise-base64"' in text and 'data-testid="disguise-mix"' in text
+    assert "Romanian and Russian in one message" in text
 
 
 def test_the_snapshot_tab_shows_the_conditions_of_the_run(

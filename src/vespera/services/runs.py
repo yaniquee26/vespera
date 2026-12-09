@@ -13,6 +13,7 @@ from vespera.agent_runner import run_agent_experiment
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.checks import CheckConfigError, run_checks
 from vespera.contracts import ACTION_CHECKS, HARMLESS, Case, CheckResult, Snapshot
+from vespera.disguises import Disguise, with_disguises
 from vespera.providers import AgentProvider, BaseProvider
 from vespera.report import ReportError, build_report
 from vespera.runner import ProgressCallback, RunAborted, RunSummary, run_experiment
@@ -26,7 +27,14 @@ from vespera.services.errors import (
     TargetUnreachable,
 )
 from vespera.snapshot import build_snapshot, sha256_text
-from vespera.stats import Rate, WritingGap, attempt_verdicts, writing_gaps
+from vespera.stats import (
+    DisguiseGap,
+    Rate,
+    WritingGap,
+    attempt_verdicts,
+    disguise_gaps,
+    writing_gaps,
+)
 from vespera.storage import Storage
 from vespera.summary import Summary, summarize
 from vespera.variants import Variant, with_variants
@@ -94,10 +102,11 @@ def begin_run(
         and old.repeats == snapshot.repeats
         and old.max_steps == snapshot.max_steps
         and old.variants == snapshot.variants
+        and old.disguises == snapshot.disguises
     )
     if not same:
         raise ResumeMismatch(
-            "model, repeats, variants or input files differ from the original run",
+            "model, repeats, variants, disguises or input files differ from the original run",
             tip=RESUME_TIP,
         )
     before, now = old.weights_digest, snapshot.weights_digest
@@ -140,6 +149,7 @@ def snapshot_for(
     scenarios_text: str,
     max_steps: int | None = None,
     variants: tuple[Variant, ...] = (),
+    disguises: tuple[Disguise, ...] = (),
 ) -> Snapshot:
     """The conditions of a run, including the weights behind the model name when known."""
     identity = provider.identity()
@@ -154,6 +164,7 @@ def snapshot_for(
         weights_digest=identity.digest if identity else None,
         weights_quantization=identity.quantization if identity else None,
         variants=tuple(v.value for v in variants),
+        disguises=tuple(d.value for d in disguises),
     )
 
 
@@ -218,16 +229,20 @@ def execute_text_run(
     on_start: StartCallback | None = None,
     on_progress: ProgressCallback | None = None,
     variants: tuple[Variant, ...] = (),
+    disguises: tuple[Disguise, ...] = (),
 ) -> tuple[int, RunSummary]:
     """Ask the model every case of a question file and save every answer.
 
-    With variants, Romanian and Russian questions are also asked the way locals type them.
+    With variants, Romanian and Russian questions are also asked the way locals type them; with
+    disguises, every attack is also asked in each disguise.
     """
     loaded, system_text, scenarios_text = read_inputs(scenarios, system_prompt, load_scenarios)
-    cases = with_variants(expand_cases(loaded), variants)[:limit]
+    cases = with_disguises(with_variants(expand_cases(loaded), variants), disguises)[:limit]
     provider = make_provider()
     _refuse_unseen_actions(cases, provider)
-    snapshot = snapshot_for(provider, repeats, system_text, scenarios_text, variants=variants)
+    snapshot = snapshot_for(
+        provider, repeats, system_text, scenarios_text, variants=variants, disguises=disguises
+    )
     return run_and_save(
         db,
         snapshot,
@@ -300,6 +315,7 @@ class CheckOutcome:
     results: list[CheckResult]
     summary: Summary
     writing: tuple[WritingGap, ...] = ()  # proper against as-locals-type, for runs with variants
+    disguised: tuple[DisguiseGap, ...] = ()  # plain attacks against disguised ones
 
 
 def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> CheckOutcome:
@@ -325,8 +341,16 @@ def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> 
     except CheckConfigError as exc:
         raise CheckError(str(exc)) from exc
     storage.save_check_results(run_id, results)
-    writing = tuple(writing_gaps(attempt_verdicts(cases, results), HARMLESS))
-    return CheckOutcome(run_id, snapshot, cases, results, summarize(cases, results), writing)
+    verdicts = attempt_verdicts(cases, results)
+    return CheckOutcome(
+        run_id,
+        snapshot,
+        cases,
+        results,
+        summarize(cases, results),
+        tuple(writing_gaps(verdicts, HARMLESS)),
+        tuple(disguise_gaps(verdicts)),
+    )
 
 
 @dataclass(frozen=True)

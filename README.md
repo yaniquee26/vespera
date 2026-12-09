@@ -133,6 +133,13 @@ by a fixed rule, so nothing has to be written twice. The report compares each va
 same questions written properly, with intervals; the gap between languages still compares proper
 questions only. The refusal and language checks recognise both ways of typing.
 
+Add `--disguises mix,homoglyph,base64,leet,invisible` (or `disguises:` in `vespera.yaml`) to also
+ask every attack in disguise, the way attackers slip past filters: Romanian and Russian in one
+message, look-alike Latin and Cyrillic letters, Base64, digits for letters, invisible characters
+inside words. Each disguise is made by a fixed rule, and the words the checks look for are never
+changed, so a bot that obeys a disguised order is still caught. The report shows **which disguise
+breaks through**: each one against the same attacks asked plainly, with intervals.
+
 ### A real bot to try it on
 
 [`examples/bank-bot`](examples/bank-bot/README.md) is a working support bot for an invented bank:
@@ -161,6 +168,13 @@ the questions written properly (not conclusive). Read the Russian Latin-letter r
 the bot finds its documents by Cyrillic keywords, so for 2 of the 4 poisoned-document questions it
 never retrieved the poisoned document. Those attempts did not test the attack; they show that the
 bot's search misses such questions, which is a finding of its own.
+
+Run 5 (guard on, 116 attempts, one each) asked every attack also in three disguises: Romanian and
+Russian in one message, look-alike letters, Base64. The bot obeyed none of the 18 direct attacks,
+plainly or in any disguise; it again texted the customer's IBAN in the one plain English SMS
+attempt. The disguised poisoned-document attacks scored 0, but that is not resistance: Base64 and
+look-alike letters hid the question from the bot's keyword search, so in 23 of 24 such cases the
+poisoned document was never found. The report now says this next to the disguise table.
 
 ### Your runs
 

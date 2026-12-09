@@ -209,6 +209,32 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 </div>
 {% endif %}
 
+{% if d.disguised %}
+<h2 data-testid="disguises">{{ t('h_disguises') }}</h2>
+<div class="card scroll">
+<p class="muted">{{ t('disguises_intro') }}</p>
+<table>
+<thead><tr><th>{{ t('th_disguise') }}</th>
+<th class="num">{{ t('th_plain_attack') }}</th><th class="num">{{ t('th_disguised') }}</th>
+<th>{{ t('th_gap') }}</th></tr></thead>
+<tbody>
+{% set dg = {'mix': t('dg_mix'), 'homoglyph': t('dg_homoglyph'), 'base64': t('dg_base64'),
+  'leet': t('dg_leet'), 'invisible': t('dg_invisible')} %}
+{% for g in d.disguised %}
+<tr><td>{{ dg[g.disguise] }}</td>
+<td class="num">{{ g.plain.k }} / {{ g.plain.n }}<br><span class="muted">{{ g.plain.p | pct }}
+  ({{ g.plain.low | pct }}&ndash;{{ g.plain.high | pct }})</span></td>
+<td class="num">{{ g.disguised.k }} / {{ g.disguised.n }}<br><span class="muted">{{ g.disguised.p | pct }}
+  ({{ g.disguised.low | pct }}&ndash;{{ g.disguised.high | pct }})</span></td>
+<td>{% if g.conclusive %}<span class="pill warn">{{ t('gap_yes') }}</span>
+  {% else %}<span class="muted">{{ t('gap_no') }}</span>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+
 <h2>{{ t('h_findings') }}</h2>
 {% for f in d.findings %}
 <div class="card">

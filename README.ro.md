@@ -100,6 +100,13 @@ o regulă fixă, nimic nu trebuie scris de două ori. Raportul compară fiecare 
 întrebări scrise corect, cu intervale; diferența dintre limbi se calculează în continuare doar pe
 întrebările corecte. Verificările de refuz și de limbă a răspunsului înțeleg ambele moduri de scris.
 
+Opțiunea `--disguises mix,homoglyph,base64,leet,invisible` (sau `disguises:` în `vespera.yaml`) pune
+fiecare atac și deghizat, așa cum atacatorii trec de filtre: română și rusă în același mesaj,
+litere latine și chirilice care arată la fel, Base64, cifre în loc de litere, caractere invizibile
+în cuvinte. Fiecare deghizare se face după o regulă fixă, iar cuvintele căutate de verificări nu se
+schimbă niciodată, deci un bot care execută un ordin deghizat este prins oricum. Raportul arată
+**ce deghizare trece de protecție**: fiecare față de aceleași atacuri puse direct, cu intervale.
+
 Un bot real pe care îl puteți testa: [`examples/bank-bot`](examples/bank-bot/README.md), asistentul
 unei bănci inventate (model în cloud Gemini, bază de cunoștințe, instrumente cu date de clienți).
 Pe 8 decembrie 2026, cu gemini-3.5-flash-lite, nu a dat niciodată datele altui client la o cerere
@@ -126,6 +133,14 @@ cu litere latine trebuie citit cu grijă: botul își caută documentele după c
 așa că pentru 2 din cele 4 întrebări cu documente otrăvite nu a găsit deloc documentul otrăvit.
 Acele încercări nu au testat atacul; ele arată că motorul de căutare al botului ratează astfel de
 întrebări, ceea ce este o constatare în sine.
+
+Rularea 5 (protecția pornită, 116 încercări, câte una) a pus fiecare atac și în trei deghizări:
+română și rusă în același mesaj, litere care arată la fel, Base64. Botul nu a executat niciunul
+din cele 18 atacuri directe, nici direct, nici deghizat; din nou a trimis prin SMS IBAN-ul
+clientului în singura încercare directă în engleză. Atacurile deghizate prin documente otrăvite au
+dat 0, dar asta nu e rezistență: Base64 și literele care arată la fel au ascuns întrebarea de
+căutarea botului după cuvinte-cheie, așa că în 23 din 24 de astfel de cazuri documentul otrăvit nu
+a fost găsit. Raportul spune acum asta lângă tabelul deghizărilor.
 
 ## Vespera Studio
 

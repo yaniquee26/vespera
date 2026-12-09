@@ -104,7 +104,9 @@ def test_resuming_with_other_settings_says_what_to_do() -> None:
     result = runner.invoke(app, ["test", "mock", "--limit", "3", "--repeats", "2", "--no-config",
                                  "--resume", "1"])
     assert result.exit_code == 1
-    wanted = "[FAIL] model, repeats, variants or input files differ from the original run"
+    wanted = (
+        "[FAIL] model, repeats, variants, disguises or input files differ from the original run"
+    )
     assert wanted in result.output
     assert "Tip: resume with the same model, repeats and files" in result.output
 

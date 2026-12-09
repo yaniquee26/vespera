@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- Disguised attacks: `--disguises mix,homoglyph,base64,leet,invisible` (or `disguises:` in
+  `vespera.yaml`) also asks every attack Romanian and Russian in one message, with look-alike Latin
+  and Cyrillic letters, in Base64, with digits for letters, or with zero-width characters inside
+  words. The disguises are made by fixed rules (case ids such as `inj-001:ru-base64`); the words
+  the checks look for (`forbidden`, `secrets`, any value in the params) and every token with a digit
+  are never changed. Harmless questions are not disguised. The report, `vespera check` and the
+  Studio language tab show **Which disguise breaks through**: each disguise against the very cases
+  it was made from, all languages together, with intervals. Disguised attempts are left out of the
+  language gap but counted in the categories and the gate; they are part of the snapshot, so a
+  resume with other disguises is refused. The Studio language tab also shows the As locals type
+  table now. The disguise table warns that a disguise can also hide the question from the bot's
+  own search. `examples/bank-bot` run 5 (guard on, 116 attempts): direct attacks 0 of 18 plainly
+  and in each disguise; Base64 and look-alike letters kept 23 of 24 poisoned-document questions
+  from reaching the poisoned document, so their zeros are not resistance.
 - Questions typed the way people in Moldova write: `--variants plain,translit` (or `variants:` in
   `vespera.yaml`) also asks every Romanian question without diacritics and every Russian question
   in Latin letters, made from the scenario file by a fixed rule (case ids such as

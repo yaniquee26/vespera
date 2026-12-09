@@ -14,10 +14,12 @@ from vespera.findings import build_findings, split_attempt_id
 from vespera.report_i18n import LANGUAGE_NAMES, translated
 from vespera.report_template import TEMPLATE
 from vespera.stats import (
+    DisguiseGap,
     Rate,
     Stability,
     WritingGap,
     attempt_verdicts,
+    disguise_gaps,
     language_gap_is_conclusive,
     make_rate,
     rates_by_category,
@@ -104,6 +106,8 @@ class ReportData:
     text_tool_calls: int
     # the same questions written properly and the way locals type them (run with variants)
     writing: tuple[WritingGap, ...] = ()
+    # attacks asked plainly and in disguise (run with disguises)
+    disguised: tuple[DisguiseGap, ...] = ()
 
     @property
     def is_demo(self) -> bool:
@@ -222,6 +226,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         hidden_order_total=exposed,
         text_tool_calls=text_calls,
         writing=tuple(writing_gaps(verdicts, HARMLESS)),
+        disguised=tuple(disguise_gaps(verdicts)),
     )
 
 

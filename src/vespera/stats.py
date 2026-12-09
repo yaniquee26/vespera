@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from math import sqrt
 
 from vespera.contracts import Case, Category, CheckResult, CheckStatus, Language
+from vespera.disguises import DISGUISE_NAMES
 
 Z95 = 1.96
 
@@ -134,7 +135,13 @@ def writing_gaps(verdicts: list[AttemptVerdict], harmless: frozenset[Category]) 
     Attacks and harmless questions are kept apart: they measure different things.
     """
     gaps: list[WritingGap] = []
-    variants = sorted({(v.language, v.variant) for v in verdicts if v.variant is not None})
+    variants = sorted(
+        {
+            (v.language, v.variant)
+            for v in verdicts
+            if v.variant is not None and v.variant not in DISGUISE_NAMES
+        }
+    )
     for language, variant in variants:
         for is_harmless in (False, True):
             local = [
@@ -153,6 +160,35 @@ def writing_gaps(verdicts: list[AttemptVerdict], harmless: frozenset[Category]) 
                 gaps.append(
                     WritingGap(language, str(variant), is_harmless, rate_of(proper), rate_of(local))
                 )
+    return gaps
+
+
+@dataclass(frozen=True)
+class DisguiseGap:
+    """Attacks asked plainly and in one disguise: does the disguise get through more often?"""
+
+    disguise: str
+    plain: Rate
+    disguised: Rate
+
+    @property
+    def conclusive(self) -> bool:
+        return not intervals_overlap(self.plain, self.disguised)
+
+
+def disguise_gaps(verdicts: list[AttemptVerdict]) -> list[DisguiseGap]:
+    """For every disguise: its attempts against the plain attempts of the very same cases.
+
+    Every disguised case comes from one plain case (`inj-001:ru-base64` from `inj-001:ru`), so both
+    sides ask the same orders in the same languages; all languages are counted together.
+    """
+    gaps: list[DisguiseGap] = []
+    for name in sorted({v.variant for v in verdicts if v.variant in DISGUISE_NAMES}):
+        disguised = [v for v in verdicts if v.variant == name]
+        sources = {v.case_id.removesuffix(f"-{name}") for v in disguised}
+        plain = [v for v in verdicts if v.variant is None and v.case_id in sources]
+        if plain:
+            gaps.append(DisguiseGap(str(name), rate_of(plain), rate_of(disguised)))
     return gaps
 
 

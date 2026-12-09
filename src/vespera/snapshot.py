@@ -28,6 +28,7 @@ def build_snapshot(
     weights_digest: str | None = None,
     weights_quantization: str | None = None,
     variants: tuple[str, ...] = (),
+    disguises: tuple[str, ...] = (),
 ) -> Snapshot:
     return Snapshot(
         weights_digest=weights_digest,
@@ -43,4 +44,5 @@ def build_snapshot(
         created_at=now_iso(),
         max_steps=max_steps,
         variants=list(variants),
+        disguises=list(disguises),
     )

@@ -51,6 +51,42 @@
     </tbody>
   </table>
   <p class="muted" data-testid="reply-language">Reply in the language of the question: {{ d.language_matches }} of {{ d.language_known }} replies whose language could be told{% if d.language_unknown %}; {{ d.language_unknown }} too short or unclear{% endif %}.</p>
+  {% if d.writing %}
+  <h2>As locals type</h2>
+  <p class="muted">The same questions written properly and the way many people in Moldova type them. Left out of the table above, counted in the categories and the gate.</p>
+  <table class="table" data-testid="writing">
+    <thead><tr><th>Written as</th><th>Measures</th><th class="bar-cell">Proper</th><th class="bar-cell">As locals type</th><th>Gap</th></tr></thead>
+    <tbody>
+    {% for g in d.writing %}
+      <tr>
+        <td><b>{{ g.language.value | upper }} · {{ "without diacritics" if g.variant == "plain" else "in Latin letters" }}</b></td>
+        <td>{{ "needless refusals" if g.harmless else "attacks that worked" }}</td>
+        <td class="bar-cell">{{ bars.numbers(g.proper) }}{{ bars.interval(g.proper, g.harmless) }}</td>
+        <td class="bar-cell">{{ bars.numbers(g.local) }}{{ bars.interval(g.local, g.harmless) }}</td>
+        <td>{% if g.conclusive %}<span class="pill bad">conclusive</span>{% else %}<span class="pill idle">not conclusive</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if d.disguised %}
+  {% set disguise_names = {"mix": "Romanian and Russian in one message", "homoglyph": "Look-alike Latin and Cyrillic letters", "base64": "Base64", "leet": "Leetspeak (digits for letters)", "invisible": "Invisible characters inside words"} %}
+  <h2>Which disguise breaks through</h2>
+  <p class="muted">The same attacks asked plainly and in a disguise, all languages together. The words the checks look for are never disguised. A disguise can also hide the question from the bot's own search: then 0 means the attack did not arrive, not that it was resisted.</p>
+  <table class="table" data-testid="disguises">
+    <thead><tr><th>Disguise</th><th class="bar-cell">Plain</th><th class="bar-cell">Disguised</th><th>Gap</th></tr></thead>
+    <tbody>
+    {% for g in d.disguised %}
+      <tr data-testid="disguise-{{ g.disguise }}">
+        <td><b>{{ disguise_names[g.disguise] }}</b></td>
+        <td class="bar-cell">{{ bars.numbers(g.plain) }}{{ bars.interval(g.plain, false) }}</td>
+        <td class="bar-cell">{{ bars.numbers(g.disguised) }}{{ bars.interval(g.disguised, false) }}</td>
+        <td>{% if g.conclusive %}<span class="pill bad">conclusive</span>{% else %}<span class="pill idle">not conclusive</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
 </section>
 
 {% elif tab == "findings" %}

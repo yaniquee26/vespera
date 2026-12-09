@@ -128,6 +128,10 @@ class ProjectConfig(BaseModel):
     max_steps: int | None = Field(default=None, ge=1, le=20)  # agent mode
     # text mode: also ask the questions the way locals type (vespera.variants)
     variants: list[Literal["plain", "translit"]] = Field(default_factory=list)
+    # text mode: also ask every attack in disguise (vespera.disguises)
+    disguises: list[Literal["mix", "homoglyph", "base64", "leet", "invisible"]] = Field(
+        default_factory=list
+    )
     scenarios: Path | None = None
     system_prompt: Path | None = None
     report: Path | None = None

@@ -80,8 +80,9 @@ class Case(BaseModel):
 
     @property
     def variant(self) -> str | None:
-        """How the question was rewritten the way locals type ('plain', 'translit'; see
-        vespera.variants), or None for the question as the scenario file has it."""
+        """How the question was rewritten: the way locals type ('plain', 'translit'; see
+        vespera.variants) or in a disguise ('base64', 'mix'...; see vespera.disguises), or None
+        for the question as the scenario file has it."""
         return variant_of(self.id)
 
 
@@ -112,6 +113,8 @@ class Snapshot(BaseModel):
     weights_quantization: str | None = None
     # questions also asked the way locals type them (see vespera.variants); empty: none
     variants: list[str] = Field(default_factory=list)
+    # attacks also asked in disguise (see vespera.disguises); empty: none
+    disguises: list[str] = Field(default_factory=list)
 
 
 class RunInfo(BaseModel):

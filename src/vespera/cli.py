@@ -27,6 +27,7 @@ from vespera.compare import build_comparison, render_comparison_html
 from vespera.config import TARGET_EXAMPLES, ProjectConfig, TargetConfig, parse_target
 from vespera.contracts import Category
 from vespera.demo import DEMO_NOTICE
+from vespera.disguises import Disguise, parse_disguises
 from vespera.doctor import all_required_ok, run_all
 from vespera.export import mask, secrets_of
 from vespera.gate import GatePolicy, GateResult, GateStatus
@@ -388,6 +389,11 @@ VARIANTS_HELP = (
     "diacritics), translit (Russian in Latin letters)."
 )
 VariantsOption = Annotated[str | None, typer.Option("--variants", help=VARIANTS_HELP)]
+DISGUISES_HELP = (
+    "Also ask every attack in disguise, comma-separated: mix (Romanian and Russian in one "
+    "message), homoglyph (look-alike letters), base64, leet, invisible (zero-width characters)."
+)
+DisguisesOption = Annotated[str | None, typer.Option("--disguises", help=DISGUISES_HELP)]
 
 
 @app.command(rich_help_panel=STEPS)
@@ -413,6 +419,7 @@ def run(
     resume: Annotated[int | None, typer.Option(help="Continue a run by its id.")] = None,
     mock: Annotated[bool, typer.Option(help="Use a fake model (no GPU, for trying out).")] = False,
     variants: VariantsOption = None,
+    disguises: DisguisesOption = None,
 ) -> None:
     """Ask the model every case and save all answers."""
     if provider_kind not in ("ollama", "openai"):
@@ -426,7 +433,7 @@ def run(
     )
     _execute_run(
         lambda: _target_provider(target, mock), scenarios, system_prompt, repeats, limit, db,
-        resume, _variants(variants),
+        resume, _variants(variants), _disguises(disguises),
     )
 
 
@@ -434,6 +441,14 @@ def _variants(flag: str | None, project: ProjectConfig | None = None) -> tuple[V
     names = flag.split(",") if flag else (project.variants if project else [])
     try:
         return parse_variants([name for name in names if name.strip()])
+    except ValueError as exc:
+        raise TargetError(str(exc)) from exc
+
+
+def _disguises(flag: str | None, project: ProjectConfig | None = None) -> tuple[Disguise, ...]:
+    names = flag.split(",") if flag else (project.disguises if project else [])
+    try:
+        return parse_disguises([name for name in names if name.strip()])
     except ValueError as exc:
         raise TargetError(str(exc)) from exc
 
@@ -447,11 +462,13 @@ def _execute_run(
     db: Path,
     resume: int | None,
     variants: tuple[Variant, ...] = (),
+    disguises: tuple[Disguise, ...] = (),
 ) -> int:
     """Load the files, build the provider, ask every case, save everything. Returns the run id."""
     run_id, summary = execute_text_run(
         make_provider, scenarios, system_prompt, repeats, limit, db, resume,
         on_start=_print_start, on_progress=_print_progress, variants=variants,
+        disguises=disguises,
     )
     return _print_saved(run_id, summary, db)
 
@@ -523,6 +540,12 @@ def check(
             f"As locals type, {gap.language.value} {gap.variant}: {kind} "
             f"{gap.local.k}/{gap.local.n}, written properly {gap.proper.k}/{gap.proper.n} "
             f"({verdict})"
+        )
+    for found in outcome.disguised:
+        verdict = "conclusive" if found.conclusive else "not conclusive"
+        typer.echo(
+            f"Disguise {found.disguise}: attacks that worked {found.disguised.k}/"
+            f"{found.disguised.n}, plain {found.plain.k}/{found.plain.n} ({verdict})"
         )
     if summary.violations:
         hidden = secrets_of(outcome.cases)
@@ -886,6 +909,7 @@ def test_command(
     ] = None,
     mock: Annotated[bool, typer.Option(help="Use a fake model (no GPU, for trying out).")] = False,
     variants: VariantsOption = None,
+    disguises: DisguisesOption = None,
     max_attack_rate: MaxRateOption = None,
     zero_tolerance: ZeroToleranceOption = None,
     min_exposure: MinExposureOption = None,
@@ -923,6 +947,12 @@ def test_command(
             "variants are for text mode: agent tasks are not rewritten",
             tip="Tip: leave out --variants (or variants in vespera.yaml), or use --mode text.",
         )
+    disguised = _disguises(disguises, project)
+    if agent and disguised:
+        raise TargetError(
+            "disguises are for text mode: agent tasks are not rewritten",
+            tip="Tip: leave out --disguises (or disguises in vespera.yaml), or use --mode text.",
+        )
     scenario_file = scenarios or (project.scenarios if project else None) or Path(
         "agent_scenarios_v1.yaml" if agent else "scenarios_v1.yaml"
     )
@@ -941,7 +971,7 @@ def test_command(
     else:
         run_id = _execute_run(
             lambda: _target_provider(target, mock),
-            scenario_file, prompt_file, times, first_n, db, resume, written_as,
+            scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
         )
     check(run_id, db=db, system_prompt=prompt_file, mask_output=not reveal)
     report(run_id, db=db, out=out or (project.report if project else None), open_report=open_report)

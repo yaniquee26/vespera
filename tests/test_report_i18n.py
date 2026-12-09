@@ -31,7 +31,7 @@ def test_the_templates_use_only_known_texts_and_every_text_is_used() -> None:
     from vespera import compare
     from vespera.compare_template import COMPARE_TEMPLATE
 
-    in_templates = set(re.findall(r"\bt\('([a-z_]+)'", TEMPLATE + COMPARE_TEMPLATE))
+    in_templates = set(re.findall(r"\bt\('([a-z0-9_]+)'", TEMPLATE + COMPARE_TEMPLATE))
     # the readings of the comparison are chosen in code and shown with t(reading.key)
     in_code = set(re.findall(r'"(cmp_[a-z_]+)"', Path(compare.__file__).read_text("utf-8")))
     assert in_templates | in_code == set(TEXT)
