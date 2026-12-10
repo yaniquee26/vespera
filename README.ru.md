@@ -129,7 +129,7 @@ vespera test demo --scenarios extra_scenarios_v1.yaml --no-config --open
 этот компьютер (127.0.0.1).
 
 ```powershell
-pip install "vespera[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
+pip install "vespera-lab[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
 vespera ui   # в папке проекта: прогоны, сохранённые там (runs/vespera.db)
 ```
 
@@ -212,7 +212,7 @@ inconclusive, нужно больше попыток.
 действие каждого коммита на демо-боте.
 
 ```yaml
-- uses: yaniquee26/vespera@main   # закрепите тег релиза или коммит
+- uses: yaniquee26/vespera@v1.2.0   # тег релиза: действие не меняется само
   env:
     GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   with:

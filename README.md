@@ -189,7 +189,7 @@ read the findings, decide with the gate, compare two runs. It listens on this co
 (127.0.0.1).
 
 ```powershell
-pip install "vespera[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
+pip install "vespera-lab[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
 vespera ui   # in a project folder: shows the runs saved there (runs/vespera.db)
 ```
 
@@ -339,7 +339,7 @@ The repository is also a GitHub Action. It installs Vespera, runs `vespera test`
 you name, puts the Markdown summary on the job page and ends the job with the gate's exit code.
 
 ```yaml
-- uses: yaniquee26/vespera@main   # pin a release tag or a commit sha for builds that must not change
+- uses: yaniquee26/vespera@v1.2.0   # a release tag: the action does not change under you
   env:
     GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   with:

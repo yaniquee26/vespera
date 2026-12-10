@@ -3,8 +3,8 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "vespera"
-version = "1.1.0"
+name = "vespera-lab"
+version = "1.2.0"
 description = "Local test bench for LLM chatbots and tool-using agents in English, Russian and Romanian: rule-based checks, Wilson intervals, CI gate"
 readme = "README.md"
 license = { text = "MIT" }

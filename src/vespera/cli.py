@@ -1037,8 +1037,9 @@ def test_command(
 
 
 UI_EXTRA_HINT = (
-    'Vespera Studio needs extra packages: pip install "vespera[ui] @ '
-    'git+https://github.com/yaniquee26/vespera" (or pip install -e ".[ui]" in a checkout)'
+    'Vespera Studio needs extra packages: pip install "vespera-lab[ui] @ '
+    'https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip" '
+    '(or pip install -e ".[ui]" in a checkout)'
 )
 
 

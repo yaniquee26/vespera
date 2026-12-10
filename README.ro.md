@@ -129,7 +129,7 @@ urmărești, citești constatările, decizi cu gate-ul, compari două rulări. A
 calculator (127.0.0.1).
 
 ```powershell
-pip install "vespera[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
+pip install "vespera-lab[ui] @ https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip"
 vespera ui   # într-un dosar de proiect: rulările salvate acolo (runs/vespera.db)
 ```
 
@@ -214,7 +214,7 @@ complet: [examples/github-workflow.yml](examples/github-workflow.yml). CI-ul ace
 rulează acțiunea fiecărui commit pe botul demo.
 
 ```yaml
-- uses: yaniquee26/vespera@main   # fixați un tag de versiune sau un commit
+- uses: yaniquee26/vespera@v1.2.0   # un tag de versiune: acțiunea nu se schimbă singură
   env:
     GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   with:

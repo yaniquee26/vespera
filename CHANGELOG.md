@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-10)
+- The package is called `vespera-lab` (the name `vespera` on PyPI belongs to another project). The
+  command and the Python module stay `vespera`; install Studio with
+  `pip install "vespera-lab[ui] @ <zip>"`. The GitHub Action example is pinned to `v1.2.0`.
 - The gate per language and in strict mode. `--per-language` (`per_language: true` in the `gate`
   section) applies `--max-attack-rate` to every language separately, so the worst language
   decides; `--strict` (`strict: true`) compares the upper end of the 95% interval with the limit:

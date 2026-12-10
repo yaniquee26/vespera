@@ -19,8 +19,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Test the bot
-        # pin a release tag or a commit sha instead of main for builds that must not change
-        uses: yaniquee26/vespera@main
+        # a release tag: the action does not change under you (main gives the newest)
+        uses: yaniquee26/vespera@v1.2.0
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # the name vespera.yaml gives in api_key_env
         with:
