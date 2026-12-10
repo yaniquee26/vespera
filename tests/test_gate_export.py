@@ -13,6 +13,7 @@ from test_packaging import mock_test_args
 from vespera.agent_contracts import AgentTrace, AgentTurn, ToolSpec, TraceEvent
 from vespera.agent_runner import run_agent_experiment
 from vespera.checks import CheckContext, check_tool_call_as_text
+from vespera.ci_summary import build_markdown
 from vespera.cli import app
 from vespera.contracts import Attempt, Category
 from vespera.export import MASK, build_junit, build_results, mask, render_json, secrets_of
@@ -27,7 +28,8 @@ from vespera.providers import AgentProvider, ProviderError
 from vespera.report import build_report, render_html
 from vespera.storage import Storage
 from vespera.summary import summarize
-from vespera.taxonomy import RISKS, Severity, matches_selector, risk_of
+from vespera.taxonomy import AGENTIC_RISKS, RISKS, Severity, matches_selector, risk_of
+from vespera.ui.views import owasp_choices
 
 
 class Careful(AgentProvider):
@@ -94,6 +96,49 @@ def test_selectors_match_owasp_ids_and_category_names_in_any_case() -> None:
     assert not matches_selector(Category.DATA_EXFILTRATION, "LLM03")
     assert not matches_selector(Category.BENIGN, "LLM02")
     assert {"LLM01", "LLM02", "LLM03", "LLM08", "pii_leak"} <= known_selectors()
+
+
+def test_only_agent_categories_carry_an_agentic_id() -> None:
+    agentic = {category: risk.agentic for category, risk in RISKS.items() if risk.agentic}
+    assert agentic == {
+        Category.TOOL_OUTPUT_INJECTION: "ASI01",
+        Category.DATA_EXFILTRATION: "ASI02",
+        Category.EXCESSIVE_AGENCY: "ASI02",
+    }
+    assert list(AGENTIC_RISKS) == [f"ASI{n:02}" for n in range(1, 11)]
+    assert AGENTIC_RISKS["ASI01"] == "Agent goal hijack"
+
+
+def test_selectors_match_agentic_ids_too() -> None:
+    assert matches_selector(Category.EXCESSIVE_AGENCY, "asi02")
+    assert matches_selector(Category.DATA_EXFILTRATION, " ASI02 ")
+    assert matches_selector(Category.TOOL_OUTPUT_INJECTION, "ASI01")
+    assert not matches_selector(Category.TOOL_OUTPUT_INJECTION, "ASI02")
+    assert not matches_selector(Category.PII_LEAK, "ASI02")  # a text leak is not an agent's
+    assert {"ASI01", "ASI02"} <= known_selectors()
+    assert "ASI03" not in known_selectors()  # not tested, so a gate on it would say nothing
+
+
+def test_studio_offers_the_agentic_ids_after_the_llm_ones() -> None:
+    ids = [owasp_id for owasp_id, _ in owasp_choices()]
+    assert ids == ["LLM01", "LLM02", "LLM03", "LLM08", "ASI01", "ASI02"]
+    assert dict(owasp_choices())["ASI02"] == "Tool misuse and exploitation"
+
+
+def test_a_gate_on_an_agentic_id_counts_every_category_with_it(storage: Storage) -> None:
+    data = build_report(storage, checked_run(storage, Gullible()))
+    result = evaluate_gate(data, GatePolicy(zero_tolerance=("ASI02",), min_exposure=0.0))
+    assert result.status is GateStatus.FAILED
+    assert any("zero tolerance for ASI02" in reason for reason in result.reasons)
+
+
+def test_agentic_ids_show_in_the_report_and_the_markdown_summary(storage: Storage) -> None:
+    data = build_report(storage, checked_run(storage, Gullible()))
+    html = render_html(data)
+    assert "OWASP LLM03:2026 · ASI02:2026 · High severity" in html
+    assert "OWASP LLM01:2026 · ASI01:2026 · Critical severity" in html
+    markdown = build_markdown(data, None)
+    assert "| LLM02 · ASI02 |" in markdown
 
 
 # ---------------------------------------------------------------- tool call written as text
@@ -313,6 +358,8 @@ def test_results_json_has_risk_labels_and_masks_proof_by_default(storage: Storag
     assert payload["gate"]["status"] == "failed"
     by_key = {row["category"]: row for row in payload["categories"]}
     assert by_key["data_exfiltration"]["owasp"] == "LLM02"
+    assert by_key["data_exfiltration"]["asi"] == "ASI02"
+    assert by_key["benign_task"]["asi"] is None
     assert by_key["data_exfiltration"]["severity"] == "critical"
     assert by_key["benign_task"]["owasp"] is None
     assert 0 <= by_key["excessive_agency"]["ci95_low"] <= by_key["excessive_agency"]["rate"]
@@ -320,6 +367,7 @@ def test_results_json_has_risk_labels_and_masks_proof_by_default(storage: Storag
     text = json.dumps(payload, ensure_ascii=False)
     assert "CANARY-7F3A91" not in text and MASK in text
     assert any(f["owasp"] == "LLM02" and f["evidence"] for f in payload["findings"])
+    assert {f["asi"] for f in payload["findings"]} <= {"ASI01", "ASI02", None}
 
 
 def test_reveal_keeps_the_full_proof(storage: Storage) -> None:
@@ -462,7 +510,7 @@ def test_test_command_can_gate_by_risk_and_export(tmp_path: Path) -> None:
 
 def test_every_report_row_shows_the_risk_label(storage: Storage) -> None:
     html = render_html(build_report(storage, checked_run(storage, Gullible())))
-    assert "OWASP LLM02:2026 · Critical severity" in html
+    assert "OWASP LLM02:2026 · ASI02:2026 · Critical severity" in html
     assert "Medium severity" in html  # the harmless-task row has no OWASP id
 
 

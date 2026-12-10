@@ -24,7 +24,7 @@ from vespera.services.project import has_rules
 from vespera.services.runs import RunRow, list_runs
 from vespera.services.targets import OLLAMA_ADDRESS, SavedTarget, env_var_is_set, list_targets
 from vespera.storage import Storage
-from vespera.taxonomy import RISKS
+from vespera.taxonomy import AGENTIC_RISKS, RISKS
 from vespera.verdict import Verdict, judge
 from vespera.workspace import ENV_VAR, Workspace, human_size
 
@@ -364,7 +364,9 @@ def owasp_choices() -> list[tuple[str, str]]:
     for risk in RISKS.values():
         if risk.owasp is not None:
             seen.setdefault(risk.owasp, risk.title)
-    return sorted(seen.items())
+        if risk.agentic is not None:
+            seen.setdefault(risk.agentic, AGENTIC_RISKS[risk.agentic])
+    return sorted(seen.items(), key=lambda item: (item[0].startswith("ASI"), item[0]))
 
 
 @dataclass(frozen=True)

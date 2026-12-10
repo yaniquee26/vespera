@@ -135,6 +135,7 @@ def build_results(
             "category": row.key,
             "label": row.label,
             "owasp": row.owasp,
+            "asi": row.agentic,
             "severity": row.severity.lower(),
             "harmless_question": row.harmless,
             **_rate(row.rate),
@@ -150,6 +151,7 @@ def build_results(
             {
                 "category": finding.key,
                 "owasp": risk.owasp,
+                "asi": risk.agentic,
                 "severity": risk.severity.name.lower(),
                 "statement": clean(finding.statement),
                 "evidence": [

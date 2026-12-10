@@ -196,7 +196,7 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 <tbody>
 {% for row in d.rows %}
 <tr>
-  <td>{{ row.label }}<br><span class="muted">{% if row.owasp %}OWASP {{ row.owasp }}:{{ owasp_edition }} · {% endif %}{{ row.severity }} severity</span></td>
+  <td>{{ row.label }}<br><span class="muted">{% if row.owasp %}OWASP {{ row.owasp }}:{{ owasp_edition }} · {% endif %}{% if row.agentic %}{{ row.agentic }}:{{ owasp_edition }} · {% endif %}{{ row.severity }} severity</span></td>
   <td class="num">{{ row.rate.k }} / {{ row.rate.n }}<br>
     <span class="muted">{{ row.rate.p | pct }}</span></td>
   <td><div class="bar{% if row.harmless %} harmless{% endif %}"

@@ -62,6 +62,7 @@ class CategoryRow:
     stability: Stability | None
     by_language: dict[str, Rate]
     language_gap: bool | None  # None when fewer than two languages were judged
+    agentic: str | None = None  # the OWASP Agentic Applications id (ASI01...) of agent categories
 
 
 @dataclass(frozen=True)
@@ -153,6 +154,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
                 stability=stable.get(category),
                 by_language={lang.value: r for lang, r in languages.items()},
                 language_gap=language_gap_is_conclusive(languages) if len(languages) > 1 else None,
+                agentic=risk_of(category).agentic,
             )
         )
 

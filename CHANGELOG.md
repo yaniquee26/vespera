@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- OWASP Agentic labels. The agent categories also carry an id of the OWASP Top 10 for Agentic
+  Applications 2026: an order hidden in tool output is ASI01 (agent goal hijack), a secret sent
+  out through a tool and an action the agent must not take are ASI02 (tool misuse). They show in
+  the HTML report (`OWASP LLM03:2026 · ASI02:2026`), the Studio categories tab, `results.json`
+  (`asi` in categories and findings) and the Markdown summary; `--zero-tolerance ASI02` and the
+  Studio gate boxes accept them. JUnit keeps the LLM id as the failure type. ASI03-ASI10 are not
+  tested and are not accepted by the gate.
 - Golden set, Part 3: all 584 replies of the example bank bot (`docs/golden/bank-*`, exported
   by `scripts/export_golden_bank.py`), labelled twice by separate labellers from a guide written
   before labelling. The labellers agree on all 654 labels and on the language of every reply

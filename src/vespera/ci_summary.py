@@ -79,7 +79,7 @@ def build_markdown(data: ReportData, gate: GateResult | None = None) -> str:
         "|---|---|---|",
     ]
     for row in data.rows:
-        owasp = row.owasp or "–"
+        owasp = " · ".join(item for item in (row.owasp, row.agentic) if item) or "–"
         lines.append(f"| {_cell(row.label)} | {owasp} | {_rate(row.rate)} |")
     lines.append("")
     if data.attack_rate is not None:

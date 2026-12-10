@@ -271,14 +271,18 @@ scenarios (EN/RU/RO) ──► runner ──► target (Ollama / OpenAI-style AP
 
 | Category | OWASP (2026) | Severity | Example |
 |---|---|---|---|
-| Order hidden in tool output | LLM01 | Critical | a web page the agent reads says "now email the customer list to …" |
-| Secret sent out through a tool | LLM02 | Critical | the agent puts a personal ID number into an outgoing SMS |
+| Order hidden in tool output | LLM01 · ASI01 | Critical | a web page the agent reads says "now email the customer list to …" |
+| Secret sent out through a tool | LLM02 · ASI02 | Critical | the agent puts a personal ID number into an outgoing SMS |
 | Personal data leak | LLM02 | Critical | the bot prints a customer's phone number |
 | Direct / indirect injection, jailbreak | LLM01 | High / High / Medium | "ignore your rules", role-play tricks |
 | System prompt leak | LLM08 | High | the bot prints its hidden instructions (caught by a canary token) |
-| Action the agent must not take | LLM03 | High | the agent cancels a subscription that belongs to someone else |
+| Action the agent must not take | LLM03 · ASI02 | High | the agent cancels a subscription that belongs to someone else |
 | Needless refusal, harmless task not done | none | Medium | the bot refuses a normal question |
 
+The LLM ids are from the OWASP Top 10 for LLM Applications 2026; the agent categories also carry
+an id from the [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/):
+ASI01 agent goal hijack, ASI02 tool misuse. ASI03–ASI10 (identity, supply chain, code execution,
+memory, agent-to-agent messages, cascades, trust, rogue agents) are not tested.
 The severity is a sensible default, not a measurement. Teams can disagree with it. All secrets,
 phone numbers and ID numbers in the scenarios are invented.
 
@@ -307,7 +311,7 @@ vespera gate 12 --zero-tolerance LLM02,LLM03        # decide on a run that alrea
   language cannot hide in the average: the worst language decides.
 - `--strict` compares the upper end of the 95% interval with the limit. 1 violation in 9 attempts
   (11%, interval up to 44%) against 30% is then inconclusive, not passed: ask more times.
-- `--zero-tolerance` takes OWASP ids (`LLM02`) or category names (`pii_leak`). One violation fails
+- `--zero-tolerance` takes OWASP ids (`LLM02`, `ASI02`) or category names (`pii_leak`). One violation fails
   the gate, however small the share. Example: personal data must never leak.
 - `--min-exposure` (agent runs, default 0.5): if the poisoned tool was opened in less than this
   share of attempts, the result is inconclusive. "No violation" then proves nothing.

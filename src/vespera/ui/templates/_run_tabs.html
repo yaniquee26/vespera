@@ -18,7 +18,7 @@
     {% for row in d.rows %}
       <tr data-testid="category-{{ row.key }}">
         <td><b>{{ row.label }}</b></td>
-        <td>{% if row.owasp %}<span class="tag">{{ row.owasp }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if row.owasp %}<span class="tag">{{ row.owasp }}</span>{% if row.agentic %} <span class="tag">{{ row.agentic }}</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
         <td>{{ row.severity }}</td>
         <td class="bar-cell">{{ bars.numbers(row.rate) }}{{ bars.interval(row.rate, row.harmless) }}
           {% if v.inconclusive(row) %}<span class="pill warn" data-testid="inconclusive">inconclusive: the hidden order rarely arrived</span>{% endif %}</td>

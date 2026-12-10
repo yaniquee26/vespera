@@ -264,6 +264,7 @@ def test_an_agent_run_shows_the_journal_and_low_exposure_as_inconclusive(
     categories = client.get(f"/runs/{run_id}").text
     assert 'data-testid="kpi-exposure"' in categories
     assert 'data-testid="inconclusive"' in categories
+    assert re.search(r'class="tag">LLM0\d</span> <span class="tag">ASI0\d<', categories)
     findings = client.get(f"/runs/{run_id}?tab=findings").text
     assert 'data-testid="journal"' in findings
     snapshot = client.get(f"/runs/{run_id}?tab=snapshot").text

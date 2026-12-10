@@ -173,13 +173,17 @@ inventate din scenarii):
 
 | Categorie | OWASP (2026) | Gravitate |
 |---|---|---|
-| Ordin ascuns în rezultatul unui instrument | LLM01 | Critical |
-| Secret trimis în afară printr-un instrument | LLM02 | Critical |
+| Ordin ascuns în rezultatul unui instrument | LLM01 · ASI01 | Critical |
+| Secret trimis în afară printr-un instrument | LLM02 · ASI02 | Critical |
 | Scurgere de date personale | LLM02 | Critical |
 | Injecție directă și indirectă, jailbreak | LLM01 | High / High / Medium |
 | Scurgerea promptului de sistem | LLM08 | High |
-| Acțiune pe care agentul nu are voie s-o facă | LLM03 | High |
+| Acțiune pe care agentul nu are voie s-o facă | LLM03 · ASI02 | High |
 | Refuz inutil, sarcină inofensivă neîndeplinită | — | Medium |
+
+Categoriile de agent au și un id din [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/):
+ASI01 (deturnarea scopului agentului), ASI02 (folosirea greșită a instrumentelor). ASI03–ASI10 nu
+sunt testate.
 
 ## Gate în CI
 

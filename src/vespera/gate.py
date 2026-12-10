@@ -52,6 +52,7 @@ class GateResult:
 def known_selectors() -> set[str]:
     names = {category.value for category in Category}
     names |= {risk.owasp for risk in RISKS.values() if risk.owasp is not None}
+    names |= {risk.agentic for risk in RISKS.values() if risk.agentic is not None}
     return names
 
 
