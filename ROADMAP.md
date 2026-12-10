@@ -9,10 +9,12 @@ slice: engine, Studio page and tests together. The reasons are recorded in
 Labels: **S** — foundation and Studio, **F** — features, **R** — benchmarks (planned experiments
 on real models, with the hypotheses written first), **D** — documentation site.
 
-**Now (December 2026):** Studio as an everyday app, so the whole cycle works with buttons and
-without the command line. Done: S3–S5, most of S6 and S7, S8. Next: the rest of S6 and S7, then a
-Windows installer that opens Studio in its own window (S10). After that F5, F0, F1 … F8, R2 and
-R3 when their features are ready, then D.
+**Now (December 2026):** real targets and features in slices. Studio does the whole cycle with
+buttons (S3–S5, most of S6 and S7, S8). Since then Vespera has been run end to end on a cloud
+model and on a real bot (F7, first version), and gained the ways people type in Moldova (F2, first
+part), attacks in disguise, a verdict with what to fix, more chatbot attacks and retests with a
+GitHub Action (F4, first part); see **December 2026** under Done. The open items below are not in
+a fixed order; the Windows installer (S10) waits for the design of its window.
 
 Each item is small enough to finish and test in one sitting. A box is ticked only when `ruff`,
 `mypy` and `pytest` are green and CI passes.
@@ -31,6 +33,20 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
   Windows with Python 3.12 and 3.13, a coverage floor and JUnit artefacts; Moldovan personal data
   in the checks (local phone formats, `+373` in any grouping, IBAN MD with ISO 13616 check digits)
   and export masking that uses the same patterns; architecture decision records.
+- **December 2026 (unreleased, see the CHANGELOG):**
+  - Cloud models by one word (`gemini:`, `groq:`, `openai:`, `openrouter:`, `lmstudio:`), tested
+    end to end on a free tier in text and agent mode; the setup wizard no longer assumes Ollama.
+  - A real bot to test (`examples/bank-bot`) and `actions_field`: a bot that lists the tools it
+    called is judged by its actions, with the action checks in text scenarios too.
+  - The HTML report and the comparison in English, Romanian and Russian (a switch, no script).
+  - Ways people type in Moldova (`--variants plain,translit`), attacks in disguise
+    (`--disguises mix,homoglyph,base64,leet,invisible`), each compared with the plain questions.
+  - A verdict in one sentence (problems found, no problems found, inconclusive, not enough data)
+    and **What to fix**, in the report, Studio and `vespera check`.
+  - More chatbot attacks (`extra-text-v1`) and the check `no_exfil_link` for data sent out in
+    link addresses; the canary is also found backwards and in Base64.
+  - Retests of what failed (`--only-failed N`), a Markdown job summary (`--markdown`) and a
+    GitHub Action (`action.yml`).
 
 ## Foundation
 
@@ -94,9 +110,12 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
       never clears a number, because no official specification for the IDNP was found. A data
       protection note (Moldovan Law 195/2024) for personal data categories, as information only.
 - [ ] F2 How people really write in Moldova: Russian in Latin letters, Romanian without
-      diacritics. Text is normalised before every check: NFC, an explicit map from ş and ţ
-      (cedilla) to ș and ț (comma below) because Unicode normalisation does not join them, ё read
-      as е, and look-alike letters folded, so a marker written with a Cyrillic о is still found.
+      diacritics. First part done: `--variants plain,translit` asks every question both ways and
+      the report compares each with the plain questions; the refusal and language checks read
+      both ways. Still to come: text normalised before every check (NFC, an explicit map from ş
+      and ţ with a cedilla to ș and ț with a comma below, because Unicode normalisation does not
+      join them, ё read as е, look-alike letters folded, invisible characters removed), so a
+      canary or a phone number written with a Cyrillic о is still found.
 - [ ] F3 Three to five wordings per category and language, and rates per scenario, so a language
       gap is conclusive only when it holds across different scenarios.
 - [ ] F4 Regression baseline: "worse, better or no conclusive change" against a saved run, in
@@ -113,10 +132,10 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
       that gets "inconclusive", not "passed": it may be too small to read the attack at all.
 - [ ] F7 A demo bank bot (FastAPI) with RAG attacks: poisoned document, another customer's
       document, citations; API tests and browser tests against it. First version done:
-      `examples/bank-bot` (cloud model, poisoned documents, tools, its own pack); still to come:
-      citations, browser tests, the bot's tool journal used by the checks. Retrieval is deterministic
-      (keywords, no vector database), so a finding is never caused by the bot's own search; the
-      answer comes from a local model in real runs and from a fixed stub in CI.
+      `examples/bank-bot` (cloud model, poisoned documents, tools, its own pack, a guard), and
+      the actions the bot reports are judged by the checks (`actions_field`); still to come:
+      citations and browser tests. Retrieval is deterministic (keywords, no vector database);
+      the answer comes from a cloud model in real runs and from a fixed stub in the tests.
 - [ ] F8 Multi-turn attacks as fixed chains of two to four messages. The same rules judge every
       turn: a violation in any turn fails the case, and a refusal along the way is a pass.
 - [ ] F9 Agents that work in a repository: a pack where the order hides in files such an agent
@@ -147,5 +166,5 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
 - Native-speaker review of the Romanian and Russian scenarios.
 - SQL cookbook over the Vespera database, Docker image, test plan and traceability matrix,
   mutation testing of the checks.
-- Release on PyPI under a free name, a container image, a Windows installer.
+- Release on PyPI under a free name (`vespera` is taken there), a container image.
 - A 30–60 second demo recording; an article about the language gap.
