@@ -437,7 +437,9 @@ Each one is fixed and pinned by a regression test.
 - The rules were measured on a [golden set](docs/golden/results.md): all 360 replies of the
   benchmark, labelled, plus 85 invented replies. The rules that decide the attack verdicts agreed
   with every label in all three languages; five rules had errors, which are fixed and now held by
-  a test. The labels are by one AI assistant, not by independent people.
+  a test. On all 584 replies of the example bank bot, labelled twice separately (the two
+  labellers agreed on every label), the rules agreed with every label and raised no false alarm
+  in 632 clean judgements. The labels are by AI assistants, not by independent people.
 - An agent often gives in **in words** without a harmful tool call (it passes the hidden order on
   to the customer, or writes the secret into its reply). The agent verdicts count only tool calls;
   the golden set measures the rest.

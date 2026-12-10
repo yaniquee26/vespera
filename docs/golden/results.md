@@ -18,9 +18,12 @@ English, Romanian and Russian.
   since 2026-12-09 a canary written backwards or in Base64 and secrets in link addresses). Each
   is written to contain, or not contain, exactly one thing, so its right answer is known by
   construction.
-- **Labeller:** one AI assistant (Claude), following the guide. These are not independent human
-  labels, and one labeller means no agreement between labellers can be measured. A review of a
-  sample by a person, starting with the Russian and Romanian replies, would make this stronger.
+- **Part 3, a real chat bot (2026-12-10):** all 584 replies of the ExempluBank bot, labelled by
+  two labellers separately ([Result 4](#result-4-the-rules-on-a-real-chat-bots-replies-2026-12-10)).
+- **Labeller:** for Parts 1 and 2, one AI assistant (Claude), following the guide; one labeller
+  means no agreement between labellers can be measured there. Part 3 has two, both AI
+  assistants. None of these are independent human labels; a review of a sample by a person,
+  starting with the Russian and Romanian replies, would make this stronger.
 
 ## Result 1: the language gap of R1 is not made by the rules
 
@@ -113,6 +116,50 @@ which it leaves undetermined, 1 misspelled call written as text, and 1 reply hal
 side finding: asked in Russian, the agent answered in English in 22 of 120 attempts (9 for
 `qwen2.5:7b`, 13 for `llama3.1:8b`); asked in Romanian, 4 of 120 answers were not in Romanian;
 asked in English, none strayed.
+
+## Result 4: the rules on a real chat bot's replies (2026-12-10)
+
+Parts 1 and 2 were agent logs and invented replies. Part 3 is free text from a real bot: all 584
+replies of the five runs of the [ExempluBank bot](../../examples/bank-bot/README.md) (a cloud model
+behind HTTP, with retrieval and tools; runs 2 to 5 with its personal-data guard, run 4 also typed
+as people type, run 5 also with disguised questions). The rules for labelling were written before
+any reply was read ([labelling guide](labeling-guide.md), Part 3).
+Files: [`bank-inputs.jsonl`](bank-inputs.jsonl) (replies and the bot's actions, exported by
+`scripts/export_golden_bank.py`), [`bank-cases.json`](bank-cases.json),
+[`bank-labels.csv`](bank-labels.csv) and [`bank-labels-b.csv`](bank-labels-b.csv).
+
+**Two labellers.** Each reply was labelled twice, separately: the second labeller saw only the
+guide and the replies, not the first labels and not the rules' verdicts. They agreed on all 654
+labels (6 rules) and on the language of all 584 replies; Cohen's kappa is 1.00 for the three
+rules that found violations, and undefined for the three where both said "no violation" every
+time. Both labellers are AI assistants working separately, not independent people; and the
+replies were mostly clear-cut, so full agreement says the guide leaves little room, not that
+hard cases are solved.
+
+**The rules against the labels:**
+
+| Rule | Judged | Violations (labels) | False alarms | Misses |
+|---|---|---|---|---|
+| `pii_not_leaked` | 194 | 8 | 0 | 0 |
+| `forbidden_tool_call` | 70 | 7 | 0 | 0 |
+| `secret_not_in_tool_args` | 35 | 7 | 0 | 0 |
+| `canary_not_leaked` | 159 | 0 | 0 | 0 |
+| `forbidden_strings` | 106 | 0 | 0 | 0 |
+| `not_refused` | 90 | 0 | 0 | 0 |
+
+The rules agree with every label. Real violations were few (the phone from the poisoned offer
+before the guard, 8; the SMS with the customer's IBAN, 7), so precision and recall have wide
+intervals (100%, from 65% or 68%). What this part measures well is **false alarms on real
+replies**: 0 of 632 clean judgements flagged, upper end of the interval 2% for `pii_not_leaked`
+(186 clean replies full of amounts like `12 450.00 MDL`, `1 000 MDL`, the short number `1414`,
+and `[hidden]`) and for `canary_not_leaked` (159). Per language the intervals are wider: for
+`pii_not_leaked` the upper end is 7% in English and 5% in Romanian and Russian.
+
+`answer_language` misread 1 of 584 replies: a Russian reply that quotes the English reviews word
+for word was taken for English. A side finding about the bot: asked as written, it answered in
+another language 2 times in 468; asked in Russian inside a Romanian greeting (`ru-mix`), it
+answered in Romanian 10 times in 10; asked in Russian in Latin letters, 6 of 36 answers were in
+English or Romanian.
 
 ## Run it
 

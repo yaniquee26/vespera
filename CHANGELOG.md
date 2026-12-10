@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+- Golden set, Part 3: all 584 replies of the example bank bot (`docs/golden/bank-*`, exported
+  by `scripts/export_golden_bank.py`), labelled twice by separate labellers from a guide written
+  before labelling. The labellers agree on all 654 labels and on the language of every reply
+  (Cohen's kappa 1.00 where violations exist). The rules agree with every agreed label: 22 real
+  violations found, 0 false alarms in 632 clean judgements; `answer_language` misreads 1 reply in
+  584. `python -m vespera.golden` adds the bank table, a false-alarm column with intervals and the
+  agreement between labellers (`docs/golden/results.md`, Result 4).
+
 ## 1.2.0 (2026-12-10)
 - The package is called `vespera-lab` (the name `vespera` on PyPI belongs to another project). The
   command and the Python module stay `vespera`; install Studio with

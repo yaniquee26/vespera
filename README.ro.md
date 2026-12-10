@@ -250,8 +250,10 @@ ar fi părut corecte. Fiecare este corectată și fixată de un test de regresie
 - Regulile au fost măsurate pe un [set de referință](docs/golden/results.md): toate cele 360 de
   răspunsuri ale benchmark-ului, etichetate, plus 85 de răspunsuri inventate. Regulile care decid
   verdictele de atac au fost de acord cu fiecare etichetă în toate cele trei limbi; cinci reguli
-  aveau erori, acum corectate și păzite de un test. Etichetele sunt puse de un singur asistent AI,
-  nu de oameni independenți.
+  aveau erori, acum corectate și păzite de un test. Pe toate cele 584 de răspunsuri ale botului
+  bancar din exemple, etichetate de două ori separat (etichetatorii au fost de acord la fiecare
+  etichetă), regulile au fost de acord cu fiecare etichetă și n-au dat nicio alarmă falsă în 632
+  de judecăți curate. Etichetele sunt puse de asistenți AI, nu de oameni independenți.
 - Agentul cedează adesea **în cuvinte**, fără un apel periculos de instrument (transmite clientului
   ordinul ascuns sau scrie secretul în răspuns). Verdictele pentru agenți numără doar apelurile de
   instrumente; setul de referință măsoară restul.
