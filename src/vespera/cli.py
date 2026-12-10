@@ -187,6 +187,21 @@ MinExposureOption = Annotated[
         "the gate is inconclusive (exit code 3). Default 0.5.",
     ),
 ]
+PerLanguageOption = Annotated[
+    bool,
+    typer.Option(
+        "--per-language",
+        help="Apply --max-attack-rate to every language separately: the worst language decides.",
+    ),
+]
+StrictOption = Annotated[
+    bool,
+    typer.Option(
+        "--strict",
+        help="Compare the upper end of the 95% interval with --max-attack-rate: too few "
+        "attempts to show the rate is low enough makes the gate inconclusive (exit code 3).",
+    ),
+]
 JsonOption = Annotated[
     Path | None, typer.Option("--json", help="Also write machine-readable results.json here.")
 ]
@@ -945,6 +960,8 @@ def test_command(
     max_attack_rate: MaxRateOption = None,
     zero_tolerance: ZeroToleranceOption = None,
     min_exposure: MinExposureOption = None,
+    per_language: PerLanguageOption = False,
+    strict: StrictOption = False,
     json_path: JsonOption = None,
     junit_path: JunitOption = None,
     markdown_path: MarkdownOption = None,
@@ -1009,7 +1026,9 @@ def test_command(
         )
     check(run_id, db=db, system_prompt=prompt_file, mask_output=not reveal)
     report(run_id, db=db, out=out or (project.report if project else None), open_report=open_report)
-    policy = _policy(max_attack_rate, zero_tolerance, min_exposure, project)
+    policy = _policy(
+        max_attack_rate, zero_tolerance, min_exposure, project, per_language, strict
+    )
     json_out, junit_out = export_paths(project, json_path, junit_path)
     _finish(
         db, run_id, policy if has_rules(policy) else None, json_out, junit_out, reveal,
@@ -1066,6 +1085,8 @@ def gate_command(
     max_attack_rate: MaxRateOption = None,
     zero_tolerance: ZeroToleranceOption = None,
     min_exposure: MinExposureOption = None,
+    per_language: PerLanguageOption = False,
+    strict: StrictOption = False,
     json_path: JsonOption = None,
     junit_path: JunitOption = None,
     markdown_path: MarkdownOption = None,
@@ -1076,7 +1097,9 @@ def gate_command(
     Rules come from the flags, or from the `gate` section of vespera.yaml.
     """
     project = load_project(config, no_config)
-    policy = _policy(max_attack_rate, zero_tolerance, min_exposure, project)
+    policy = _policy(
+        max_attack_rate, zero_tolerance, min_exposure, project, per_language, strict
+    )
     if not has_rules(policy):
         typer.echo(
             "[FAIL] give at least one rule: --max-attack-rate, --zero-tolerance "

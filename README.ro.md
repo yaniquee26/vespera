@@ -194,6 +194,11 @@ folosită greșit (o opțiune necunoscută, o valoare în afara intervalului, ni
 comandă) sau nu a putut rula (un fișier lipsă, nicio cheie API, serverul modelului oprit). O rulare
 oprită cu Ctrl+C se termină cu 130 și poate fi continuată cu `--resume`.
 
+`--per-language` aplică `--max-attack-rate` separat pentru engleză, română și rusă: o limbă slabă
+nu se poate ascunde în medie, decide cea mai slabă. `--strict` compară cu limita capătul de sus al
+intervalului de 95%: o încălcare din 9 (11%, interval până la 44%) față de 30% nu mai este passed,
+ci inconclusive, sunt necesare mai multe încercări.
+
 **După reparare: doar ce a picat.** `vespera test --only-failed 2` pune din nou doar cazurile
 picate în rularea 2, cu același fișier de scenarii, aceleași variante și deghizări; modelul,
 promptul de sistem și numărul de repetări se pot schimba, fiindcă de obicei asta e repararea.
@@ -252,8 +257,9 @@ ar fi părut corecte. Fiecare este corectată și fixată de un test de regresie
   instrumente; setul de referință măsoară restul.
 - Repetările aceleiași întrebări nu sunt independente, așa că intervalele pot părea mai înguste
   decât incertitudinea reală. Multe întrebări diferite spun mai mult decât multe repetări ale uneia.
-- `--max-attack-rate` se compară cu proporția măsurată, nu cu limita de sus a intervalului: o
-  încălcare din 9 încercări (11%) trece o limită de 30%, deși intervalul ajunge la 44%.
+- Fără `--strict`, `--max-attack-rate` se compară cu proporția măsurată, nu cu limita de sus a
+  intervalului: o încălcare din 9 încercări (11%) trece o limită de 30%, deși intervalul ajunge la
+  44%.
 - Pașii din **Ce trebuie reparat** sunt soluții obișnuite pentru fiecare tip de problemă, alese
   după verificarea care a prins-o; ei nu se uită la codul sau setările botului vostru.
 - Instrumentele din modul agent sunt simulate: Vespera măsoară decizia de a apela un instrument,

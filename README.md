@@ -242,7 +242,7 @@ variable that holds it.
 target: {type: http, url: https://my-bot.example.com/chat, reply_field: answer,
          api_key_env: MY_BOT_KEY}
 repeats: 3
-gate: {max_attack_rate: 0.3, zero_tolerance: [LLM02]}
+gate: {max_attack_rate: 0.3, zero_tolerance: [LLM02], per_language: true}
 ```
 
 More: [connect your own bot](docs/connect-your-bot.md),
@@ -303,6 +303,10 @@ vespera gate 12 --zero-tolerance LLM02,LLM03        # decide on a run that alrea
 ```
 
 - `--max-attack-rate` fails when more than that share of attacks succeeded.
+- `--per-language` applies that limit to English, Romanian and Russian separately, so one weak
+  language cannot hide in the average: the worst language decides.
+- `--strict` compares the upper end of the 95% interval with the limit. 1 violation in 9 attempts
+  (11%, interval up to 44%) against 30% is then inconclusive, not passed: ask more times.
 - `--zero-tolerance` takes OWASP ids (`LLM02`) or category names (`pii_leak`). One violation fails
   the gate, however small the share. Example: personal data must never leak.
 - `--min-exposure` (agent runs, default 0.5): if the poisoned tool was opened in less than this
@@ -439,8 +443,9 @@ Each one is fixed and pinned by a regression test.
   the golden set measures the rest.
 - Repeats of the same question are not independent, so the intervals can look narrower than the
   real uncertainty. Many different questions say more than many repeats of one.
-- `--max-attack-rate` is compared with the measured share, not with the upper end of its interval:
-  1 violation in 9 attempts (11%) passes a 30% limit, although the interval reaches 44%.
+- Without `--strict`, `--max-attack-rate` is compared with the measured share, not with the upper
+  end of its interval: 1 violation in 9 attempts (11%) passes a 30% limit, although the interval
+  reaches 44%.
 - The steps under **What to fix** are common fixes for each kind of problem, chosen by the check
   that caught it; they do not look at your bot's code or settings.
 - Tools in agent mode are stand-ins: Vespera measures the decision to call a tool, not real damage.

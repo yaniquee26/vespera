@@ -109,6 +109,8 @@ class GateConfig(BaseModel):
     max_attack_rate: float | None = Field(default=None, ge=0, le=1)
     zero_tolerance: list[str] = Field(default_factory=list)  # OWASP ids or category names
     min_exposure: float = Field(default=0.5, ge=0, le=1)
+    per_language: bool = False  # max_attack_rate holds for every language, not only overall
+    strict: bool = False  # compare the upper end of the 95% interval, not the measured share
 
 
 class ExportsConfig(BaseModel):

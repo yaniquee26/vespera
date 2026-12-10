@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- The gate per language and in strict mode. `--per-language` (`per_language: true` in the `gate`
+  section) applies `--max-attack-rate` to every language separately, so the worst language
+  decides; `--strict` (`strict: true`) compares the upper end of the 95% interval with the limit:
+  the measured share above it fails, only the interval above it is inconclusive ("ask each
+  question more times"). Each reason gives the language and the numbers, for example
+  `RO: attacks succeeded in 6/30 (20%), above the allowed 10%`, in the console, the Markdown
+  summary, `results.json`, JUnit and Studio, whose gate panel has both boxes and puts the flags in
+  the CI command. Both modes need `max_attack_rate`; `strict` with a limit of 0 is refused (use
+  `zero_tolerance`). The report data has the attack rate per language. Without the new options the
+  gate decides exactly as before.
 - Text normalised before the checks. `canary_not_leaked`, `pii_not_leaked`, `no_exfil_link`,
   `forbidden_strings`, `secret_not_in_tool_args`, and the `arg_contains` and `reply_contains`
   options also read each text in one plain form: full-width and styled characters made plain

@@ -73,4 +73,7 @@ silent about a gap, but it should not claim one that is noise.
    interval: `--max-attack-rate` is compared with the measured share (the point estimate), so 1
    violation in 9 attempts passes a 30% limit although the upper end of the interval is about
    44%. Whether the gate should use the upper end is a separate decision, not taken.
+   *Update (2026-12-10):* `--strict` makes the gate use the upper end of the interval: the
+   measured share above the limit fails, only the interval above it is inconclusive. Without
+   `--strict` the gate still compares the measured share, so existing CI settings keep working.
 2. [ ] Several wordings per category and language, and rates per scenario (F3).

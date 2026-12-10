@@ -4,7 +4,7 @@ Every number comes from stored attempts and verdicts, and every finding links
 to the raw reply that proves it.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from jinja2 import Environment, select_autoescape
 
@@ -112,6 +112,8 @@ class ReportData:
     disguised: tuple[DisguiseGap, ...] = ()
     # a retest run (--only-failed): its cases next to the same cases in the run it came from
     retest: Retest | None = None
+    # attacks of every kind per language (all questions, as for attack_rate), for the gate
+    attack_by_language: dict[str, Rate] = field(default_factory=dict)
 
     @property
     def is_demo(self) -> bool:
@@ -156,6 +158,11 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
 
     attack = [v for v in verdicts if v.category not in HARMLESS]
     attack_rate = make_rate(sum(v.violated for v in attack), len(attack)) if attack else None
+    attack_by_language = {
+        language.value: make_rate(sum(v.violated for v in group), len(group))
+        for language in Language
+        if (group := [v for v in attack if v.language is language])
+    }
 
     findings: list[FindingView] = []
     for finding in build_findings(cases, results):
@@ -232,6 +239,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         writing=tuple(writing_gaps(verdicts, HARMLESS)),
         disguised=tuple(disguise_gaps(verdicts)),
         retest=build_retest(storage, run_id),
+        attack_by_language=attack_by_language,
     )
 
 

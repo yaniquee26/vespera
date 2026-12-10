@@ -20,6 +20,19 @@
         {% endfor %}
       </div>
     </fieldset>
+    <fieldset class="field compact">
+      <span>Attack limit applies</span>
+      <div class="checks-inline">
+        <label class="check-chip" title="Every language must stay within the limit: the worst one decides">
+          <input type="checkbox" name="per_language" value="1" data-testid="gate-per-language" {% if gate.policy.per_language %}checked{% endif %}>
+          <span>per language</span>
+        </label>
+        <label class="check-chip" title="Compare the upper end of the 95% interval: too few attempts give an inconclusive gate">
+          <input type="checkbox" name="strict" value="1" data-testid="gate-strict" {% if gate.policy.strict %}checked{% endif %}>
+          <span>strict <span class="muted">upper end of the interval</span></span>
+        </label>
+      </div>
+    </fieldset>
     <label class="field compact">
       <span>Agent: minimum exposure, %</span>
       <input name="min_exposure" inputmode="decimal" autocomplete="off" value="{{ '%g' % (gate.policy.min_exposure * 100) }}">

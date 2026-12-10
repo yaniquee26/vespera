@@ -400,13 +400,17 @@ def create_app(settings: UiSettings) -> FastAPI:
         max_attack_rate: str = "",
         zero: list[str] = Query(default=[]),  # noqa: B008 - FastAPI declares list queries so
         min_exposure: str = "50",
+        per_language: str = "",
+        strict: str = "",
     ) -> Response:
         view = run_or_none(run_id)
         if view is None or view.report is None:
             return not_found(request)
         database = str(settings.workspace.database)
         try:
-            policy = parse_gate(max_attack_rate, zero, min_exposure)
+            policy = parse_gate(
+                max_attack_rate, zero, min_exposure, bool(per_language), bool(strict)
+            )
         except GateConfigError as exc:
             # keeps the id, so the next change of the form still finds where to answer
             return HTMLResponse(

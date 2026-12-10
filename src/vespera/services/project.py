@@ -65,6 +65,8 @@ def build_policy(
     zero_tolerance: str | None,
     min_exposure: float | None,
     project: ProjectConfig | None = None,
+    per_language: bool = False,
+    strict: bool = False,
 ) -> GatePolicy:
     """The rules of the gate: flags win over the project file, the file over the defaults."""
     rules = project.gate if project else None
@@ -77,7 +79,11 @@ def build_policy(
     if min_exposure is None:
         min_exposure = rules.min_exposure if rules else 0.5
     return GatePolicy(
-        max_attack_rate=max_rate, zero_tolerance=selectors, min_exposure=min_exposure
+        max_attack_rate=max_rate,
+        zero_tolerance=selectors,
+        min_exposure=min_exposure,
+        per_language=per_language or bool(rules and rules.per_language),
+        strict=strict or bool(rules and rules.strict),
     )
 
 

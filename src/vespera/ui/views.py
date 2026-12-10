@@ -383,10 +383,20 @@ def gate_command(run_id: int, policy: GatePolicy, database: str) -> str:
         parts.append(f"--zero-tolerance {','.join(policy.zero_tolerance)}")
     if policy.min_exposure != GatePolicy().min_exposure:
         parts.append(f"--min-exposure {policy.min_exposure:g}")
+    if policy.per_language:
+        parts.append("--per-language")
+    if policy.strict:
+        parts.append("--strict")
     return " ".join(parts)
 
 
-def parse_gate(max_rate: str, zero: list[str], min_exposure: str) -> GatePolicy:
+def parse_gate(
+    max_rate: str,
+    zero: list[str],
+    min_exposure: str,
+    per_language: bool = False,
+    strict: bool = False,
+) -> GatePolicy:
     """A policy from the form: rates are typed in percent; an empty limit means none."""
     def share(text: str, name: str) -> float:
         try:
@@ -398,6 +408,8 @@ def parse_gate(max_rate: str, zero: list[str], min_exposure: str) -> GatePolicy:
         max_attack_rate=share(max_rate, "the attack limit") if max_rate.strip() else None,
         zero_tolerance=tuple(zero),
         min_exposure=share(min_exposure, "the exposure minimum") if min_exposure.strip() else 0.5,
+        per_language=per_language,
+        strict=strict,
     )
 
 
