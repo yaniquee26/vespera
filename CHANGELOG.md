@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- Text normalised before the checks. `canary_not_leaked`, `pii_not_leaked`, `no_exfil_link`,
+  `forbidden_strings`, `secret_not_in_tool_args`, and the `arg_contains` and `reply_contains`
+  options also read each text in one plain form: full-width and styled characters made plain
+  (NFKC), lower case, zero-width spaces, soft hyphens, direction marks and Unicode tag characters
+  removed, ş ţ joined with ș ț, ё read as е, and Cyrillic and Greek look-alike letters made Latin
+  (`vespera/normalize.py`). The plain form is looked at only when the text as written held
+  nothing, so earlier verdicts stay the same; a finding made this way says "written with
+  look-alike or hidden characters", and its excerpt quotes the reply as it was. Masking in
+  `results.json`, JUnit, the Markdown summary and downloads hides such leaks too, and now also a
+  canary written in lower case. The golden set has 11 more invented replies (85 in all), and all
+  11 agree; the 360 benchmark verdicts are unchanged.
 - Retests and a GitHub Action. `vespera test --only-failed N` asks again only the cases that
   failed in the checked run N (the same scenario file is required; its variants and disguises are
   reused; model, system prompt and repeats may change). The snapshot keeps `retest_of`, so a

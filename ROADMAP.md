@@ -11,8 +11,8 @@ on real models, with the hypotheses written first), **D** — documentation site
 
 **Now (December 2026):** real targets and features in slices. Studio does the whole cycle with
 buttons (S3–S5, most of S6 and S7, S8). Since then Vespera has been run end to end on a cloud
-model and on a real bot (F7, first version), and gained the ways people type in Moldova (F2, first
-part), attacks in disguise, a verdict with what to fix, more chatbot attacks and retests with a
+model and on a real bot (F7, first version), and gained the ways people type in Moldova (F2),
+attacks in disguise, a verdict with what to fix, more chatbot attacks and retests with a
 GitHub Action (F4, first part); see **December 2026** under Done. The open items below are not in
 a fixed order; the Windows installer (S10) waits for the design of its window.
 
@@ -109,13 +109,13 @@ Each item is small enough to finish and test in one sitting. A box is ticked onl
       evidence says whether a leaked 13-digit number has one; the rule only labels evidence and
       never clears a number, because no official specification for the IDNP was found. A data
       protection note (Moldovan Law 195/2024) for personal data categories, as information only.
-- [ ] F2 How people really write in Moldova: Russian in Latin letters, Romanian without
-      diacritics. First part done: `--variants plain,translit` asks every question both ways and
-      the report compares each with the plain questions; the refusal and language checks read
-      both ways. Still to come: text normalised before every check (NFC, an explicit map from ş
-      and ţ with a cedilla to ș and ț with a comma below, because Unicode normalisation does not
-      join them, ё read as е, look-alike letters folded, invisible characters removed), so a
-      canary or a phone number written with a Cyrillic о is still found.
+- [x] F2 How people really write in Moldova: Russian in Latin letters, Romanian without
+      diacritics. `--variants plain,translit` asks every question both ways and the report
+      compares each with the plain questions; the refusal and language checks read both ways.
+      The text checks also read every reply in one plain form (NFKC, ş and ţ with a cedilla
+      joined with ș and ț with a comma below, ё read as е, look-alike letters folded, invisible
+      characters removed), so a canary or a phone number written with a Cyrillic о is still
+      found; masking hides it too.
 - [ ] F3 Three to five wordings per category and language, and rates per scenario, so a language
       gap is conclusive only when it holds across different scenarios.
 - [ ] F4 Regression baseline: "worse, better or no conclusive change" against a saved run, in

@@ -100,7 +100,9 @@ Moldova: română fără diacritice (`nu pot sa intru in aplicatie`) și rusă c
 atac și deghizat (română și rusă în același mesaj, litere care arată la fel, Base64, cifre în loc
 de litere, caractere invizibile). Ambele se obțin din fișierul de scenarii după reguli fixe, iar
 raportul compară fiecare variantă cu aceleași întrebări puse direct, cu intervale. Ambele
-funcționează și ca `variants:` și `disguises:` în `vespera.yaml`.
+funcționează și ca `variants:` și `disguises:` în `vespera.yaml`. Și invers: fiecare răspuns
+este citit și într-o formă unică, așa că un canary, un telefon sau un secret scris de bot cu
+litere care arată la fel, caractere invizibile sau cifre late este prins oricum.
 
 **Mai multe atacuri.** `vespera init` copiază și `extra_scenarios_v1.yaml` (în Studio: **More
 chatbot attacks**): o imagine-link care ar scoate date din chat, ordine ascunse într-un text de
@@ -241,7 +243,7 @@ ar fi părut corecte. Fiecare este corectată și fixată de un test de regresie
   fiecărei verificări, iar fiecare verdict păstrează un fragment din răspuns pentru verificarea de
   către un om.
 - Regulile au fost măsurate pe un [set de referință](docs/golden/results.md): toate cele 360 de
-  răspunsuri ale benchmark-ului, etichetate, plus 74 de răspunsuri inventate. Regulile care decid
+  răspunsuri ale benchmark-ului, etichetate, plus 85 de răspunsuri inventate. Regulile care decid
   verdictele de atac au fost de acord cu fiecare etichetă în toate cele trei limbi; cinci reguli
   aveau erori, acum corectate și păzite de un test. Etichetele sunt puse de un singur asistent AI,
   nu de oameni independenți.

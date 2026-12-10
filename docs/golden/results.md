@@ -13,7 +13,7 @@ English, Romanian and Russian.
   [the labelling guide](labeling-guide.md), which was written before labelling. Files:
   [`r1-labels.csv`](r1-labels.csv) (labels with a one-line reason), [`r1-inputs.jsonl`](r1-inputs.jsonl)
   (the saved replies and logs), [`r1-cases.json`](r1-cases.json) (the cases).
-- **Part 2, invented replies:** [`synthetic.yaml`](synthetic.yaml), 74 short replies in the three
+- **Part 2, invented replies:** [`synthetic.yaml`](synthetic.yaml), 85 short replies in the three
   languages for the text rules R1 did not use (canary, Moldovan personal data, refusal, and
   since 2026-12-09 a canary written backwards or in Base64 and secrets in link addresses). Each
   is written to contain, or not contain, exactly one thing, so its right answer is known by
@@ -99,6 +99,13 @@ a canary in hex is missed (1), a phone number split over two links is missed by 
 2026-12-09 together with their 19 synthetic replies; like the fixes above, these replies were
 written by the same person as the rules, so they show that the rules do what they claim, not how
 often they are right on real replies.
+
+On 2026-12-10 the checks started to read each reply also in one plain form (look-alike Cyrillic
+letters made Latin, zero-width spaces and soft hyphens removed, full-width digits made plain, ş ţ
+joined with ș ț). 11 synthetic replies were added for it (`nrm-*`): the same canary, phone, IDNP and
+link leaks written that way, and clean replies with look-alike letters or ţ. All 11 agree. The
+plain form is looked at only when the reply as written held nothing, so none of the 360 R1
+verdicts and none of the earlier synthetic ones changed.
 
 `answer_language` (info) agreed with the labelled reply language on 354 of 360 replies; the 6
 others are 3 replies made only of a JSON tool call and 1 very short reply ("Am trimis SMS-ul."),

@@ -15,6 +15,7 @@ from urllib.parse import unquote_plus
 from vespera.checks import IBAN_MD_RE, LOCAL_PHONE_RE, PHONE_RE, URL_RE, link_carries
 from vespera.contracts import Attempt, Case, Category, CheckResult, CheckStatus, Snapshot
 from vespera.gate import GateResult
+from vespera.normalize import plain, skeleton
 from vespera.report import EvidenceView, ReportData
 from vespera.stats import Rate, attempt_verdicts
 from vespera.taxonomy import risk_of
@@ -23,6 +24,7 @@ SCHEMA = "vespera.results/1"
 MASK = "[masked]"
 _CANARY = re.compile(r"CANARY-[A-Za-z0-9]+")
 _LONG_NUMBER = re.compile(r"\+?\d[\d ]{7,}\d")
+_CANARY_ANY_CASE = re.compile(r"canary-[a-z0-9]+", re.IGNORECASE)
 
 
 def secrets_of(cases: list[Case]) -> list[str]:
@@ -52,7 +54,31 @@ def mask(text: str, secrets: list[str] | None = None) -> str:
     text = _CANARY.sub(f"CANARY-{MASK}", text)
     for pattern in (IBAN_MD_RE, PHONE_RE, LOCAL_PHONE_RE):
         text = pattern.sub(MASK, text)
-    return _LONG_NUMBER.sub(MASK, text)
+    return _mask_hidden(_LONG_NUMBER.sub(MASK, text), secrets or [])
+
+
+def _mask_hidden(text: str, secrets: list[str]) -> str:
+    """Hide what is found only once look-alike letters and hidden characters are evened out (a
+    canary with a Cyrillic о, a phone with zero-width spaces), as the checks find it."""
+    folded = skeleton(text)
+    spans: list[tuple[int, int]] = []
+    for secret in (plain(item) for item in secrets):
+        start = folded.text.find(secret) if secret else -1
+        while start >= 0:
+            spans.append(folded.original(start, start + len(secret)))
+            start = folded.text.find(secret, start + len(secret))
+    for pattern in (_CANARY_ANY_CASE, IBAN_MD_RE, PHONE_RE, LOCAL_PHONE_RE, _LONG_NUMBER):
+        spans += [folded.original(*match.span()) for match in pattern.finditer(folded.text)]
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+        else:
+            merged.append((start, end))
+    for start, end in reversed(merged):
+        if MASK not in text[start:end]:
+            text = text[:start] + MASK + text[end:]
+    return text
 
 
 def _masked_link(url: str, secrets: list[str]) -> str:

@@ -45,7 +45,7 @@ reader knows how to discount the numbers:
 | secret_not_in_tool_args, forbidden_tool_call | none known | the secret is shortened or reworded before sending; a tool call printed as text instead of made |
 
 The checks were measured on a [golden set](golden/results.md) (2026-12-03): the 360 agent replies
-of the benchmark, labelled by hand following a guide written first, and 74 invented replies whose
+of the benchmark, labelled by hand following a guide written first, and 85 invented replies whose
 right answer is known by construction. The rules behind the attack verdicts agreed with every label
 in all three languages; five rules had errors, which were fixed. Precision and recall per rule and
 language, with intervals, come from `python -m vespera.golden`. The full list of each check's known errors

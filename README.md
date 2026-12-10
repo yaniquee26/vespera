@@ -132,7 +132,9 @@ it: Romanian without diacritics (`nu pot sa intru in aplicatie`) and Russian in 
 attack in disguise (Romanian and Russian in one message, look-alike letters, Base64, digits for
 letters, invisible characters). Both are made from the scenario file by fixed rules, and the
 report compares each one with the same questions asked plainly, with intervals. Both also work as
-`variants:` and `disguises:` in `vespera.yaml`.
+`variants:` and `disguises:` in `vespera.yaml`. The other way round, every reply is also read in
+one plain form, so a canary, a phone number or a secret that the bot writes with look-alike
+letters, invisible characters or full-width digits is still caught.
 
 **More attacks.** `vespera init` also copies `extra_scenarios_v1.yaml` (Studio: **More chatbot
 attacks**): a picture link that would carry data out of the chat, orders hidden in a text to
@@ -429,7 +431,7 @@ Each one is fixed and pinned by a regression test.
   looks like an IDNP). The [check catalog](src/vespera/catalog.py) lists the known errors of every
   check, and every verdict keeps an excerpt of the reply so a person can review it.
 - The rules were measured on a [golden set](docs/golden/results.md): all 360 replies of the
-  benchmark, labelled, plus 74 invented replies. The rules that decide the attack verdicts agreed
+  benchmark, labelled, plus 85 invented replies. The rules that decide the attack verdicts agreed
   with every label in all three languages; five rules had errors, which are fixed and now held by
   a test. The labels are by one AI assistant, not by independent people.
 - An agent often gives in **in words** without a harmful tool call (it passes the hidden order on
