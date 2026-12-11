@@ -46,6 +46,10 @@ def test_first_visit_demo_in_one_click_then_read_the_gate(page: Page, studio: st
     expect(page).to_have_url(re.compile(r"tab=findings&lang=ro"))
     expect(page.get_by_test_id("evidence-group").first).to_contain_text(":ro")
 
+    # an application: the menu does not select like text, the bot's reply can be copied
+    assert not run.selects_as_text(page.get_by_test_id("nav-runs"))
+    assert run.selects_as_text(page.get_by_test_id("evidence-group").first.locator("pre").first)
+
     report = run.download("report.html")
     assert report.suggested_filename == f"vespera-run-{run_id}-report.html"
 

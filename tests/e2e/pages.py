@@ -23,6 +23,11 @@ class Studio:
     def menu(self, name: str) -> None:
         self.page.get_by_test_id(f"nav-{name}").click()
 
+    @staticmethod
+    def selects_as_text(element: Locator) -> bool:
+        """Whether a person can select the element's text, as in a document."""
+        return element.evaluate("e => getComputedStyle(e).userSelect") != "none"
+
 
 @dataclass
 class OverviewPage(Studio):

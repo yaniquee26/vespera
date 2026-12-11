@@ -118,6 +118,15 @@ def test_studio_logo_is_the_blue_planet_and_the_accent_matches_it() -> None:
     assert re.search(r"\.button\.primary \{[^}]*color: var\(--on-accent\)", css)
 
 
+def test_studio_reads_as_an_application_but_keeps_data_copyable() -> None:
+    css = (Path(server.__file__).parent / "static" / "vespera.css").read_text(encoding="utf-8")
+    assert re.search(r"body \{[^}]*user-select: none;[^}]*cursor: default;", css)
+    copyable = re.search(r"\n([^{}\n]*) \{\s*-webkit-user-select: text; user-select: text;", css)
+    assert copyable is not None
+    for selector in ("input", "textarea", "pre", "code", ".snippet", ".facts dd", ".table td"):
+        assert selector in copyable.group(1).split(", ")
+
+
 def test_settings_show_the_workspace_checks_and_keys_but_never_a_key_value(
     client: TestClient, space: Workspace, monkeypatch: pytest.MonkeyPatch
 ) -> None:

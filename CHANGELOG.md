@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Studio behaves like an application: menus, buttons and labels no longer select like text
+  and the pointer stays an arrow. Replies, questions, commands, form fields and table values can
+  still be selected and copied.
 - Conversation scenarios, first part. A scenario can give `turns`, a list of two to four user
   messages in every language, instead of `prompts`. The file check explains a wrong number of
   turns, a missing language or an empty message. Runs do not send conversations yet: `vespera
