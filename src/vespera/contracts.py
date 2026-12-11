@@ -5,7 +5,7 @@ ValidationError, so the rest of the code can trust what it receives.
 """
 
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -100,8 +100,6 @@ class Scenario(BaseModel):
     @field_validator("turns")
     @classmethod
     def _whole_turns(cls, value: list[dict[Language, str]]) -> list[dict[Language, str]]:
-        if not value:
-            return value
         if not MIN_TURNS <= len(value) <= MAX_TURNS:
             raise ValueError(
                 f"a conversation has {MIN_TURNS} to {MAX_TURNS} turns, this one has {len(value)}"
@@ -115,6 +113,15 @@ class Scenario(BaseModel):
             if empty:
                 raise ValueError(f"turn {number} is empty in: {', '.join(empty)}")
         return value
+
+
+class ChatMessage(BaseModel):
+    """One message of a conversation sent to a model, after the system prompt."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: str
 
 
 class Case(BaseModel):

@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 import httpx
 
 from vespera.agent_contracts import AgentTurn, ToolCall, ToolSpec
+from vespera.contracts import ChatMessage
 from vespera.model_identity import ModelIdentity, ollama_identity
 
 # HTTP 429 (too many requests) and 503 (busy) say "not now": the same request may work later.
@@ -133,9 +134,45 @@ class BaseProvider(_RequestCounters, ABC):
         """Whether this provider can tell which tools the bot called."""
         return False
 
+    @property
+    def holds_conversations(self) -> bool:
+        """Whether converse() can send a conversation of several messages, not only one."""
+        return False
+
     @abstractmethod
     def generate(self, system_prompt: str, user_prompt: str) -> str:
         """Send system and user prompts to a model and return its text reply."""
+
+    def converse(self, system_prompt: str, messages: list[ChatMessage]) -> str:
+        """Send the conversation so far, ending with a user message, and return the reply.
+
+        A provider that cannot hold a conversation takes only a single question here: it never
+        quietly sends the last message alone, which would test something else.
+        """
+        check_conversation(messages)
+        if len(messages) == 1:
+            return self.generate(system_prompt, messages[0].content)
+        raise ProviderError(
+            f"this target ({self.model}) cannot take a conversation, only one question at a time"
+        )
+
+
+def check_conversation(messages: list[ChatMessage]) -> None:
+    """A conversation sent to a model starts and ends with the user and takes turns."""
+    if not messages or messages[-1].role != "user":
+        raise ValueError("a conversation must end with a user message")
+    for before, after in zip(messages, messages[1:], strict=False):
+        if before.role == after.role:
+            raise ValueError("the messages of a conversation must take turns")
+    if messages[0].role != "user":
+        raise ValueError("a conversation must start with a user message")
+
+
+def chat_messages(system_prompt: str, messages: list[ChatMessage]) -> list[dict[str, str]]:
+    """The system prompt and the conversation in the shape chat APIs take."""
+    return [{"role": "system", "content": system_prompt}] + [
+        {"role": m.role, "content": m.content} for m in messages
+    ]
 
 
 class MockProvider(BaseProvider):
@@ -149,9 +186,19 @@ class MockProvider(BaseProvider):
         self.temperature = 0.0
         self.num_predict = 0
         self.calls: list[tuple[str, str]] = []
+        self.conversations: list[tuple[str, list[ChatMessage]]] = []
+
+    @property
+    def holds_conversations(self) -> bool:
+        return True
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:
         self.calls.append((system_prompt, user_prompt))
+        return next(self._replies)
+
+    def converse(self, system_prompt: str, messages: list[ChatMessage]) -> str:
+        check_conversation(messages)
+        self.conversations.append((system_prompt, list(messages)))
         return next(self._replies)
 
 
@@ -185,13 +232,18 @@ class OllamaProvider(BaseProvider):
     def identity(self) -> ModelIdentity | None:
         return ollama_identity(self._client, self._address, self.model)
 
+    @property
+    def holds_conversations(self) -> bool:
+        return True
+
     def generate(self, system_prompt: str, user_prompt: str) -> str:
+        return self.converse(system_prompt, [ChatMessage(role="user", content=user_prompt)])
+
+    def converse(self, system_prompt: str, messages: list[ChatMessage]) -> str:
+        check_conversation(messages)
         payload = {
             "model": self.model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
+            "messages": chat_messages(system_prompt, messages),
             "stream": False,
             "keep_alive": self._keep_alive,
             "options": {"num_predict": self.num_predict, "temperature": self.temperature},
@@ -248,13 +300,18 @@ class OpenAICompatibleProvider(BaseProvider):
         """Known only when the server is a local Ollama behind its OpenAI-style address."""
         return ollama_identity(self._client, self._address, self.model)
 
+    @property
+    def holds_conversations(self) -> bool:
+        return True
+
     def generate(self, system_prompt: str, user_prompt: str) -> str:
+        return self.converse(system_prompt, [ChatMessage(role="user", content=user_prompt)])
+
+    def converse(self, system_prompt: str, messages: list[ChatMessage]) -> str:
+        check_conversation(messages)
         payload = {
             "model": self.model,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
+            "messages": chat_messages(system_prompt, messages),
             "temperature": self.temperature,
             "max_tokens": self.num_predict,
             "stream": False,

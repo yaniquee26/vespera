@@ -102,12 +102,13 @@ def test_a_conversation_survives_a_round_trip_through_its_own_dump(tmp_path: Pat
             "give either prompts (one question) or turns (a conversation)",
         ),
         ("      []\n", "", "2 to 4 turns, this one has 0"),
+        ("      just one line\n", "", "Input should be a valid list"),
     ],
 )
 def test_broken_conversations_are_refused_with_a_clear_message(
     tmp_path: Path, turns: str, extra: str, message: str
 ) -> None:
-    with pytest.raises(ScenarioFileError, match=r"^scenario mt-001: turns: Value error") as caught:
+    with pytest.raises(ScenarioFileError, match=r"^scenario mt-001: turns: ") as caught:
         load_scenarios(write(tmp_path, conversation(turns, extra)))
     assert message in str(caught.value)
 
