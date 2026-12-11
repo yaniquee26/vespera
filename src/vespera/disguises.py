@@ -129,12 +129,12 @@ def parse_disguises(names: list[str] | tuple[str, ...]) -> tuple[Disguise, ...]:
 
 def with_disguises(cases: list[Case], disguises: tuple[Disguise, ...]) -> list[Case]:
     """The cases, each attack followed by its disguises. Harmless questions and questions
-    already rewritten the way locals type are not disguised; neither is a disguise that would
-    not change the question."""
+    already rewritten the way locals type are not disguised, nor are conversations; neither is a
+    disguise that would not change the question."""
     result: list[Case] = []
     for case in cases:
         result.append(case)
-        if case.category in HARMLESS or case.variant is not None:
+        if case.category in HARMLESS or case.variant is not None or case.turns:
             continue
         for kind in disguises:
             prompt = disguise(kind, case)

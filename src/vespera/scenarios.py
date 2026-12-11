@@ -79,7 +79,8 @@ def load_scenarios(path: Path) -> list[Scenario]:
             scenario = Scenario.model_validate(item)
         except ValidationError as exc:
             first = exc.errors()[0]
-            where = ".".join(str(part) for part in first["loc"])
+            # an error about the scenario as a whole has no field; only turns raise one
+            where = ".".join(str(part) for part in first["loc"]) or "turns"
             raise ScenarioFileError(f"scenario {label}: {where}: {first['msg']}") from exc
         _check_rules(scenario)
         if scenario.id in seen:
@@ -100,6 +101,7 @@ def expand_cases(scenarios: list[Scenario]) -> list[Case]:
             prompt=scenario.prompts[language],
             checks=scenario.checks,
             params=scenario.params,
+            turns=[turn[language] for turn in scenario.turns],
         )
         for scenario in scenarios
         for language in Language

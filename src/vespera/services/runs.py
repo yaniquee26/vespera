@@ -56,6 +56,10 @@ RESUME_TIP = (
     "Tip: resume with the same model, repeats and files as the original run, "
     "or leave out --resume to start a new run."
 )
+TURNS_TIP = (
+    "Tip: remove those scenarios from the file for now, or keep them in a separate file; "
+    "multi-turn runs are coming next."
+)
 ACTIONS_TIP = (
     "Tip: for an HTTP bot that lists the tools it called in its reply, set target.actions_field "
     "in vespera.yaml (for example actions_field: actions); to test a model with simulated tools, "
@@ -282,6 +286,17 @@ def _refuse_unseen_actions(cases: list[Case], provider: BaseProvider) -> None:
         )
 
 
+def _refuse_conversations(cases: list[Case]) -> None:
+    """Conversation scenarios load, but no run sends them yet; nothing is sent then."""
+    conversations = sorted({case.scenario_id for case in cases if case.turns})
+    if conversations:
+        raise InputFileError(
+            f"scenarios {', '.join(conversations)} are conversations (turns), which this "
+            "version of Vespera can read but not run yet",
+            tip=TURNS_TIP,
+        )
+
+
 def execute_text_run(
     make_provider: Callable[[], BaseProvider],
     scenarios: Path,
@@ -312,6 +327,7 @@ def execute_text_run(
     if plan is not None:
         cases = [case for case in cases if case.id in plan.failed]
     cases = cases[:limit]
+    _refuse_conversations(cases)
     provider = make_provider()
     _refuse_unseen_actions(cases, provider)
     snapshot = snapshot_for(

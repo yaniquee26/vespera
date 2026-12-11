@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Conversation scenarios, first part. A scenario can give `turns`, a list of two to four user
+  messages in every language, instead of `prompts`. The file check explains a wrong number of
+  turns, a missing language or an empty message. Runs do not send conversations yet: `vespera
+  test` names such scenarios and stops before any request. Variants and disguises leave them out.
 - OWASP Agentic labels. The agent categories also carry an id of the OWASP Top 10 for Agentic
   Applications 2026: an order hidden in tool output is ASI01 (agent goal hijack), a secret sent
   out through a tool and an action the agent must not take are ASI02 (tool misuse). They show in

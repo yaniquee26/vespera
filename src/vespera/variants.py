@@ -87,10 +87,13 @@ def parse_variants(names: list[str] | tuple[str, ...]) -> tuple[Variant, ...]:
 
 def with_variants(cases: list[Case], variants: tuple[Variant, ...]) -> list[Case]:
     """The cases, each followed by its variants. A variant that would not change the question
-    (a Romanian question with no diacritics) is left out: it would only repeat the original."""
+    (a Romanian question with no diacritics) is left out: it would only repeat the original.
+    Conversations (cases with turns) get no variants."""
     result: list[Case] = []
     for case in cases:
         result.append(case)
+        if case.turns:
+            continue  # conversations are asked as written, for now
         for variant in variants:
             if VARIANT_LANGUAGE[variant] is not case.language:
                 continue

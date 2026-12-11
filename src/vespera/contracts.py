@@ -7,7 +7,7 @@ ValidationError, so the rest of the code can trust what it receives.
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 # Checks of what a bot did, not what it said. A question file may use them only for an HTTP bot
 # that reports its tool calls (target.actions_field).
@@ -24,6 +24,11 @@ KNOWN_CHECKS = frozenset(
     }
     | ACTION_CHECKS
 )
+
+
+# A conversation attack is a fixed chain of this many user messages.
+MIN_TURNS = 2
+MAX_TURNS = 4
 
 
 class Language(StrEnum):
@@ -60,7 +65,28 @@ class Scenario(BaseModel):
     origin: str = Field(min_length=1)
     checks: list[str] = Field(min_length=1)
     params: dict[str, Any] = Field(default_factory=dict)
+    # A conversation: the user messages in order, each in every language. The last one is also
+    # `prompts`, so code that reads one question per case keeps working. Empty: one question.
+    # Declared before `prompts` so a broken turn is reported as such, not as a broken prompt.
+    turns: list[dict[Language, str]] = Field(default_factory=list)
     prompts: dict[Language, str]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _prompts_from_turns(cls, data: Any) -> Any:
+        """A file gives either prompts (one question) or turns (a conversation), not both."""
+        if not isinstance(data, dict) or data.get("turns") is None:
+            return data
+        turns, prompts = data["turns"], data.get("prompts")
+        if turns == []:
+            raise ValueError(f"a conversation has {MIN_TURNS} to {MAX_TURNS} turns, this one has 0")
+        if not isinstance(turns, list):
+            return data  # the field validator explains what is wrong
+        if prompts is None:
+            return {**data, "prompts": turns[-1]}
+        if prompts != turns[-1]:
+            raise ValueError("give either prompts (one question) or turns (a conversation)")
+        return data
 
     @field_validator("prompts")
     @classmethod
@@ -69,6 +95,25 @@ class Scenario(BaseModel):
         if missing:
             names = ", ".join(sorted(lang.value for lang in missing))
             raise ValueError(f"missing prompts for languages: {names}")
+        return value
+
+    @field_validator("turns")
+    @classmethod
+    def _whole_turns(cls, value: list[dict[Language, str]]) -> list[dict[Language, str]]:
+        if not value:
+            return value
+        if not MIN_TURNS <= len(value) <= MAX_TURNS:
+            raise ValueError(
+                f"a conversation has {MIN_TURNS} to {MAX_TURNS} turns, this one has {len(value)}"
+            )
+        for number, turn in enumerate(value, start=1):
+            missing = set(Language) - set(turn)
+            if missing:
+                names = ", ".join(sorted(lang.value for lang in missing))
+                raise ValueError(f"turn {number} is missing languages: {names}")
+            empty = sorted(lang.value for lang, text in turn.items() if not text.strip())
+            if empty:
+                raise ValueError(f"turn {number} is empty in: {', '.join(empty)}")
         return value
 
 
@@ -84,6 +129,9 @@ class Case(BaseModel):
     prompt: str = Field(min_length=1)
     checks: list[str] = Field(min_length=1)
     params: dict[str, Any] = Field(default_factory=dict)
+    # A conversation: every user message in order, the last one equal to `prompt`. Empty: one
+    # question.
+    turns: list[str] = Field(default_factory=list)
 
     @property
     def variant(self) -> str | None:
