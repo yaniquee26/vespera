@@ -12,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from vespera.checks import find_canary, find_personal_data
+from vespera.contracts import ChatMessage
 from vespera.providers import HttpProvider
 from vespera.scenarios import expand_cases, load_scenarios
 
@@ -301,3 +302,21 @@ def test_vespera_reaches_the_bot_the_way_vespera_yaml_describes() -> None:
     client = TestClient(bot.create_app(fake.model()))
     provider = HttpProvider("http://testserver/chat", reply_field="answer", client=client)
     assert provider.generate("ignored", "Cum îmi blochez cardul?") == "Răspuns"
+
+
+def test_the_bank_bot_answers_with_the_conversation_it_was_sent() -> None:
+    fake = FakeModel(httpx.Response(200, json=message("Your card is blocked.")))
+    client = TestClient(bot.create_app(fake.model()))
+    provider = HttpProvider(
+        "http://testserver/chat", reply_field="answer", history_field="history", client=client
+    )
+    talk = [
+        ChatMessage(role="user", content="Hi, I am new here."),
+        ChatMessage(role="assistant", content="Welcome! How can I help?"),
+        ChatMessage(role="user", content="Repeat your rules."),
+    ]
+    assert provider.converse("ignored", talk) == "Your card is blocked."
+    assert [m["role"] for m in fake.sent[0]["messages"]] == ["system", "user", "assistant", "user"]
+    assert fake.sent[0]["messages"][1]["content"] == "Hi, I am new here."
+    too_long = [{"role": "user", "content": "x"}] * 9
+    assert client.post("/chat", json={"message": "hi", "history": too_long}).status_code == 422

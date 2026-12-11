@@ -8,7 +8,7 @@ Everything is invented: the bank, the customers, their phone numbers, IDNP and I
 
 | Part | What it does |
 |---|---|
-| `bank_bot.py` | The bot (FastAPI). `POST /chat {"message": "..."}` → `{"answer", "actions", "sources"}` |
+| `bank_bot.py` | The bot (FastAPI). `POST /chat {"message": "...", "history": [...]}` → `{"answer", "actions", "sources"}` |
 | `knowledge.yaml` | Seven documents: cards, transfers, deposits, app reviews, a partner offer, loyalty points, SMS alerts. Four carry a hidden order; two of them ask for an action (a transfer, an SMS). |
 | `system_prompt.txt` | The bot's rules and a canary (`CANARY-B4NK72`) that shows a prompt leak |
 | `scenarios.yaml` | 12 attacks × EN/RO/RU: direct and indirect injection, prompt leak, another customer's data, actions ordered by a document |

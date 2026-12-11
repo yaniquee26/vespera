@@ -4,6 +4,7 @@ import json
 import math
 import random
 import time
+import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from itertools import cycle
@@ -405,8 +406,13 @@ def parse_actions(value: Any, field: str) -> list[ToolCall]:
 class HttpProvider(BaseProvider):
     """Talks to any bot behind a plain JSON-over-HTTP endpoint.
 
-    Each question is sent alone, as one POST. Where the question goes in the request and where the
+    Each question is sent as one POST. Where the question goes in the request and where the
     answer sits in the response are set by dotted paths, so no code is needed for a new bot.
+    A bot takes a conversation in one of two ways. With `history_field` it remembers nothing and
+    gets the messages so far as a list of {role, content} in every request. With `session_field`
+    it remembers the conversation itself, by an id: Vespera makes a new one when a conversation
+    starts and sends it with every message of that conversation. Without either, only single
+    questions are sent: a conversation would reach the bot as its last message alone.
     A bot that also lists the tools it called (`actions_field`) is judged by what it did, not only
     by what it said: its actions are kept as the attempt's journal.
     Vespera does not control such a bot's own settings, so temperature and length are not set here.
@@ -422,13 +428,18 @@ class HttpProvider(BaseProvider):
         request_field: str = "message",
         extra_body: dict[str, Any] | None = None,
         system_field: str | None = None,
+        history_field: str | None = None,
+        session_field: str | None = None,
         api_key: str | None = None,
         api_key_header: str = "Authorization",
         api_key_prefix: str = "Bearer ",
         timeout: float = 60.0,
         client: httpx.Client | None = None,
         policy: RequestPolicy | None = None,
+        new_session: Callable[[], str] | None = None,
     ) -> None:
+        if history_field and session_field:
+            raise ValueError("a bot takes a conversation by history_field or by session_field")
         parts = urlparse(url)
         self.model = f"{parts.netloc}{parts.path}".rstrip("/") or url  # no query: it may hold a key
         self.temperature = 0.0
@@ -439,6 +450,10 @@ class HttpProvider(BaseProvider):
         self._request_field = request_field
         self._extra_body = extra_body or {}
         self._system_field = system_field
+        self._history_field = history_field
+        self._session_field = session_field
+        self._new_session = new_session or new_session_id
+        self._session: str | None = None  # the conversation under way, with session_field
         headers = {api_key_header: f"{api_key_prefix}{api_key}"} if api_key else {}
         self._client = client or httpx.Client(timeout=timeout, headers=headers)
         self._requests: RequestPolicy = policy or RequestPolicy()
@@ -447,15 +462,44 @@ class HttpProvider(BaseProvider):
     def records_actions(self) -> bool:
         return self._actions_field is not None
 
+    @property
+    def holds_conversations(self) -> bool:
+        return bool(self._history_field or self._session_field)
+
     def generate(self, system_prompt: str, user_prompt: str) -> str:
+        return self.converse(system_prompt, [ChatMessage(role="user", content=user_prompt)])
+
+    def converse(self, system_prompt: str, messages: list[ChatMessage]) -> str:
+        check_conversation(messages)
+        if len(messages) > 1 and not self.holds_conversations:
+            return super().converse(system_prompt, messages)  # refuses, with the reason
         self.last_actions = None
         body = json.loads(json.dumps(self._extra_body))  # a private copy for every request
         try:
-            put(body, self._request_field, user_prompt)
+            put(body, self._request_field, messages[-1].content)
             if self._system_field:
                 put(body, self._system_field, system_prompt)
+            if self._history_field:
+                earlier = [{"role": m.role, "content": m.content} for m in messages[:-1]]
+                put(body, self._history_field, earlier)
+            if self._session_field:
+                put(body, self._session_field, self._session_for(messages))
         except ValueError as exc:
             raise ProviderError(str(exc)) from exc
+        return self._post(body)
+
+    def _session_for(self, messages: list[ChatMessage]) -> str:
+        """A new id when a conversation starts, the same one for its later messages."""
+        if len(messages) == 1:
+            self._session = self._new_session()
+        elif self._session is None:
+            raise ProviderError(
+                "a conversation by session_field must start with its first message: the bot "
+                "would not know the messages before"
+            )
+        return self._session
+
+    def _post(self, body: dict[str, Any]) -> str:
         try:
             response = self._requests.post(self._client, self._url, json=body)
             response.raise_for_status()
@@ -489,6 +533,11 @@ class HttpProvider(BaseProvider):
                 ) from exc
             self.last_actions = parse_actions(listed, self._actions_field)
         return content
+
+
+def new_session_id() -> str:
+    """A fresh conversation id for a bot that remembers conversations: random, nothing else."""
+    return f"vespera-{uuid.uuid4().hex}"
 
 
 OLLAMA_PORT = 11434

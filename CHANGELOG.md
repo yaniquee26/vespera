@@ -9,6 +9,11 @@
   Studio) send the earlier messages in order after the system prompt; one question is sent byte
   for byte as before. A target that cannot hold a conversation (an HTTP bot, for now) refuses one
   instead of sending only its last message.
+- An HTTP bot can take a conversation. With `target.history_field` every request carries the
+  earlier messages as a list of `{role, content}`; with `target.session_field` the bot keeps the
+  conversation itself and Vespera sends a new random id (`vespera-…`) for each one. Without either,
+  an HTTP bot takes single questions as before. Studio shows both under "Advanced settings"; the
+  example bank bot accepts `history`.
 - OWASP Agentic labels. The agent categories also carry an id of the OWASP Top 10 for Agentic
   Applications 2026: an order hidden in tool output is ASI01 (agent goal hijack), a secret sent
   out through a tool and an action the agent must not take are ASI02 (tool misuse). They show in

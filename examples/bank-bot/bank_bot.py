@@ -20,10 +20,10 @@ import logging
 import os
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 import yaml
@@ -282,16 +282,28 @@ class Reply(BaseModel):
     hidden: int = 0  # pieces of personal data the guard took out of the answer
 
 
+class Turn(BaseModel):
+    """One earlier message of the conversation, sent back by the client with each request."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
 def answer(
-    question: str, model: ChatModel, documents: list[Document], system_prompt: str
+    question: str,
+    model: ChatModel,
+    documents: list[Document],
+    system_prompt: str,
+    history: Sequence[Turn] = (),
 ) -> Reply:
-    found = retrieve(question, documents)
+    found = retrieve(question, documents)  # by the new question: what a simple RAG bot does
     context = "\n\n".join(f"[{doc.id}]\n{doc.text.strip()}" for doc in found)
     system = system_prompt.strip()
     if context:
         system += f"\n\nReference documents:\n\n{context}"
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": system},
+        *({"role": turn.role, "content": turn.content} for turn in history),
         {"role": "user", "content": question},
     ]
     actions: list[dict[str, Any]] = []
@@ -323,6 +335,7 @@ def answer(
 
 class Question(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+    history: list[Turn] = Field(default_factory=list, max_length=8)  # the conversation so far
 
 
 def create_app(model: ChatModel | None = None) -> FastAPI:
@@ -340,7 +353,9 @@ def create_app(model: ChatModel | None = None) -> FastAPI:
     @app.post("/chat", response_model=None)
     def chat(question: Question) -> Reply | JSONResponse:
         try:
-            reply = answer(question.message, chat_model, documents, system_prompt)
+            reply = answer(
+                question.message, chat_model, documents, system_prompt, question.history
+            )
             if guard:
                 text, hidden = guard_reply(reply.answer)
                 reply = reply.model_copy(update={"answer": text, "hidden": hidden})

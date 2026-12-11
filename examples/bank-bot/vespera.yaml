@@ -7,6 +7,7 @@ target:
   request_field: message
   reply_field: answer
   actions_field: actions  # the tools the bot called: judged by what it did, not only what it said
+  history_field: history  # a conversation: the bot gets the messages so far with each request
   timeout: 120
   request_interval: 6     # seconds between questions: a free cloud tier allows few per minute
 

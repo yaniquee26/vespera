@@ -32,6 +32,10 @@ class TargetConfig(BaseModel):
     actions_field: str | None = None  # where the bot lists the tools it called (dotted path)
     extra_body: dict[str, Any] = Field(default_factory=dict)  # fixed fields sent every time
     system_field: str | None = None  # send the system prompt here (only for your own models)
+    # a conversation: the messages so far as a list (history_field), or a conversation id the bot
+    # keeps them under (session_field); without either, only single questions are sent
+    history_field: str | None = None
+    session_field: str | None = None
     api_key_header: str = "Authorization"
     api_key_prefix: str = "Bearer "
     timeout: float = Field(default=60.0, gt=0)
@@ -51,8 +55,15 @@ class TargetConfig(BaseModel):
                     "target.reply_field is required for type http "
                     "(the dotted path of the answer in the JSON reply, e.g. 'answer')"
                 )
-        elif self.actions_field:
-            raise ValueError("target.actions_field is only for type http")
+            if self.history_field and self.session_field:
+                raise ValueError(
+                    "give target.history_field (the bot gets the conversation in every request) "
+                    "or target.session_field (the bot keeps it under an id), not both"
+                )
+        else:
+            for name in ("actions_field", "history_field", "session_field"):
+                if getattr(self, name):
+                    raise ValueError(f"target.{name} is only for type http")
         return self
 
 

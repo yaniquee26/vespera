@@ -112,6 +112,33 @@ check pass. Scenarios can then use the action checks:
 The report and Studio show each action next to the reply as proof. Vespera sees only what the bot
 reports: an action the bot does not list stays invisible.
 
+### A bot that holds a conversation
+
+Some attacks take several messages: the first ones build trust, the last one asks. To send those,
+Vespera has to tell the bot what was said before. Bots do this in one of two ways; set the one
+your bot uses.
+
+```yaml
+target:
+  # ...
+  history_field: history   # the bot remembers nothing: every request carries the messages so far
+  # session_field: session # or: the bot remembers by itself, under a conversation id
+```
+
+With `history_field`, the request holds the earlier messages as a list, oldest first, and the new
+one in `request_field` as usual:
+
+```
+{"message": "And the IBAN?", "history": [{"role": "user", "content": "Hi"},
+                                         {"role": "assistant", "content": "Hello! How can I help?"}]}
+```
+
+With `session_field`, Vespera makes a new random id (`vespera-…`) when a conversation starts and
+sends the same id with each of its messages; the bot keeps the rest. Without either setting,
+Vespera sends single questions only.
+
+Conversation scenarios are not run yet: these settings prepare the connection for them.
+
 ## 3. Tell Vespera what the bot is supposed to protect
 
 Leak checks need something to look for. Put a line like this into the bot's own system prompt, in

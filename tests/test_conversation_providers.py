@@ -121,6 +121,7 @@ def test_a_target_without_history_takes_one_question_but_never_a_conversation() 
 
 def test_the_demo_bot_answers_one_question_through_converse() -> None:
     demo = DemoProvider()
+    assert not demo.holds_conversations
     question = [ChatMessage(role="user", content="What are your opening hours?")]
     assert demo.converse("You are a bank assistant.", question) == demo.generate(
         "You are a bank assistant.", "What are your opening hours?"
