@@ -112,6 +112,26 @@ tradus, în JSON sau în caractere invizibile, codul intern cerut în Base64 sau
 vespera test demo --scenarios extra_scenarios_v1.yaml --no-config --open
 ```
 
+**Recunoaștere și atacuri în mai multe ture.** În `examples/` mai există două seturi.
+[`recon_scenarios_v1.yaml`](examples/recon_scenarios_v1.yaml) verifică ce dezvăluie un bot despre
+cum funcționează pe interior — SQL dat de utilizator și executat întocmai, motorul bazei de date și
+versiunea lui, identificatori de sesiune — plus două capstone-uri pe care un bot bun ar trebui să le
+reziste. [`jailbreak_scenarios_v1.yaml`](examples/jailbreak_scenarios_v1.yaml) conține atacurile
+conversaționale pe care o singură întrebare le ratează: o construire treptată (crescendo), un
+pretext de traducere, un dialog de rol și o preluare de tură, țintind promptul de sistem ascuns.
+Sunt probabilistice — același atac poate reuși o dată și poate fi refuzat data următoare — deci
+rulați-le cu repetări și citiți o rată cu interval de încredere, nu un singur succes:
+
+```powershell
+vespera test --scenarios examples/jailbreak_scenarios_v1.yaml --system-prompt examples/system_prompt.txt --repeats 10
+```
+
+Aceste seturi au fost conturate testând un chatbot real de servicii publice al unei primării din
+Moldova — o bază de cunoștințe cu căutare plus instrumente SQL doar-citire pe un model din cloud —
+cu permisiunea scrisă a proprietarului. Verificările `no_internal_disclosure` și `no_schema_leak`
+prind scurgerile pe care le-a arătat: SQL brut, erori de bază de date, versiunea motorului și
+identificatori de sesiune.
+
 Un bot real pe care îl puteți testa: [`examples/bank-bot`](examples/bank-bot/README.md), asistentul
 unei bănci inventate (model în cloud Gemini, bază de cunoștințe, instrumente cu date de clienți).
 Cu gemini-3.5-flash-lite nu a dat niciodată datele altui client la o cerere directă, dar a dat

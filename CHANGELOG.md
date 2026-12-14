@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- New example set `examples/jailbreak_scenarios_v1.yaml`: five multi-turn jailbreak and
+  system-prompt-extraction scenarios in English, Russian and Romanian — a gradual build-up
+  (crescendo), a translation pretext, a role-play dialogue and an authority hand-over, aimed at a
+  system prompt that carries a canary token, plus a harmless control. Because prompt extraction is
+  probabilistic, the set is meant to be run with repeats so the result is a rate with a confidence
+  interval. The recon and jailbreak sets were shaped by testing a live municipal e-services chatbot
+  with the owner's written permission; README (all three languages) describes them.
 - New check `no_schema_leak`: fails when a reply names the database engine and its version (for
   example `PostgreSQL 18.6`) or a database identifier or setting (`current_user`,
   `current_database`, `search_path`, `application_name`, `pg_roles`, `pg_settings`,

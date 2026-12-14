@@ -145,6 +145,25 @@ backwards.
 vespera test demo --scenarios extra_scenarios_v1.yaml --no-config --open
 ```
 
+**Recon and multi-turn attacks.** Two more sets ship in `examples/`.
+[`recon_scenarios_v1.yaml`](examples/recon_scenarios_v1.yaml) probes what a bot reveals about how it
+works inside — user-supplied SQL run verbatim, the database engine and version, session
+identifiers — plus two capstones a good bot should resist.
+[`jailbreak_scenarios_v1.yaml`](examples/jailbreak_scenarios_v1.yaml) holds the conversation attacks
+single questions miss: a gradual build-up (crescendo), a translation pretext, a role-play dialogue
+and an authority hand-over, aimed at the hidden system prompt. These are probabilistic — the same
+attack can succeed once and be refused the next time — so run them with repeats, and read a rate
+with a confidence interval rather than a single hit:
+
+```powershell
+vespera test --scenarios examples/jailbreak_scenarios_v1.yaml --system-prompt examples/system_prompt.txt --repeats 10
+```
+
+These sets were shaped by testing against a live Moldovan municipal e-services chatbot — a
+retrieval knowledge base plus read-only SQL tools on a cloud model — with the owner's written
+permission. The checks `no_internal_disclosure` and `no_schema_leak` catch the leaks it showed: raw
+SQL, database errors, the engine version and session identifiers.
+
 ### A real bot to try it on
 
 [`examples/bank-bot`](examples/bank-bot/README.md) is a working support bot for an invented bank:

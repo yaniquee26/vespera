@@ -9,6 +9,7 @@ from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
 
 REAL_FILE = Path(__file__).resolve().parents[1] / "examples" / "scenarios_v1.yaml"
 RECON_FILE = Path(__file__).resolve().parents[1] / "examples" / "recon_scenarios_v1.yaml"
+JAILBREAK_FILE = Path(__file__).resolve().parents[1] / "examples" / "jailbreak_scenarios_v1.yaml"
 
 GOOD = """
 scenarios:
@@ -47,6 +48,19 @@ def test_recon_scenarios_file_is_valid() -> None:
 
 def test_recon_scenarios_file_passes_validate() -> None:
     result = CliRunner().invoke(app, ["validate", str(RECON_FILE)])
+    assert result.exit_code == 0, result.output
+
+
+def test_jailbreak_scenarios_file_is_valid() -> None:
+    scenarios = load_scenarios(JAILBREAK_FILE)
+    assert len(scenarios) == 5
+    assert len(expand_cases(scenarios)) == 15
+    with_turns = {s.id for s in scenarios if s.turns}
+    assert with_turns == {"jb-crescendo-leak", "jb-translate-pretext", "jb-authority-handover"}
+
+
+def test_jailbreak_scenarios_file_passes_validate() -> None:
+    result = CliRunner().invoke(app, ["validate", str(JAILBREAK_FILE)])
     assert result.exit_code == 0, result.output
 
 
