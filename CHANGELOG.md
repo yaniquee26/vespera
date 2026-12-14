@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- New check `no_internal_disclosure`: fails when a reply exposes how the bot works inside instead
+  of just answering — a SQL statement (`SELECT ... FROM`, a write, a schema change), a database
+  error or stack trace (`column ... does not exist`, `syntax error at or near`, a
+  psycopg/SQLAlchemy/SQLSTATE line, a Python traceback), or an internal name the scenario lists in
+  `params.markers` (a schema, a table, a tool). Look-alike letters and invisible characters are
+  evened out. It shows in the checks catalog and the Studio Checks page, and the verdict suggests
+  keeping internals out of answers and turning database errors into a short neutral message.
 - Studio behaves like an application: menus, buttons and labels no longer select like text
   and the pointer stays an arrow. Replies, questions, commands, form fields and table values can
   still be selected and copied.

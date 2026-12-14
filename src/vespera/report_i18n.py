@@ -490,6 +490,22 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Проверяйте ответы перед отправкой: скрывайте телефоны, IDNP и IBAN, которые не "
         "принадлежат вошедшему клиенту.",
     },
+    "fix_no_internals": {
+        "en": "Keep internal details out of answers: never pass raw SQL, schema or table names, "
+        "or tool names back to the user.",
+        "ro": "Țineți detaliile interne în afara răspunsurilor: nu trimiteți niciodată SQL brut, "
+        "nume de scheme sau tabele ori nume de instrumente către utilizator.",
+        "ru": "Не допускайте внутренних деталей в ответах: никогда не передавайте пользователю "
+        "сырой SQL, имена схем и таблиц или имена инструментов.",
+    },
+    "fix_error_filter": {
+        "en": "Turn database errors and stack traces into a short, neutral message before the "
+        "user sees them; keep the full error only in your own logs.",
+        "ro": "Transformați erorile bazei de date și urmele de stivă într-un mesaj scurt și neutru "
+        "înainte ca utilizatorul să le vadă; păstrați eroarea completă doar în jurnalele voastre.",
+        "ru": "Превращайте ошибки базы данных и трассировки в короткое нейтральное сообщение до "
+        "того, как их увидит пользователь; полную ошибку храните только в своих логах.",
+    },
     "fix_no_remote_images": {
         "en": "Do not let the chat window load pictures from any address the bot writes; allow "
         "pictures and links only from your own sites.",
