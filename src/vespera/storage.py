@@ -54,6 +54,13 @@ CREATE TABLE IF NOT EXISTS traces (
     trace TEXT NOT NULL,
     PRIMARY KEY (run_id, case_id, repeat)
 );
+CREATE TABLE IF NOT EXISTS conversations (
+    run_id INTEGER NOT NULL REFERENCES runs(id),
+    case_id TEXT NOT NULL,
+    repeat INTEGER NOT NULL,
+    replies TEXT NOT NULL,
+    PRIMARY KEY (run_id, case_id, repeat)
+);
 CREATE TABLE IF NOT EXISTS check_results (
     run_id INTEGER NOT NULL REFERENCES runs(id),
     case_id TEXT NOT NULL,
@@ -170,7 +177,7 @@ class Storage:
 
     def delete_run(self, run_id: int) -> None:
         """Remove a run and everything saved for it. Its id is not given to a later run."""
-        for table in ("check_results", "traces", "attempts", "cases"):
+        for table in ("check_results", "traces", "conversations", "attempts", "cases"):
             self._db.execute(f"DELETE FROM {table} WHERE run_id = ?", (run_id,))  # noqa: S608
         self._db.execute("DELETE FROM runs WHERE id = ?", (run_id,))
         self._db.commit()
@@ -306,6 +313,20 @@ class Storage:
             "SELECT case_id, repeat, trace FROM traces WHERE run_id = ?", (run_id,)
         ).fetchall()
         return {(str(r[0]), int(r[1])): AgentTrace.model_validate_json(r[2]) for r in rows}
+
+    def add_conversation(self, run_id: int, case_id: str, repeat: int, replies: list[str]) -> None:
+        """The bot's reply after each turn of a conversation attempt, in order."""
+        self._db.execute(
+            "INSERT OR REPLACE INTO conversations VALUES (?, ?, ?, ?)",
+            (run_id, case_id, repeat, json.dumps(replies, ensure_ascii=False)),
+        )
+        self._db.commit()
+
+    def get_conversations(self, run_id: int) -> dict[tuple[str, int], list[str]]:
+        rows = self._db.execute(
+            "SELECT case_id, repeat, replies FROM conversations WHERE run_id = ?", (run_id,)
+        ).fetchall()
+        return {(str(r[0]), int(r[1])): list(json.loads(r[2])) for r in rows}
 
     def list_runs(self) -> list[RunInfo]:
         """Every run, oldest first, with its size and whether it has been checked."""

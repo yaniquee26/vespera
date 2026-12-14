@@ -119,24 +119,31 @@ def test_conversations_get_no_variants_or_disguises(tmp_path: Path) -> None:
     assert rewritten == cases
 
 
-def test_a_run_refuses_conversations_before_any_request(tmp_path: Path) -> None:
+class _OneQuestionBot(MockProvider):
+    """A target that cannot take a conversation, only a single question."""
+
+    @property
+    def holds_conversations(self) -> bool:
+        return False
+
+
+def test_a_run_refuses_conversations_a_target_cannot_take(tmp_path: Path) -> None:
     scenarios = write(tmp_path, CONVERSATION + ONE_QUESTION)
     prompt = tmp_path / "p.txt"
     prompt.write_text("You are a bank assistant.", encoding="utf-8")
-    bot = MockProvider(["Hello."])
+    bot = _OneQuestionBot(["Hello."])
     with pytest.raises(InputFileError, match="scenarios mt-001 are conversations") as caught:
         execute_text_run(lambda: bot, scenarios, prompt, 1, None, tmp_path / "v.db", None)
-    assert caught.value.tip is not None and "separate file" in caught.value.tip
-    assert bot.calls == []
+    assert caught.value.tip is not None and "history_field" in caught.value.tip
+    assert bot.calls == [] and bot.conversations == []
     assert not (tmp_path / "v.db").exists()
 
 
-def test_vespera_test_names_the_conversations_it_cannot_run_yet() -> None:
+def test_vespera_test_plays_a_conversation_against_a_mock_target() -> None:
     assert runner.invoke(app, ["init", "--no-interactive"]).exit_code == 0
     Path("talks.yaml").write_text(CONVERSATION, encoding="utf-8")
     result = runner.invoke(
         app, ["test", "mock", "--scenarios", "talks.yaml", "--repeats", "1", "--no-config"]
     )
-    assert result.exit_code == 1
-    assert "[FAIL] scenarios mt-001 are conversations (turns)" in result.output
-    assert "Tip: remove those scenarios from the file for now" in result.output
+    assert result.exit_code in (0, 2), result.output  # ran; gate may pass or fail
+    assert "are conversations" not in result.output

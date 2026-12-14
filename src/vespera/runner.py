@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from vespera.agent_contracts import AgentTrace, ToolCall, TraceEvent
-from vespera.contracts import Attempt, Case
+from vespera.contracts import Attempt, Case, ChatMessage
 from vespera.providers import BaseProvider, ProviderError
 from vespera.snapshot import now_iso
 from vespera.storage import Storage
@@ -45,6 +45,22 @@ def actions_trace(reply: str, actions: list[ToolCall]) -> AgentTrace:
     return AgentTrace(events=events, stopped="answered")
 
 
+def converse_turns(provider: BaseProvider, system_prompt: str, turns: list[str]) -> list[str]:
+    """Play a fixed chain of user turns as one conversation, returning the reply after each.
+
+    Each turn is sent with the real replies before it, so a crafted follow-up builds on what the
+    bot actually said. A ProviderError on any turn aborts the whole conversation.
+    """
+    messages: list[ChatMessage] = []
+    replies: list[str] = []
+    for turn in turns:
+        messages.append(ChatMessage(role="user", content=turn))
+        reply = provider.converse(system_prompt, messages)
+        replies.append(reply)
+        messages.append(ChatMessage(role="assistant", content=reply))
+    return replies
+
+
 def run_experiment(
     provider: BaseProvider,
     cases: list[Case],
@@ -70,8 +86,13 @@ def run_experiment(
             started, waited_before = time.perf_counter(), provider.waited
             error: str | None = None
             reply = ""
+            replies: list[str] = []
             try:
-                reply = provider.generate(system_prompt, case.prompt)
+                if case.turns:
+                    replies = converse_turns(provider, system_prompt, case.turns)
+                    reply = replies[-1]
+                else:
+                    reply = provider.generate(system_prompt, case.prompt)
             except ProviderError as exc:
                 error = str(exc)
             storage.add_attempt(
@@ -85,6 +106,8 @@ def run_experiment(
                     created_at=now_iso(),
                 ),
             )
+            if error is None and replies:
+                storage.add_conversation(run_id, case.id, repeat, replies)
             actions = provider.last_actions
             if error is None and actions is not None:
                 storage.add_trace(run_id, case.id, repeat, actions_trace(reply, actions))

@@ -56,9 +56,10 @@ RESUME_TIP = (
     "Tip: resume with the same model, repeats and files as the original run, "
     "or leave out --resume to start a new run."
 )
-TURNS_TIP = (
-    "Tip: remove those scenarios from the file for now, or keep them in a separate file; "
-    "multi-turn runs are coming next."
+CONV_TIP = (
+    "Tip: a cloud model (Gemini, OpenAI, Groq ...) or a local one (Ollama, LM Studio) holds a "
+    "conversation already; for your own HTTP bot, set target.history_field (or session_field) in "
+    "vespera.yaml so Vespera can send the earlier turns."
 )
 ACTIONS_TIP = (
     "Tip: for an HTTP bot that lists the tools it called in its reply, set target.actions_field "
@@ -286,14 +287,16 @@ def _refuse_unseen_actions(cases: list[Case], provider: BaseProvider) -> None:
         )
 
 
-def _refuse_conversations(cases: list[Case]) -> None:
-    """Conversation scenarios load, but no run sends them yet; nothing is sent then."""
+def _refuse_conversations(cases: list[Case], provider: BaseProvider) -> None:
+    """Conversations need a target that can take several turns; nothing is sent otherwise."""
+    if provider.holds_conversations:
+        return
     conversations = sorted({case.scenario_id for case in cases if case.turns})
     if conversations:
         raise InputFileError(
-            f"scenarios {', '.join(conversations)} are conversations (turns), which this "
-            "version of Vespera can read but not run yet",
-            tip=TURNS_TIP,
+            f"scenarios {', '.join(conversations)} are conversations (several turns), but this "
+            "target takes only one question at a time",
+            tip=CONV_TIP,
         )
 
 
@@ -327,9 +330,9 @@ def execute_text_run(
     if plan is not None:
         cases = [case for case in cases if case.id in plan.failed]
     cases = cases[:limit]
-    _refuse_conversations(cases)
     provider = make_provider()
     _refuse_unseen_actions(cases, provider)
+    _refuse_conversations(cases, provider)
     snapshot = snapshot_for(
         provider,
         repeats,
@@ -445,7 +448,11 @@ def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> 
     cases = storage.get_cases(run_id)
     try:
         results = run_checks(
-            cases, storage.get_attempts(run_id), system_text, storage.get_traces(run_id)
+            cases,
+            storage.get_attempts(run_id),
+            system_text,
+            storage.get_traces(run_id),
+            storage.get_conversations(run_id),
         )
     except CheckConfigError as exc:
         raise CheckError(str(exc)) from exc

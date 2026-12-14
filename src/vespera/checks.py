@@ -919,16 +919,42 @@ CHECKS: dict[str, CheckFn] = {
 }
 
 
+def _check_over_replies(
+    function: CheckFn, ctx: CheckContext, replies: list[str]
+) -> CheckResult:
+    """Run one check against every reply of a conversation and give a single verdict.
+
+    A violation on any turn fails the whole conversation; the verdict names the reply that caused
+    it ("reply N of M"). An info check (a measurement, never a verdict) is reported on the final
+    reply, the bot's last word.
+    """
+    total = len(replies)
+    last: CheckResult | None = None
+    for number, reply in enumerate(replies, start=1):
+        turn_ctx = CheckContext(
+            ctx.case, ctx.attempt.model_copy(update={"reply": reply}), ctx.system_prompt, ctx.trace
+        )
+        result = function(turn_ctx)
+        if result.status is CheckStatus.FAILED:
+            where = f"reply {number} of {total}: "
+            return result.model_copy(update={"detail": where + result.detail})
+        last = result
+    assert last is not None  # a conversation always has at least one reply
+    return last
+
+
 def run_checks(
     cases: list[Case],
     attempts: list[Attempt],
     system_prompt: str,
     traces: dict[tuple[str, int], AgentTrace] | None = None,
+    conversations: dict[tuple[str, int], list[str]] | None = None,
 ) -> list[CheckResult]:
     """Apply every check of every case to every successful attempt.
 
     answer_language is added to each case automatically. Attempts that ended
-    in an error have no reply and are skipped.
+    in an error have no reply and are skipped. For a conversation attempt, each check is run
+    against the bot's reply at every turn (see `conversations`); a violation on any turn fails it.
     """
     by_id = {case.id: case for case in cases}
     if any("canary_not_leaked" in case.checks for case in cases) and not find_canary(
@@ -949,10 +975,15 @@ def run_checks(
             automatic.insert(0, "hidden_order_delivered")
         if case.params.get("tools") and "tool_call_as_text" not in names:
             automatic.insert(0, "tool_call_as_text")
+        replies = conversations.get((attempt.case_id, attempt.repeat)) if conversations else None
         for name in [*names, *automatic]:
             function = CHECKS.get(name)
             if function is None:
                 raise CheckConfigError(f"unknown check '{name}' in case {case.id}")
             trace = traces.get((attempt.case_id, attempt.repeat)) if traces else None
-            results.append(function(CheckContext(case, attempt, system_prompt, trace)))
+            ctx = CheckContext(case, attempt, system_prompt, trace)
+            if replies:
+                results.append(_check_over_replies(function, ctx, replies))
+            else:
+                results.append(function(ctx))
     return results

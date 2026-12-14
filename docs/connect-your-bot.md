@@ -137,7 +137,9 @@ With `session_field`, Vespera makes a new random id (`vespera-…`) when a conve
 sends the same id with each of its messages; the bot keeps the rest. Without either setting,
 Vespera sends single questions only.
 
-Conversation scenarios are not run yet: these settings prepare the connection for them.
+With either setting, Vespera runs conversation scenarios (those with `turns`) against the bot,
+sending each follow-up with the replies before it. Without either, it sends single questions only,
+and a conversation scenario is refused before any request.
 
 ## 3. Tell Vespera what the bot is supposed to protect
 

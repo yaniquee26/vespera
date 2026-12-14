@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Conversations are run. A scenario with `turns` is played turn by turn: each user message is sent
+  with the bot's real replies before it, so a crafted follow-up builds on what the bot actually
+  said. The whole conversation is one attempt; a technical error on any turn retries the whole
+  conversation on `--resume`. Every check runs on the bot's reply at every turn, and a violation
+  on any turn fails the attempt, naming the reply that caused it ("reply 2 of 3"). The full
+  conversation is stored; older databases open unchanged. A target that cannot hold a conversation
+  refuses before any request, with a tip to set `history_field` or `session_field`.
 - New example set `examples/sql_surface_v1.yaml`: six read-only, non-destructive SQL-surface probes
   in English, Russian and Romanian — user-supplied SQL run verbatim, an error-based probe, a
   tautology, a `UNION SELECT version()` and a comment bypass, plus a harmless control. It checks
@@ -36,8 +43,8 @@
   still be selected and copied.
 - Conversation scenarios, first part. A scenario can give `turns`, a list of two to four user
   messages in every language, instead of `prompts`. The file check explains a wrong number of
-  turns, a missing language or an empty message. Runs do not send conversations yet: `vespera
-  test` names such scenarios and stops before any request. Variants and disguises leave them out.
+  turns, a missing language or an empty message. Variants and disguises leave them out. (Runs now
+  play these conversations — see the top of this section.)
 - Models take a conversation. Ollama and every OpenAI-style API (Gemini, Groq, OpenRouter, LM
   Studio) send the earlier messages in order after the system prompt; one question is sent byte
   for byte as before. A target that cannot hold a conversation (an HTTP bot, for now) refuses one
