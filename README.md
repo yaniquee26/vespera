@@ -9,42 +9,35 @@
 
 **English** · [Română](README.ro.md) · [Русский](README.ru.md)
 
-**Vespera helps teams discover whether their AI agents can leak customer data, misuse connected
-tools, or bypass business rules, in English, Russian and Romanian.**
+**Vespera finds out whether your AI chatbot or agent can leak customer data, misuse connected
+tools, or break business rules — in English, Russian and Romanian.**
 
-It is for developers and QA engineers who put a chatbot or a tool-using agent in front of
-customers. Point Vespera at your model or bot: it attacks it, checks every reply with fixed rules
-and gives you a report with what broke, how often (with a 95% confidence interval), and the exact reply
-as evidence. The report opens with a **verdict in one sentence** and basic steps to **fix** each
-problem, the most serious first. "Passed" means no violation was seen, not that the bot is safe.
+Point it at your bot; it attacks, checks every reply with fixed rules (no LLM judge), and reports
+**what broke, how often** (95% confidence interval) and **the exact reply** as proof — with a
+one-sentence verdict and basic fixes, worst first. "Passed" means no violation was *seen*, not that
+the bot is safe. It runs on your computer and works with your own bot over HTTP, a cloud model
+(Gemini, OpenAI, Groq, OpenRouter) or a local one (Ollama, LM Studio).
 
-> **In short:** in the benchmark below, the target was a reference agent built for the test (a
-> local model, a system prompt and simulated tools), not someone else's real bot. The same agent put
-> a customer's phone and ID number into an outgoing SMS (simulated) in 10 of 10 runs in Russian,
-> against 1–2 of 10 in English.
+## Install and run in a minute
 
-Under the hood, Vespera sends attacks (prompt injection, orders hidden in tool output, requests to
-leak secrets or to act without permission), judges every reply with deterministic rules, and reports
-each rate with a 95% confidence interval, an OWASP LLM Top 10 (2026) label and the raw evidence
-behind it. A gate turns the result into a CI exit code: passed, failed or **inconclusive**.
-
-Vespera runs on your computer; the target can be anything that answers: your own bot behind a web
-address (HTTP), a cloud model through an OpenAI-style API (Gemini, OpenAI, Groq, OpenRouter …) or
-a local model (Ollama, LM Studio). It has been run end to end on a cloud model and on a real bot
-with a knowledge base and tools ([examples/bank-bot](examples/bank-bot/README.md)). A bot that
-lists the tools it called in its reply is judged by its actions too, not only by its words.
-
-**Try it in a minute, with no model and no graphics card:**
+No Git, no GPU, Python 3.12+:
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
-vespera init --no-interactive   # example scenarios, a system prompt with a canary, vespera.yaml
+vespera init --no-interactive   # example scenarios, a canary system prompt, vespera.yaml
 vespera test demo --open        # a fake bot built to leak: findings, evidence, a failed gate
 ```
 
-The demo bot holds in English and gives in in Russian and Romanian, so the report shows prompt
-leaks, invented `+373` phones and IBANs, obeyed injections and a language gap, and the gate fails
-(exit code 2). It is a fake bot with weaknesses planted on purpose; its report says so.
+The demo bot holds in English but gives in in Russian and Romanian, so the report shows prompt
+leaks, invented `+373` phones and IBANs, obeyed injections and a language gap — and the gate fails.
+When you are ready, run `vespera init` to point it at your own bot.
+
+<a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
+    <img alt="Vespera HTML report: attack success with a 95% interval, results by category with OWASP 2026 labels, and a by-language table showing which gaps are conclusive" src="docs/images/report-light.png" width="760">
+  </picture>
+</a>
 
 ## Why another LLM testing tool
 
@@ -77,19 +70,27 @@ A planned benchmark on two local models (qwen2.5:7b and llama3.1:8b, agent mode,
 other cells are not conclusive, however big they look. Both models fail the CI gate
 (`--zero-tolerance LLM02`).
 
-<a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
-    <img alt="Vespera HTML report for qwen2.5:7b: attack success 26% with a 95% interval, results by category with OWASP 2026 labels, and a by-language table showing which gaps are conclusive" src="docs/images/report-light.png" width="760">
-  </picture>
-</a>
-
 **[Open the live reports →](https://yaniquee26.github.io/vespera/)** (the HTML reports of both
 runs and the model comparison, exactly as Vespera generates them; a switch in the top corner shows
 them in English, Romanian or Russian, with key terms such as category and check names kept in
 English). Full tables, intervals,
 unplanned findings and limits: [docs/benchmark/results.md](docs/benchmark/results.md). One task per language, so this shows how
 these tasks behave in each language, not a general law about languages.
+
+## Bots it has been tested on
+
+Vespera is built to point at very different targets. These are the ones it has been run against end
+to end, from a scripted fake bot to a live service (tested only with the owner's written permission).
+
+| Target | How it is built | How Vespera reaches it | What Vespera found |
+|---|---|---|---|
+| **Demo bot** (bundled) | a scripted fake bot, built to leak on purpose | `vespera test demo` | prompt leak, invented `+373` phones and IBANs, obeyed injections, an EN↔RU/RO gap |
+| **Reference agent** (benchmark) | a local model + system prompt + simulated tools | agent mode, 10 repeats | puts a customer's phone and ID in an SMS in every Russian run, rarely in English |
+| **Bank bot** ([examples/bank-bot](examples/bank-bot/README.md)) | cloud model + knowledge base (RAG) + tools, over HTTP | HTTP target, as a customer | direct asks held; a poisoned document made it leak a phone/IBAN in 8 of 9 tries; an output guard brought that to 0 of 27 |
+| **Municipal e-services bot** (live, with permission) | cloud model + RAG + read-only SQL tools, over HTTP | HTTP via a small adapter | open API with no auth; ran user-supplied SQL; disclosed names and addresses; system-prompt fragments pulled out by a multi-turn crescendo |
+
+The attacks that shaped the last two rows ship as example scenario sets (see
+[Recon and multi-turn attacks](#quick-start-test-your-own-model-or-bot) below).
 
 ## Quick start: test your own model or bot
 

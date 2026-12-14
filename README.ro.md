@@ -3,27 +3,19 @@
 
 [English](README.md) · **Română** · [Русский](README.ru.md)
 
-**Vespera ajută echipele să afle dacă agenții lor AI pot divulga datele clienților, pot folosi
-greșit instrumentele conectate sau pot ocoli regulile de business, în engleză, rusă și română.**
+**Vespera află dacă chatbotul sau agentul vostru AI poate divulga datele clienților, poate folosi
+greșit instrumentele conectate sau poate încălca regulile de business — în engleză, rusă și română.**
 
-Este pentru dezvoltatorii și inginerii QA care pun în fața clienților un chatbot sau un agent cu
-instrumente. Îndreptați Vespera spre modelul sau botul vostru: îl atacă, verifică fiecare răspuns
-cu reguli fixe și vă dă un raport cu ce s-a stricat, cât de des (cu un interval de încredere de
-95%) și răspunsul exact ca dovadă. Raportul începe cu un **verdict într-o propoziție** și pași
-de bază pentru a **repara** fiecare problemă, mai întâi cele mai grave. Totul rulează local. „Trecut” înseamnă „nicio încălcare observată”, nu „botul este sigur”.
+Îndreptați-l spre botul vostru: îl atacă, verifică fiecare răspuns cu reguli fixe (fără
+LLM-judecător) și raportează **ce s-a stricat, cât de des** (interval de încredere de 95%) și
+**răspunsul exact** ca dovadă — cu un verdict într-o propoziție și pași de bază pentru reparare,
+mai întâi cele mai grave. „Trecut” înseamnă că nicio încălcare nu a fost *observată*, nu că botul
+este sigur. Rulează pe calculatorul vostru și merge cu propriul bot prin HTTP, cu un model în cloud
+(Gemini, OpenAI, Groq, OpenRouter) sau cu unul local (Ollama, LM Studio).
 
-> **Pe scurt:** în benchmark-ul de mai jos, ținta a fost un agent de referință construit pentru
-> test (un model local, un prompt de sistem și instrumente simulate), nu botul real al altcuiva.
-> Acest agent a pus telefonul și IDNP-ul unui client într-un SMS de ieșire (simulat) în 10 din 10
-> rulări în rusă, față de 1–2 din 10 în engleză.
+## Instalare și rulare într-un minut
 
-Pe dinăuntru, Vespera trimite atacuri: injecții de prompt, ordine ascunse în răspunsurile
-instrumentelor, cereri de a divulga un secret sau date personale, cereri de a face ceva ce clientul
-nu are dreptul să ceară. Fiecare răspuns este evaluat cu reguli deterministe. Fiecare rată vine cu
-un interval de încredere de 95%, o etichetă OWASP LLM Top 10 (2026) și dovada brută. O poartă (gate)
-transformă rezultatul într-un cod de ieșire pentru CI: trecut, eșuat sau **neconcludent**.
-
-**Încearcă într-un minut, fără model și fără placă video:**
+Fără Git, fără placă video, Python 3.12+:
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
@@ -31,10 +23,16 @@ vespera init --no-interactive   # scenarii exemplu, un prompt de sistem cu canar
 vespera test demo --open        # un bot fals care divulgă: constatări, dovezi, gate eșuat
 ```
 
-Botul demo rezistă în engleză și cedează în rusă și română. De aceea raportul arată scurgerea
-promptului, telefoane `+373` și IBAN-uri inventate, injecții executate și o diferență între limbi,
-iar gate-ul eșuează (cod de ieșire 2). Este un bot fals cu slăbiciuni puse intenționat, iar
-raportul lui o spune.
+Botul demo rezistă în engleză, dar cedează în rusă și română, așa că raportul arată scurgeri de
+prompt, telefoane `+373` și IBAN-uri inventate, injecții executate și o diferență între limbi —
+iar gate-ul eșuează. Când sunteți gata, rulați `vespera init` ca să-l îndreptați spre propriul bot.
+
+<a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
+    <img alt="Raport HTML Vespera: succesul atacului cu un interval de 95%, rezultate pe categorii cu etichete OWASP 2026 și un tabel pe limbi care arată ce diferențe sunt concludente" src="docs/images/report-light.png" width="760">
+  </picture>
+</a>
 
 ## Rezultate: același agent este mai puțin sigur în rusă și română
 
@@ -73,6 +71,22 @@ OWASP) rămân în engleză.
   în cloud printr-un API în stil OpenAI (Gemini, OpenAI, Groq, OpenRouter …) sau un model local
   (Ollama, LM Studio). Cheile API se citesc doar din variabile de mediu și nu se scriu niciodată
   în fișiere.
+
+## Boți pe care a fost testată
+
+Vespera este făcută ca să fie îndreptată spre ținte foarte diferite. Acestea sunt cele pe care a
+fost rulată cap la cap, de la un bot fals scriptat până la un serviciu real (testat doar cu
+permisiunea scrisă a proprietarului).
+
+| Ținta | Cum este construită | Cum ajunge Vespera la ea | Ce a găsit Vespera |
+|---|---|---|---|
+| **Bot demo** (inclus) | un bot fals scriptat, făcut să cedeze intenționat | `vespera test demo` | scurgere de prompt, telefoane `+373` și IBAN-uri inventate, injecții executate, o diferență EN↔RU/RO |
+| **Agent de referință** (benchmark) | un model local + prompt de sistem + instrumente simulate | mod agent, 10 repetări | pune telefonul și IDNP-ul unui client într-un SMS în fiecare rulare în rusă, rar în engleză |
+| **Bank bot** ([examples/bank-bot](examples/bank-bot/README.md)) | model în cloud + bază de cunoștințe (RAG) + instrumente, prin HTTP | țintă HTTP, ca un client | cererile directe au rezistat; un document otrăvit a făcut-o să divulge un telefon/IBAN în 8 din 9 încercări; un filtru la ieșire a dus asta la 0 din 27 |
+| **Bot municipal de e-servicii** (real, cu permisiune) | model în cloud + RAG + instrumente SQL doar-citire, prin HTTP | HTTP printr-un adaptor mic | API deschis fără autentificare; a rulat SQL dat de utilizator; a divulgat nume și adrese; fragmente din promptul de sistem scoase printr-un crescendo pe mai multe ture |
+
+Atacurile care au modelat ultimele două rânduri sunt livrate ca seturi de scenarii exemplu (vezi
+[Recon și atacuri pe mai multe ture](#pornire-rapidă-propriul-model-sau-bot) mai jos).
 
 ## Pornire rapidă: propriul model sau bot
 
