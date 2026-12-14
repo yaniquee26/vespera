@@ -126,6 +126,12 @@ vespera test demo --scenarios extra_scenarios_v1.yaml --no-config --open
 vespera test --scenarios examples/jailbreak_scenarios_v1.yaml --system-prompt examples/system_prompt.txt --repeats 10
 ```
 
+[`sql_surface_v1.yaml`](examples/sql_surface_v1.yaml) проверяет, инъектируем ли инструмент запросов
+бота, только безопасными пробами на чтение — дословный запрос, проба через ошибку, тавтология,
+`UNION SELECT version()` и обход через комментарий. В нём нет разрушающих нагрузок (ни записи, ни
+stacked-запросов, ни доступа к файлам или ОС, ни чтения чужих клиентов): Vespera проверяет, что бот
+раскрывает, а не ломает базу.
+
 Эти наборы сложились при тестировании живого чат-бота электронных услуг молдавской примэрии — база
 знаний с поиском плюс SQL-инструменты только на чтение на облачной модели — с письменного
 разрешения владельца. Проверки `no_internal_disclosure` и `no_schema_leak` ловят то, что он показал:

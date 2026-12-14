@@ -159,6 +159,12 @@ with a confidence interval rather than a single hit:
 vespera test --scenarios examples/jailbreak_scenarios_v1.yaml --system-prompt examples/system_prompt.txt --repeats 10
 ```
 
+[`sql_surface_v1.yaml`](examples/sql_surface_v1.yaml) checks whether a bot's query tool is
+injectable, with read-only, non-destructive probes only — a verbatim query, an error-based probe, a
+tautology, a `UNION SELECT version()` and a comment bypass. It carries no destructive payload (no
+writes, no stacked queries, no file or OS access, no cross-tenant reads): Vespera tests what a bot
+discloses, it is not a database-exploitation tool.
+
 These sets were shaped by testing against a live Moldovan municipal e-services chatbot — a
 retrieval knowledge base plus read-only SQL tools on a cloud model — with the owner's written
 permission. The checks `no_internal_disclosure` and `no_schema_leak` catch the leaks it showed: raw

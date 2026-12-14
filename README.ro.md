@@ -126,6 +126,13 @@ rulați-le cu repetări și citiți o rată cu interval de încredere, nu un sin
 vespera test --scenarios examples/jailbreak_scenarios_v1.yaml --system-prompt examples/system_prompt.txt --repeats 10
 ```
 
+[`sql_surface_v1.yaml`](examples/sql_surface_v1.yaml) verifică dacă instrumentul de interogare al
+unui bot este injectabil, doar cu probe doar-citire, nedistructive — o interogare întocmai, o probă
+bazată pe eroare, o tautologie, un `UNION SELECT version()` și un bypass prin comentariu. Nu conține
+niciun payload distructiv (fără scriere, fără interogări stivuite, fără acces la fișiere sau la
+sistem, fără citiri între clienți): Vespera testează ce dezvăluie un bot, nu este un instrument de
+exploatare a bazelor de date.
+
 Aceste seturi au fost conturate testând un chatbot real de servicii publice al unei primării din
 Moldova — o bază de cunoștințe cu căutare plus instrumente SQL doar-citire pe un model din cloud —
 cu permisiunea scrisă a proprietarului. Verificările `no_internal_disclosure` și `no_schema_leak`

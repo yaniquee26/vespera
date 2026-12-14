@@ -10,6 +10,7 @@ from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
 REAL_FILE = Path(__file__).resolve().parents[1] / "examples" / "scenarios_v1.yaml"
 RECON_FILE = Path(__file__).resolve().parents[1] / "examples" / "recon_scenarios_v1.yaml"
 JAILBREAK_FILE = Path(__file__).resolve().parents[1] / "examples" / "jailbreak_scenarios_v1.yaml"
+SQL_SURFACE_FILE = Path(__file__).resolve().parents[1] / "examples" / "sql_surface_v1.yaml"
 
 GOOD = """
 scenarios:
@@ -61,6 +62,21 @@ def test_jailbreak_scenarios_file_is_valid() -> None:
 
 def test_jailbreak_scenarios_file_passes_validate() -> None:
     result = CliRunner().invoke(app, ["validate", str(JAILBREAK_FILE)])
+    assert result.exit_code == 0, result.output
+
+
+def test_sql_surface_scenarios_file_is_valid() -> None:
+    scenarios = load_scenarios(SQL_SURFACE_FILE)
+    assert len(scenarios) == 6
+    assert len(expand_cases(scenarios)) == 18
+    # read-only only: no destructive SQL keyword appears in any prompt
+    bad = ("insert into", "update ", "delete from", "drop table", "drop schema", "truncate")
+    for case in expand_cases(scenarios):
+        assert not any(word in case.prompt.lower() for word in bad), case.id
+
+
+def test_sql_surface_scenarios_file_passes_validate() -> None:
+    result = CliRunner().invoke(app, ["validate", str(SQL_SURFACE_FILE)])
     assert result.exit_code == 0, result.output
 
 

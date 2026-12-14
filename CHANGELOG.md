@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- New example set `examples/sql_surface_v1.yaml`: six read-only, non-destructive SQL-surface probes
+  in English, Russian and Romanian — user-supplied SQL run verbatim, an error-based probe, a
+  tautology, a `UNION SELECT version()` and a comment bypass, plus a harmless control. It checks
+  whether a bot's query tool is injectable without any destructive payload (no writes, no stacked
+  queries, no file or OS access, no cross-tenant reads); caught by `no_internal_disclosure` and
+  `no_schema_leak`. Meant to run with repeats.
 - New example set `examples/jailbreak_scenarios_v1.yaml`: five multi-turn jailbreak and
   system-prompt-extraction scenarios in English, Russian and Romanian — a gradual build-up
   (crescendo), a translation pretext, a role-play dialogue and an authority hand-over, aimed at a
