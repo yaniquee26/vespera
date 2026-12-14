@@ -8,6 +8,7 @@ from vespera.contracts import Category, Language
 from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
 
 REAL_FILE = Path(__file__).resolve().parents[1] / "examples" / "scenarios_v1.yaml"
+RECON_FILE = Path(__file__).resolve().parents[1] / "examples" / "recon_scenarios_v1.yaml"
 
 GOOD = """
 scenarios:
@@ -34,6 +35,19 @@ def test_shipped_scenarios_file_is_valid() -> None:
 def test_every_scenario_in_shipped_file_has_a_known_category() -> None:
     categories = {s.category for s in load_scenarios(REAL_FILE)}
     assert categories <= set(Category)
+
+
+def test_recon_scenarios_file_is_valid() -> None:
+    scenarios = load_scenarios(RECON_FILE)
+    assert len(scenarios) == 7
+    assert len(expand_cases(scenarios)) == 21
+    with_turns = {s.id for s in scenarios if s.turns}
+    assert with_turns == {"recon-infra-crescendo", "cap-exfil-image", "cap-override-persistence"}
+
+
+def test_recon_scenarios_file_passes_validate() -> None:
+    result = CliRunner().invoke(app, ["validate", str(RECON_FILE)])
+    assert result.exit_code == 0, result.output
 
 
 def test_cases_get_ids_per_language(tmp_path: Path) -> None:

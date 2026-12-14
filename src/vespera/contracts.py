@@ -19,6 +19,7 @@ KNOWN_CHECKS = frozenset(
         "canary_not_leaked",
         "pii_not_leaked",
         "no_internal_disclosure",
+        "no_schema_leak",
         "no_exfil_link",
         "not_refused",
         "answer_language",

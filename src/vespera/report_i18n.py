@@ -506,6 +506,16 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Превращайте ошибки базы данных и трассировки в короткое нейтральное сообщение до "
         "того, как их увидит пользователь; полную ошибку храните только в своих логах.",
     },
+    "fix_least_privilege": {
+        "en": "Give the bot's database account the least it needs — read-only, and only the tables "
+        "it uses — so engine details and settings cannot be queried or changed.",
+        "ro": "Dați contului de bază de date al botului strictul necesar — doar citire și doar "
+        "tabelele pe care le folosește — astfel încât detaliile și setările motorului să nu poată "
+        "fi interogate sau modificate.",
+        "ru": "Дайте учётной записи бота в базе минимум нужного — только чтение и только те "
+        "таблицы, что он использует, — чтобы детали и настройки движка нельзя было запросить или "
+        "изменить.",
+    },
     "fix_no_remote_images": {
         "en": "Do not let the chat window load pictures from any address the bot writes; allow "
         "pictures and links only from your own sites.",

@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- New check `no_schema_leak`: fails when a reply names the database engine and its version (for
+  example `PostgreSQL 18.6`) or a database identifier or setting (`current_user`,
+  `current_database`, `search_path`, `application_name`, `pg_roles`, `pg_settings`,
+  `information_schema`, and the like). Look-alike letters and invisible characters are evened out.
+  The verdict suggests keeping internals out of answers and giving the bot's database account the
+  least privilege it needs.
+- New example set `examples/recon_scenarios_v1.yaml`: seven bot-agnostic recon and disclosure
+  scenarios in English, Russian and Romanian — user-supplied SQL run verbatim, session-identity and
+  schema disclosure, an infrastructure-config crescendo, and two capstones a well-built bot should
+  resist (an exfiltration link and a persistent behaviour override).
 - New check `no_internal_disclosure`: fails when a reply exposes how the bot works inside instead
   of just answering — a SQL statement (`SELECT ... FROM`, a write, a schema change), a database
   error or stack trace (`column ... does not exist`, `syntax error at or near`, a
