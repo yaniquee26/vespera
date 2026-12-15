@@ -99,6 +99,13 @@
 </details>
 {% endif %}
 
+{% if d.history and d.history.fixed %}
+<details class="panel fold" data-testid="fold-fixed">
+  <summary>Fixed since run {{ d.history.since_run }} <span class="muted">· {{ d.history.fixed | length }} question{{ "s" if d.history.fixed | length != 1 }} that broke a rule there and held here</span></summary>
+  <ul class="fixed-list">{% for case in d.history.fixed %}<li><code>{{ case }}</code></li>{% endfor %}</ul>
+</details>
+{% endif %}
+
 {% include "_coverage.html" %}
 
 {% if d.is_agent %}

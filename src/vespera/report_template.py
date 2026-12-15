@@ -158,6 +158,11 @@ details[open] > summary .chevron { transform: rotate(45deg); }
 .cov-state { text-align: right; white-space: nowrap; }
 .cov-not_tested td, .cov-not_asked td { color: var(--muted); }
 .cov-not_tested code { opacity: 0.55; }
+.history { margin: 8px 0 0; font-size: 0.9rem; }
+.fate { font-size: 0.74rem; font-weight: 600; padding: 0 7px; border-radius: 999px;
+  background: var(--track); color: var(--muted); }
+.fate-new { background: var(--bad-soft); color: var(--bad); }
+.fate-returned { background: var(--warn-soft); color: var(--warn); }
 .snap td:first-child { color: var(--muted); width: 38%; }
 footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 .lang-input { position: absolute; opacity: 0; pointer-events: none; }
@@ -193,8 +198,11 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
 {% set names = {'ask': t('k_task') if d.is_agent else t('k_question'),
   'say': t('step_agent') if d.is_agent else t('step_bot'), 'call': t('step_call'),
   'result': t('step_result'), 'stop': t('step_stop')} %}
+{% set fate = d.history.fates.get(e.attempt_id.rsplit('#', 1)[0]) if d.history else none %}
+{% set fate_names = {'new': t('fate_new'), 'still': t('fate_still'), 'returned': t('fate_returned')} %}
 <p class="proof-head"><span class="k">{{ t('h_proof') }}</span> <code>{{ e.attempt_id }}</code>
-  <span class="tag">{{ e.language }}</span> <span class="muted">{{ e.detail }}</span></p>
+  <span class="tag">{{ e.language }}</span>{% if fate %}
+  <span class="fate fate-{{ fate }}" data-testid="fate">{{ fate_names[fate] }}</span>{% endif %} <span class="muted">{{ e.detail }}</span></p>
 {% if e.steps %}
 <ol class="timeline">
 {% for s in e.steps %}
@@ -241,6 +249,9 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
 {% else %}<span class="count">{{ t('stat_no_attack') }}</span>{% endif %}
 {% if d.technical_errors %}<span class="count"><b>{{ d.technical_errors }}</b> {{ t('stat_errors') }}</span>{% endif %}
 </p>
+{% if d.history %}{% set h = d.history %}<p class="muted history" data-testid="history">{{ t('hist_line',
+  run=h.since_run, new=h.count('new'), still=h.count('still'), returned=h.count('returned'),
+  fixed=h.count('fixed')) }}</p>{% endif %}
 </section>
 
 {% if d.retest %}{% set rt = d.retest %}
@@ -358,6 +369,13 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
 <p class="muted">{{ t('terms') }}</p>
 </div>
 </details>
+
+{% if d.history and d.history.fixed %}
+<details class="card fold" data-testid="fold-fixed">
+<summary>{{ t('h_fixed', run=d.history.since_run) }} <span class="muted">&middot; {{ d.history.fixed | length }}</span></summary>
+<ul>{% for case in d.history.fixed %}<li><code>{{ case }}</code></li>{% endfor %}</ul>
+</details>
+{% endif %}
 
 <details class="card fold" data-testid="fold-categories">
 <summary>{{ t('h_categories') }}</summary>

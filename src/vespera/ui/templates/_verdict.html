@@ -18,6 +18,11 @@
       {% endif %}
       {% if d.technical_errors %}<span class="count"><b>{{ d.technical_errors }}</b> technical errors</span>{% endif %}
     </p>
+    {% if d.history %}{% set h = d.history %}
+    <p class="muted small history" data-testid="history">Since run <a href="/runs/{{ h.since_run }}">{{ h.since_run }}</a> of the same bot:
+      <b>{{ h.count("new") }}</b> new · <b>{{ h.count("still") }}</b> still failing · <b>{{ h.count("returned") }}</b> back again ·
+      <b>{{ h.count("fixed") }}</b> fixed <span title="questions that broke a rule">(questions)</span></p>
+    {% endif %}
   </div>
   {% include "_gate_mark.html" %}
 </section>

@@ -474,6 +474,24 @@ TEXT: dict[str, dict[str, str]] = {
         "ro": "Vespera nu verifică",
         "ru": "Vespera не проверяет",
     },
+    "hist_line": {
+        "en": "Since run {run} of the same bot: {new} new &middot; {still} still failing "
+        "&middot; {returned} back again &middot; {fixed} fixed (questions that broke a rule).",
+        "ro": "Față de rularea {run} a aceluiași bot: {new} noi &middot; {still} încă eșuează "
+        "&middot; {returned} revenite &middot; {fixed} reparate (întrebări care au încălcat o "
+        "regulă).",
+        "ru": "С прогона {run} того же бота: {new} новых &middot; {still} всё ещё "
+        "проваливаются &middot; {returned} вернулись &middot; {fixed} исправлено (вопросы, на "
+        "которых нарушено правило).",
+    },
+    "fate_new": {"en": "new", "ro": "nou", "ru": "новая"},
+    "fate_still": {"en": "still failing", "ro": "încă eșuează", "ru": "осталась"},
+    "fate_returned": {"en": "back again", "ro": "a revenit", "ru": "вернулась"},
+    "h_fixed": {
+        "en": "Fixed since run {run}",
+        "ro": "Reparate față de rularea {run}",
+        "ru": "Исправлено с прогона {run}",
+    },
     "h_details": {"en": "Details", "ro": "Detalii", "ru": "Подробности"},
     "h_how": {
         "en": "How to read this page",

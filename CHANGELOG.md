@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- The life of findings across runs: each run is set against the earlier runs of the same target
+  (model name or bot address) on the same scenario file, and every question that broke a rule is
+  marked new, still failing or back again, while the ones that broke a rule last time and held
+  now are listed as fixed. Shown as a line in the verdict strip and as marks on the proof in Studio
+  and in the HTML report (EN/RO/RU), with the fixed questions folded under Details, and as
+  `history` in `results.json`. A retest counts as a run; a question a run did not ask has no mark.
 - OWASP coverage map: every risk of the OWASP Top 10 for LLM Applications 2026 (LLM01–LLM10, the
   full list now in `taxonomy.LLM_RISKS`, checked against genai.owasp.org) and for Agentic
   Applications 2026 (ASI01–ASI10), each marked broken, held, not in this run (Vespera has questions

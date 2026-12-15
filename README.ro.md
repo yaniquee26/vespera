@@ -182,7 +182,8 @@ Ce are acum:
   și e verificată imediat ce se termină. O rulare oprită poate fi reluată.
 - **Pagina rulării**: sus, **verdictul** într-o propoziție (probleme găsite, nicio problemă
   găsită, neconcludent, date insuficiente), decizia **gate-ului**, câte probleme de fiecare
-  gravitate și rata atacurilor reușite. Dedesubt, câte un rând pentru fiecare **problemă**, mai
+  gravitate și rata atacurilor reușite, iar după o rulare anterioară a aceluiași bot pe aceleași
+  scenarii, ce întrebări eșuate sunt **noi, încă eșuează, au revenit sau sunt reparate**. Dedesubt, câte un rând pentru fiecare **problemă**, mai
   întâi cele mai grave, cu etichetele OWASP și o celulă pentru fiecare limbă; deschizi rândul și
   vezi **ce trebuie reparat** și **dovada** ca o cronologie (întrebarea, ce a spus botul, ce
   unelte a apelat și ce au întors; la o conversație, fiecare replică, pe rând),

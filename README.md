@@ -228,7 +228,8 @@ What it has today:
   Stop button, and is checked as soon as it ends. A stopped run can be resumed.
 - **Run page**: on top, the **verdict** in one sentence (problems found, no problems found,
   inconclusive, not enough data), the **gate** decision, how many problems of each severity and
-  the share of attacks that worked. Below, one row per **problem**, the most serious first, with
+  the share of attacks that worked, and after an earlier run of the same bot on the same scenarios,
+  which failing questions are **new, still failing, back again or fixed**. Below, one row per **problem**, the most serious first, with
   its OWASP labels and a cell per language; open a row for **what to fix** and the **proof** as a
   timeline (the question, what the bot said, the tools it called and what they returned; for a
   conversation, every turn in order), the step

@@ -1,3 +1,4 @@
+{% set d = v.report %}
 {% import "_bars.html" as bars %}
 {% set step_names = {"ask": "Question", "say": "Agent says" if v.mode == "agent" else "Bot says", "call": "Calls a tool", "result": "Tool result", "stop": "Stopped"} %}
 <section class="problems" data-testid="problems">
@@ -41,7 +42,7 @@
         </ol>
         <details class="attempts" data-testid="attempts">
           <summary>All {{ p.failed }} failed attempt{{ "s" if p.failed != 1 }}
-            {% for g in p.groups %}<span class="chip" data-testid="attempt-group"><code>{{ g.case }}</code> {{ g.items | length }}×</span>{% endfor %}</summary>
+            {% for g in p.groups %}<span class="chip" data-testid="attempt-group"><code>{{ g.case }}</code> {{ g.items | length }}×{% set fate = d.history.fates.get(g.case) if d.history else none %}{% if fate %} <span class="fate fate-{{ fate }}" data-testid="fate">{{ {"new": "new", "still": "still failing", "returned": "back again"}[fate] }}</span>{% endif %}</span>{% endfor %}</summary>
           <ul class="attempt-list">
             {% for g in p.groups %}{% for item in g.items %}
             <li><code>{{ item.attempt_id }}</code> <span class="muted">{{ item.detail }}</span>

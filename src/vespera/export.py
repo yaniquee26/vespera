@@ -15,6 +15,7 @@ from urllib.parse import unquote_plus
 from vespera.checks import IBAN_MD_RE, LOCAL_PHONE_RE, PHONE_RE, URL_RE, link_carries
 from vespera.contracts import Attempt, Case, Category, CheckResult, CheckStatus, Snapshot
 from vespera.gate import GateResult
+from vespera.history import Fate
 from vespera.normalize import plain, skeleton
 from vespera.report import EvidenceView, ReportData
 from vespera.stats import Rate, attempt_verdicts
@@ -210,6 +211,14 @@ def build_results(
             for row in data.coverage
         ],
     }
+    if data.history is not None:
+        result["history"] = {
+            "since_run": data.history.since_run,
+            **{
+                fate.value: [case for case, f in data.history.fates.items() if f is fate]
+                for fate in Fate
+            },
+        }
     if gate is not None:
         result["gate"] = {
             "status": gate.status.value,

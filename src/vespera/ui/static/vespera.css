@@ -406,6 +406,11 @@ details[open] > summary .chevron { transform: rotate(45deg); }
 .cov-state { text-align: right; white-space: nowrap; }
 .cov-not_tested td, .cov-not_asked td { color: var(--muted); }
 .cov-not_tested .tag { opacity: 0.55; }
+.history { margin: 6px 0 0; }
+.fate { font-size: 0.72rem; font-weight: 600; padding: 0 6px; border-radius: 999px; background: var(--track); color: var(--muted); }
+.fate-new { background: var(--bad-soft); color: var(--bad); }
+.fate-returned { background: var(--warn-soft); color: var(--warn); }
+.fixed-list { columns: 2 220px; }
 .fold { padding: 0; }
 .fold > summary { cursor: pointer; padding: 13px 20px; font-weight: 500; }
 .fold > summary .muted { font-weight: 400; }

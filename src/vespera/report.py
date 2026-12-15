@@ -15,6 +15,7 @@ from vespera.contracts import HARMLESS, Category, CheckStatus, Language, Snapsho
 from vespera.coverage import CategoryShare, RiskCoverage, build_coverage
 from vespera.demo import DEMO_MODEL
 from vespera.findings import build_findings, split_attempt_id
+from vespera.history import History, build_history
 from vespera.report_i18n import LANGUAGE_NAMES, translated
 from vespera.report_template import TEMPLATE
 from vespera.retest import Retest, build_retest
@@ -198,6 +199,8 @@ class ReportData:
     attack_by_language: dict[str, Rate] = field(default_factory=dict)
     # every risk of both OWASP lists: broken, held, not asked in this run, or not tested at all
     coverage: tuple[RiskCoverage, ...] = ()
+    # the fate of each finding since the last run of the same target and scenario file
+    history: History | None = None
 
     @property
     def is_demo(self) -> bool:
@@ -341,6 +344,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         coverage=build_coverage(
             CategoryShare(Category(row.key), row.label, row.rate.k, row.rate.n) for row in rows
         ),
+        history=build_history(storage, run_id),
     )
 
 
