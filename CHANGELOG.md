@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- OWASP coverage map: every risk of the OWASP Top 10 for LLM Applications 2026 (LLM01–LLM10, the
+  full list now in `taxonomy.LLM_RISKS`, checked against genai.owasp.org) and for Agentic
+  Applications 2026 (ASI01–ASI10), each marked broken, held, not in this run (Vespera has questions
+  for it) or not tested by Vespera. Folded under Details in the HTML report (EN/RO/RU) and in
+  Studio, and as `coverage` in `results.json`, so a clean run is not read as safe from everything.
 - The HTML report reads like the run page of Studio, with no script: a verdict strip (problems by
   severity, the share of attacks that worked with its interval), then one row per problem, the
   most serious first and open, holding what to fix and the proof as a timeline (every turn of a

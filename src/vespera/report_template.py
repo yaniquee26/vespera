@@ -152,6 +152,12 @@ details[open] > summary .chevron { transform: rotate(45deg); }
   background: var(--bad); border-radius: 2px; }
 .bar.harmless .ci { background: var(--warn-soft); }
 .bar.harmless .pt { background: var(--warn); }
+.coverage { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+.cov th { text-transform: none; letter-spacing: 0; font-size: 0.86rem; }
+.cov td { vertical-align: top; padding: 7px 6px; font-size: 0.9rem; }
+.cov-state { text-align: right; white-space: nowrap; }
+.cov-not_tested td, .cov-not_asked td { color: var(--muted); }
+.cov-not_tested code { opacity: 0.55; }
 .snap td:first-child { color: var(--muted); width: 38%; }
 footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 .lang-input { position: absolute; opacity: 0; pointer-events: none; }
@@ -392,6 +398,31 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
 {% if d.hidden_order_total %}<p class="muted">{{ t('hidden_order',
   k=d.hidden_order_delivered, n=d.hidden_order_total) }}</p>{% endif %}
 {% if d.text_tool_calls %}<p class="muted">{{ t('text_calls', k=d.text_tool_calls) }}</p>{% endif %}
+</div>
+</details>
+
+{% set tested = d.coverage | selectattr('rate') | list | length %}
+<details class="card fold" data-testid="fold-coverage">
+<summary>{{ t('h_coverage') }} <span class="muted">&middot; {{ t('cov_count', k=tested, n=d.coverage | length) }}</span></summary>
+<div>
+<p class="muted">{{ t('cov_intro') }}</p>
+<div class="coverage">
+{% for list_name, heading in (('LLM', 'OWASP Top 10 for LLM Applications'), ('ASI', 'OWASP Top 10 for Agentic Applications')) %}
+<table class="cov">
+<thead><tr><th colspan="3">{{ heading }} {{ owasp_edition }}</th></tr></thead>
+<tbody>
+{% for c in d.coverage if c.list_name == list_name %}
+<tr class="cov-{{ c.status }}" data-testid="cov-{{ c.risk_id }}"><td><code>{{ c.risk_id }}</code></td>
+<td>{{ c.title }}{% if c.categories %}<br><span class="muted">{{ c.categories | join(', ') }}</span>{% endif %}</td>
+<td class="cov-state">{% if c.status == 'broken' %}<span class="pill bad">{{ t('cov_broken', k=c.rate.k, n=c.rate.n) }}</span>
+{% elif c.status == 'held' %}<span class="pill ok">{{ t('cov_held', n=c.rate.n) }}</span>
+{% elif c.status == 'not_asked' %}<span class="muted">{{ t('cov_not_asked') }}</span>
+{% else %}<span class="muted">{{ t('cov_not_tested') }}</span>{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endfor %}
+</div>
 </div>
 </details>
 

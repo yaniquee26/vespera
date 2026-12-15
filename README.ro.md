@@ -189,7 +189,9 @@ Ce are acum:
   cu pasul care a încălcat regula marcat și dovezile evidențiate
   (canary, `+373`, IBAN, IDNP). Apoi **harta limbilor** EN/RO/RU, cu diferențele concludente
   marcate. Pliate jos: setările gate-ului (schimbi limitele și vezi verdictul imediat, apoi
-  copiezi aceeași comandă pentru CI), categoriile fără reguli încălcate, limba răspunsului,
+  copiezi aceeași comandă pentru CI), categoriile fără reguli încălcate, **acoperirea OWASP**
+  (toate riscurile listelor LLM și Agentic 2026: încălcat, respectat, nu în această rulare sau
+  Vespera nu verifică; aceeași hartă e în raportul HTML și în `results.json`), limba răspunsului,
   condițiile rulării. Descărcarea mascată a raportului, `results.json` și JUnit.
 - **Compare**: două rulări pe categorii, fiecare diferență marcată concludentă sau nu.
 - **Targets**: boți și modele salvate cu **Test connection** (cererea exactă cu cheia mascată,

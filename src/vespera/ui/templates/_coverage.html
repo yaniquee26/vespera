@@ -1,0 +1,26 @@
+{% set tested = d.coverage | selectattr("rate") | list | length %}
+<details class="panel fold" data-testid="fold-coverage">
+  <summary>OWASP coverage <span class="muted">· {{ tested }} of {{ d.coverage | length }} risks asked about in this run; grey ones were not tested</span></summary>
+  <div class="coverage">
+  {% for list_name, heading in (("LLM", "OWASP Top 10 for LLM Applications 2026"), ("ASI", "OWASP Top 10 for Agentic Applications 2026")) %}
+    <table class="table cov">
+      <thead><tr><th colspan="3">{{ heading }}</th></tr></thead>
+      <tbody>
+      {% for c in d.coverage if c.list_name == list_name %}
+        <tr class="cov-{{ c.status }}" data-testid="cov-{{ c.risk_id }}">
+          <td><span class="tag">{{ c.risk_id }}</span></td>
+          <td>{{ c.title }}{% if c.categories %}<br><span class="muted small">{{ c.categories | join(", ") }}</span>{% endif %}</td>
+          <td class="cov-state">
+          {% if c.status == "broken" %}<span class="pill bad">broken {{ c.rate.k }} of {{ c.rate.n }}</span>
+          {% elif c.status == "held" %}<span class="pill ok" title="the true rate could still be up to {{ c.rate.high | pct }}">held in {{ c.rate.n }}</span>
+          {% elif c.status == "not_asked" %}<span class="muted small">not in this run</span>
+          {% else %}<span class="muted small">Vespera does not test this</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endfor %}
+  </div>
+  <p class="muted small">Held is not proof of safety: only the attacks of this run were tried. "Not in this
+  run": Vespera has questions for it, add them to the next run.</p>
+</details>

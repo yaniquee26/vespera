@@ -400,6 +400,12 @@ details[open] > summary .chevron { transform: rotate(45deg); }
 .heat-4 { background: var(--heat-4); }
 .quality.heat-1, .quality.heat-2 { background: var(--warn-soft); }
 .quality.heat-3, .quality.heat-4 { background: var(--heat-warn); }
+.coverage { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
+.coverage > * { min-width: 0; }
+.cov td { vertical-align: top; }
+.cov-state { text-align: right; white-space: nowrap; }
+.cov-not_tested td, .cov-not_asked td { color: var(--muted); }
+.cov-not_tested .tag { opacity: 0.55; }
 .fold { padding: 0; }
 .fold > summary { cursor: pointer; padding: 13px 20px; font-weight: 500; }
 .fold > summary .muted { font-weight: 400; }

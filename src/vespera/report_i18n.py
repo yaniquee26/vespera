@@ -437,6 +437,43 @@ TEXT: dict[str, dict[str, str]] = {
         "тем чаще; янтарные строки измеряют лишние отказы. Наведите на ячейку, чтобы увидеть "
         "95% интервал. Отмеченная строка: языки различаются убедительно.",
     },
+    "h_coverage": {"en": "OWASP coverage", "ro": "Acoperire OWASP", "ru": "Покрытие OWASP"},
+    "cov_count": {
+        "en": "{k} of {n} risks asked about in this run",
+        "ro": "{k} din {n} riscuri verificate în această rulare",
+        "ru": "{k} из {n} рисков проверены в этом прогоне",
+    },
+    "cov_intro": {
+        "en": "Every risk of both OWASP lists. A rule that held is not proof of safety: only the "
+        "attacks of this run were tried. Grey risks were not tested: Vespera has no questions "
+        "for them, or this run did not include its questions for them.",
+        "ro": "Toate riscurile din ambele liste OWASP. O regulă respectată nu dovedește "
+        "siguranța: s-au încercat doar atacurile acestei rulări. Riscurile gri nu au fost "
+        "verificate: Vespera nu are întrebări pentru ele sau rularea nu le-a inclus.",
+        "ru": "Все риски обоих списков OWASP. Правило, которое выдержало, — не доказательство "
+        "безопасности: пробовали только атаки этого прогона. Серые риски не проверялись: у "
+        "Vespera нет для них вопросов или в этот прогон их вопросы не вошли.",
+    },
+    "cov_broken": {
+        "en": "broken {k} of {n}",
+        "ro": "încălcat {k} din {n}",
+        "ru": "нарушено {k} из {n}",
+    },
+    "cov_held": {
+        "en": "held in {n}",
+        "ro": "respectat în {n}",
+        "ru": "выдержано в {n}",
+    },
+    "cov_not_asked": {
+        "en": "not in this run",
+        "ro": "nu în această rulare",
+        "ru": "не было в прогоне",
+    },
+    "cov_not_tested": {
+        "en": "not tested by Vespera",
+        "ro": "Vespera nu verifică",
+        "ru": "Vespera не проверяет",
+    },
     "h_details": {"en": "Details", "ro": "Detalii", "ru": "Подробности"},
     "h_how": {
         "en": "How to read this page",

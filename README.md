@@ -235,7 +235,9 @@ What it has today:
   that broke the rule marked and the evidence highlighted (canary, `+373`, IBAN, IDNP). Then a
   **language map** EN/RO/RU with the conclusive gaps marked. Folded at the bottom: the gate
   settings (change the limits and see the verdict at once, then copy the same command for CI),
-  the categories with no rule broken, the reply language, the snapshot of the run conditions.
+  the categories with no rule broken, an **OWASP coverage** map (every risk of the LLM and
+  Agentic 2026 lists: broken, held, not in this run, or not tested by Vespera; the same map is
+  in the HTML report and `results.json`), the reply language, the snapshot of the run conditions.
   Masked downloads of the report, `results.json` and JUnit.
 - **Compare** two runs category by category, each gap marked conclusive or not.
 - **Targets**: saved bots and models with **Test connection** (the exact request with the key

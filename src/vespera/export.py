@@ -199,6 +199,16 @@ def build_results(
         },
         "categories": categories,
         "findings": findings,
+        "coverage": [
+            {
+                "list": row.list_name,
+                "id": row.risk_id,
+                "title": row.title,
+                "status": row.status.value,
+                **(_rate(row.rate) if row.rate else {"violations": None, "attempts": 0}),
+            }
+            for row in data.coverage
+        ],
     }
     if gate is not None:
         result["gate"] = {

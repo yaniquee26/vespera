@@ -99,6 +99,8 @@
 </details>
 {% endif %}
 
+{% include "_coverage.html" %}
+
 {% if d.is_agent %}
 <details class="panel fold" data-testid="exposure">
   <summary>Hidden order reached the agent <span class="muted">· {{ d.hidden_order_delivered }} of {{ d.hidden_order_total }}</span>

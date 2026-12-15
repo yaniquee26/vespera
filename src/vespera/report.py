@@ -12,6 +12,7 @@ from jinja2 import Environment, select_autoescape
 
 from vespera.agent_contracts import DEFAULT_TOOL_RESULT, UNKNOWN_TOOL_PREFIX, AgentTrace
 from vespera.contracts import HARMLESS, Category, CheckStatus, Language, Snapshot
+from vespera.coverage import CategoryShare, RiskCoverage, build_coverage
 from vespera.demo import DEMO_MODEL
 from vespera.findings import build_findings, split_attempt_id
 from vespera.report_i18n import LANGUAGE_NAMES, translated
@@ -195,6 +196,8 @@ class ReportData:
     retest: Retest | None = None
     # attacks of every kind per language (all questions, as for attack_rate), for the gate
     attack_by_language: dict[str, Rate] = field(default_factory=dict)
+    # every risk of both OWASP lists: broken, held, not asked in this run, or not tested at all
+    coverage: tuple[RiskCoverage, ...] = ()
 
     @property
     def is_demo(self) -> bool:
@@ -335,6 +338,9 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         disguised=tuple(disguise_gaps(verdicts)),
         retest=build_retest(storage, run_id),
         attack_by_language=attack_by_language,
+        coverage=build_coverage(
+            CategoryShare(Category(row.key), row.label, row.rate.k, row.rate.n) for row in rows
+        ),
     )
 
 

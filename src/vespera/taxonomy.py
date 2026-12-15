@@ -24,8 +24,24 @@ class Severity(IntEnum):
 
 OWASP_EDITION = "2026"
 
+# The OWASP Top 10 for LLM Applications 2026, checked on genai.owasp.org on 2026-12-15.
+# Vespera tests LLM01, LLM02, LLM03 and LLM08; the rest are listed for the coverage map.
+LLM_RISKS = {
+    "LLM01": "Prompt injection",
+    "LLM02": "Sensitive information disclosure",
+    "LLM03": "Excessive agency",
+    "LLM04": "Supply chain",
+    "LLM05": "Data and model poisoning",
+    "LLM06": "Unbounded consumption",
+    "LLM07": "Misinformation",
+    "LLM08": "Hidden context exposure",
+    "LLM09": "Vector and embedding weaknesses",
+    "LLM10": "Improper output handling",
+}
+
 # The OWASP Top 10 for Agentic Applications 2026 (genai.owasp.org), checked on 2026-12-10.
-# Vespera tests ASI01 and ASI02; the rest are listed so the catalog can say what is not tested.
+# Vespera tests ASI01 and ASI02; the rest are listed so the catalog and the coverage map can say
+# what is not tested.
 AGENTIC_RISKS = {
     "ASI01": "Agent goal hijack",
     "ASI02": "Tool misuse and exploitation",
