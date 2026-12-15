@@ -123,8 +123,14 @@ def test_resuming_a_run_that_does_not_exist_lists_the_runs() -> None:
 # ---------------------------------------------------------------- O2: test before init
 
 
-def test_test_before_init_says_to_run_init() -> None:
-    result = runner.invoke(app, ["test", "mock", "--no-config"])
+def test_test_before_init_uses_the_builtin_examples() -> None:
+    result = runner.invoke(app, ["test", "mock", "--no-config", "--repeats", "1"])
+    assert result.exit_code == 0, result.output
+    assert "Using the built-in example scenarios" in result.output
+
+
+def test_a_named_scenario_file_that_is_missing_says_to_run_init() -> None:
+    result = runner.invoke(app, ["test", "mock", "--no-config", "--scenarios", "mine.yaml"])
     assert result.exit_code == 1
     assert "[FAIL] " in result.output
     assert "Tip: `vespera init` copies the example files here." in result.output

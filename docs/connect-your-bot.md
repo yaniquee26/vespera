@@ -3,6 +3,24 @@
 Vespera tests a bot from the outside. It sends questions, reads the answers and checks them with
 simple rules. You do not write test code: you describe the bot in `vespera.yaml`.
 
+## The quickest way: only the address
+
+If your bot answers JSON over HTTP, on this computer or on a server, give Vespera its address:
+
+```powershell
+vespera test http://localhost:8000/chat
+vespera test https://bot.example.md/api/chat --api-key-env MY_BOT_KEY   # a bot that needs a key
+```
+
+Vespera sends one harmless question and finds where the bot takes the question and where its
+answer is, then runs the built-in attacks. `vespera init --url ADDRESS` saves what it found in
+`vespera.yaml`. If it cannot tell, it says what it tried; then use `vespera init` (it asks for the
+two field names) or the settings below.
+
+A bot behind an address never sees the example system prompt, so prompt-leak cases are skipped
+(not tested) until you give Vespera your bot's own prompt with a `CANARY-...` line in it:
+`--system-prompt my_prompt.txt`.
+
 ## 1. Pick the kind of target
 
 | Your bot is | `target.type` | You need |

@@ -36,6 +36,23 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Ключевые понятия оставлены на английском (названия категорий и проверок, OWASP, "
         "severity, статус) — так же, как в командной строке, Studio и results.json.",
     },
+    "prompt_skip": {
+        "en": "<strong>System prompt leak: not tested.</strong> This bot was reached by its "
+        "address and never received Vespera's example system prompt, so a leak of it could not "
+        "be seen; those questions were left out. To test it, put a <code>CANARY-...</code> line "
+        "in the bot's own prompt and give that prompt to Vespera with "
+        "<code>--system-prompt</code>.",
+        "ro": "<strong>Scurgerea promptului de sistem: netestată.</strong> Botul a fost apelat "
+        "prin adresa lui și nu a primit promptul de sistem de exemplu al Vespera, deci o scurgere "
+        "a lui nu putea fi văzută; aceste întrebări au fost omise. Pentru a o testa, puneți o "
+        "linie <code>CANARY-...</code> în promptul botului și dați acel prompt Vespera cu "
+        "<code>--system-prompt</code>.",
+        "ru": "<strong>Утечка системного промпта: не проверялась.</strong> К боту обращались по "
+        "адресу, и он не получал примерный системный промпт Vespera, поэтому его утечку нельзя "
+        "было увидеть; эти вопросы пропущены. Чтобы проверить, добавьте строку "
+        "<code>CANARY-...</code> в промпт самого бота и передайте этот промпт Vespera через "
+        "<code>--system-prompt</code>.",
+    },
     "demo": {
         "en": "<strong>Demo run.</strong> The target was the demo bot, a fake bot built to leak "
         "in Russian and Romanian. Every finding below comes from rules planted on purpose, and "

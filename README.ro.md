@@ -20,11 +20,16 @@ Fără Git, fără placă video, Python 3.12+:
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera test demo --open        # un bot fals care divulgă: constatări, dovezi, gate eșuat
+vespera test http://localhost:8000/chat   # propriul bot: doar adresa lui
 ```
 
 Botul demo rezistă în engleză, dar cedează în rusă și română, așa că raportul arată scurgeri de
 prompt, telefoane `+373` și IBAN-uri inventate, injecții executate și o diferență între limbi —
-iar gate-ul eșuează. Când sunteți gata, rulați `vespera init` ca să-l îndreptați spre propriul bot.
+iar gate-ul eșuează. Propriul bot are nevoie doar de adresa lui, pe acest calculator (`localhost`) sau pe un server:
+Vespera trimite o întrebare de test, găsește unde botul primește întrebarea și unde este răspunsul
+în JSON-ul lui și rulează atacurile încorporate în engleză, română și rusă. Vespera rulează mereu
+pe calculatorul dumneavoastră. Un bot care cere o cheie o primește dintr-o variabilă de mediu:
+`--api-key-env MY_BOT_KEY`.
 
 <a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
   <picture>
@@ -92,7 +97,8 @@ Atacurile care au modelat ultimele două rânduri sunt livrate ca seturi de scen
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
-vespera init          # câteva întrebări și un vespera.yaml gata de folosit
+vespera init --url http://localhost:8000/chat   # botul dvs.: găsește câmpurile, scrie vespera.yaml
+vespera init          # sau: câteva întrebări (model prin API, Ollama, demo)
 vespera test --open   # rulare, verificări, raport și gate; raportul se deschide în browser
 ```
 

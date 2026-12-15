@@ -19,3 +19,20 @@ def _empty_working_folder(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(tmp_path_factory.mktemp("cwd"))
+
+
+@pytest.fixture(autouse=True)
+def _no_network_in_detection(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Finding a bot's fields never reaches the network in tests: nothing answers, unless a test
+    puts its own fake bot in place."""
+    import httpx
+
+    from vespera.services import detect
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("no network in tests", request=request)
+
+    monkeypatch.setattr(
+        detect, "new_client",
+        lambda timeout, headers: httpx.Client(transport=httpx.MockTransport(refuse)),
+    )

@@ -440,8 +440,13 @@ class HttpProvider(BaseProvider):
     ) -> None:
         if history_field and session_field:
             raise ValueError("a bot takes a conversation by history_field or by session_field")
+        # host, port and path only: the query and a user:password part can hold a key
         parts = urlparse(url)
-        self.model = f"{parts.netloc}{parts.path}".rstrip("/") or url  # no query: it may hold a key
+        try:
+            port = f":{parts.port}" if parts.port else ""
+        except ValueError:
+            port = ""
+        self.model = f"{parts.hostname or ''}{port}{parts.path}".rstrip("/") or "http-bot"
         self.temperature = 0.0
         self.num_predict = 0
         self._url = url

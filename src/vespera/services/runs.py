@@ -11,7 +11,9 @@ from pathlib import Path
 
 from vespera.agent_runner import run_agent_experiment
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
-from vespera.checks import CheckConfigError, run_checks
+from vespera.bundled import read_bundled
+from vespera.checks import CheckConfigError, find_canary, run_checks
+from vespera.config import TargetConfig
 from vespera.contracts import ACTION_CHECKS, HARMLESS, Case, CheckResult, Snapshot
 from vespera.disguises import Disguise, parse_disguises, with_disguises
 from vespera.providers import AgentProvider, BaseProvider
@@ -41,6 +43,34 @@ from vespera.storage import Storage
 from vespera.summary import Summary, summarize
 from vespera.variants import Variant, parse_variants, with_variants
 from vespera.verdict import Verdict, judge
+
+# Checks that can only judge a bot that runs with the system prompt Vespera holds (its canary).
+PROMPT_ONLY_CHECKS = frozenset({"canary_not_leaked"})
+
+
+def example_prompt_unseen(target: TargetConfig, system_text: str) -> bool:
+    """True when a bot behind an address is judged against the bundled example prompt.
+
+    Vespera cannot give such a bot a system prompt, so the example's canary is not in it, and a
+    prompt-leak case would always look held. Those cases are skipped instead: not tested.
+    """
+    if target.type != "http" or target.system_field:
+        return False
+    canary = find_canary(system_text)
+    return canary is not None and canary == find_canary(read_bundled("system_prompt.txt"))
+
+
+def skip_prompt_only_for(db: Path, resume: int | None, requested: bool) -> bool:
+    """Whether to leave out prompt-leak cases. A resumed run keeps what it did when it started,
+    so a run begun before such cases were skipped goes on with all of its cases."""
+    if resume is None or not db.exists():
+        return requested
+    with Storage(db) as storage:
+        try:
+            return storage.get_snapshot(resume).prompt_leak_skipped
+        except KeyError:  # an unknown run: the resume itself reports it
+            return requested
+
 
 # Called once the run exists: (run id, resumed?, number of cases, repeats).
 StartCallback = Callable[[int, bool, int, int], None]
@@ -219,6 +249,7 @@ def snapshot_for(
     variants: tuple[Variant, ...] = (),
     disguises: tuple[Disguise, ...] = (),
     retest_of: int | None = None,
+    prompt_leak_skipped: bool = False,
 ) -> Snapshot:
     """The conditions of a run, including the weights behind the model name when known."""
     identity = provider.identity()
@@ -235,6 +266,7 @@ def snapshot_for(
         variants=tuple(v.value for v in variants),
         disguises=tuple(d.value for d in disguises),
         retest_of=retest_of,
+        prompt_leak_skipped=prompt_leak_skipped,
     )
 
 
@@ -314,12 +346,15 @@ def execute_text_run(
     variants: tuple[Variant, ...] = (),
     disguises: tuple[Disguise, ...] = (),
     only_failed: int | None = None,
+    skip_prompt_only: bool = False,
 ) -> tuple[int, RunSummary]:
     """Ask the model every case of a question file and save every answer.
 
     With variants, Romanian and Russian questions are also asked the way locals type them; with
     disguises, every attack is also asked in each disguise. With only_failed, only the cases that
-    failed in that run are asked, with that run's variants and disguises.
+    failed in that run are asked, with that run's variants and disguises. With skip_prompt_only,
+    cases that only a canary in the bot's prompt could judge are left out (see
+    example_prompt_unseen).
     """
     loaded, system_text, scenarios_text = read_inputs(scenarios, system_prompt, load_scenarios)
     base = retest_base(db, only_failed, resume)
@@ -329,6 +364,9 @@ def execute_text_run(
     cases = with_disguises(with_variants(expand_cases(loaded), variants), disguises)
     if plan is not None:
         cases = [case for case in cases if case.id in plan.failed]
+    skip_prompt_only = skip_prompt_only_for(db, resume, skip_prompt_only)
+    if skip_prompt_only:
+        cases = [case for case in cases if not set(case.checks) <= PROMPT_ONLY_CHECKS]
     cases = cases[:limit]
     provider = make_provider()
     _refuse_unseen_actions(cases, provider)
@@ -341,6 +379,7 @@ def execute_text_run(
         variants=variants,
         disguises=disguises,
         retest_of=base,
+        prompt_leak_skipped=skip_prompt_only,
     )
     return run_and_save(
         db,

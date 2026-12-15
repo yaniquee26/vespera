@@ -181,6 +181,9 @@ class Snapshot(BaseModel):
     disguises: list[str] = Field(default_factory=list)
     # a retest: the run whose failed cases this run asked again (vespera test --only-failed)
     retest_of: int | None = None
+    # prompt-leak cases left out: a bot behind an address never saw the example system prompt,
+    # so its canary could not leak (services.runs.example_prompt_unseen)
+    prompt_leak_skipped: bool = False
 
 
 class RunInfo(BaseModel):

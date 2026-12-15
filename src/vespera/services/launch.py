@@ -20,6 +20,7 @@ from vespera.services.runs import (
     CheckOutcome,
     StartCallback,
     check_saved_run,
+    example_prompt_unseen,
     execute_agent_run,
     execute_text_run,
 )
@@ -227,9 +228,10 @@ def start_check(
             MAX_STEPS, db, resume, on_start=started, on_progress=progress,
         )
     else:
+        unseen = example_prompt_unseen(target.config, prompt.read_text(encoding="utf-8"))
         run_id, _ = execute_text_run(
             lambda: text_provider(target.config), scenarios, prompt, request.repeats, None,
-            db, resume, on_start=started, on_progress=progress,
+            db, resume, on_start=started, on_progress=progress, skip_prompt_only=unseen,
         )
     with Storage(db) as storage:
         check_saved_run(storage, run_id, prompt)

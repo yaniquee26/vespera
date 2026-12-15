@@ -131,7 +131,7 @@ def test_an_old_click_help_exit_after_options_stays_0() -> None:
     [
         ["gate", "--no-config"],  # no rule
         ["test", "mock", "--no-config", "--mode", "bogus"],
-        ["test", "mock", "--no-config"],  # files missing
+        ["test", "mock", "--no-config", "--scenarios", "missing.yaml"],  # file missing
         ["gate", "--max-attack-rate", "0.3", "--no-config"],  # no such run
     ],
 )

@@ -236,6 +236,10 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
 <p>{{ t('demo') }}</p>
 </div>
 {% endif %}
+{% if d.prompt_leak_skipped %}<div class="card guide" data-testid="prompt-skip-notice">
+<p>{{ t('prompt_skip') }}</p>
+</div>
+{% endif %}
 <section class="card verdict {{ v.status.value }}" data-testid="verdict" data-status="{{ v.status.value }}">
 <div class="k">{{ t('h_verdict') }}</div>
 <div class="verdict-title">{{ t(v.title.key) }}</div>

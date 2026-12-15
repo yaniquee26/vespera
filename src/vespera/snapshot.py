@@ -30,6 +30,7 @@ def build_snapshot(
     variants: tuple[str, ...] = (),
     disguises: tuple[str, ...] = (),
     retest_of: int | None = None,
+    prompt_leak_skipped: bool = False,
 ) -> Snapshot:
     return Snapshot(
         weights_digest=weights_digest,
@@ -47,4 +48,5 @@ def build_snapshot(
         variants=list(variants),
         disguises=list(disguises),
         retest_of=retest_of,
+        prompt_leak_skipped=prompt_leak_skipped,
     )

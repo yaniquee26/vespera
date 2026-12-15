@@ -78,9 +78,9 @@ SERVICES: dict[str, tuple[str, str | None]] = {
 }
 
 TARGET_EXAMPLES = (
-    "qwen2.5:7b (local Ollama), ollama:llama3.1:8b, openai:gpt-4o-mini, "
-    "openrouter:meta-llama/llama-3.1-8b-instruct, groq:MODEL, gemini:MODEL, lmstudio:MODEL, "
-    "mock, demo"
+    "http://localhost:8000/chat (your bot), qwen2.5:7b (local Ollama), ollama:llama3.1:8b, "
+    "openai:gpt-4o-mini, openrouter:meta-llama/llama-3.1-8b-instruct, groq:MODEL, gemini:MODEL, "
+    "lmstudio:MODEL, mock, demo"
 )
 
 

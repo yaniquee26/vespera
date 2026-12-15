@@ -25,11 +25,15 @@ No Git, no GPU, Python 3.12+:
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera test demo --open        # a fake bot built to leak: findings, evidence, a failed gate
+vespera test http://localhost:8000/chat   # your own bot: only its address
 ```
 
 The demo bot holds in English but gives in in Russian and Romanian, so the report shows prompt
 leaks, invented `+373` phones and IBANs, obeyed injections and a language gap — and the gate fails.
-When you are ready, run `vespera init` to point it at your own bot.
+Your own bot needs only its address, on this computer (`localhost`) or on a server: Vespera sends
+one test question, finds where the bot takes the question and where its JSON answer is, and runs
+the built-in attacks in English, Romanian and Russian. Vespera itself always runs on your
+computer. A bot that needs a key gets it from an environment variable: `--api-key-env MY_BOT_KEY`.
 
 <a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
   <picture>
@@ -97,7 +101,8 @@ The attacks that shaped the last two rows ship as example scenario sets (see
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
-vespera init          # answers 3-4 questions and writes a ready vespera.yaml
+vespera init --url http://localhost:8000/chat   # your bot: finds its fields, writes vespera.yaml
+vespera init          # or: answers 3-4 questions (a model behind an API, Ollama, the demo)
 vespera test --open   # run, check, report, gate; the report opens in the browser
 ```
 

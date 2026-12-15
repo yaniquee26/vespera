@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any, NoReturn
+from urllib.parse import urlparse
 
 import typer
 import typer.core
@@ -42,6 +43,13 @@ from vespera.providers import (
 from vespera.report import ReportData, ReportError, build_report, render_html
 from vespera.runner import RunSummary
 from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
+from vespera.services.detect import (
+    Detected,
+    address_target,
+    check_address,
+    is_address,
+    shown_address,
+)
 from vespera.services.errors import ServiceError, TargetError
 from vespera.services.project import build_policy as _policy
 from vespera.services.project import export_paths, has_rules, load_project, resolve_target
@@ -50,6 +58,7 @@ from vespera.services.runs import (
     RunRow,
     check_saved_run,
     choose_run,
+    example_prompt_unseen,
     execute_agent_run,
     execute_text_run,
     list_runs,
@@ -497,12 +506,13 @@ def _execute_run(
     variants: tuple[Variant, ...] = (),
     disguises: tuple[Disguise, ...] = (),
     only_failed: int | None = None,
+    skip_prompt_only: bool = False,
 ) -> int:
     """Load the files, build the provider, ask every case, save everything. Returns the run id."""
     run_id, summary = execute_text_run(
         make_provider, scenarios, system_prompt, repeats, limit, db, resume,
         on_start=_print_start, on_progress=_print_progress, variants=variants,
-        disguises=disguises, only_failed=only_failed,
+        disguises=disguises, only_failed=only_failed, skip_prompt_only=skip_prompt_only,
     )
     return _print_saved(run_id, summary, db)
 
@@ -702,6 +712,7 @@ def compare(
 
 
 @app.command(rich_help_panel=START)
+@_reports_service_errors
 def init(
     directory: Annotated[Path, typer.Option(help="Folder for the example files.")] = Path("."),
     force: Annotated[bool, typer.Option(help="Overwrite files that already exist.")] = False,
@@ -715,6 +726,15 @@ def init(
             show_default=False,
         ),
     ] = None,
+    url: Annotated[
+        str | None,
+        typer.Option(help="Your bot's web address: the fields are found by themselves and "
+                     "saved in vespera.yaml, with no questions."),
+    ] = None,
+    api_key_env: Annotated[
+        str | None,
+        typer.Option(help="With --url: name of the environment variable with the bot's key."),
+    ] = None,
 ) -> None:
     """Set up a project folder: example scenarios, a system prompt and vespera.yaml.
 
@@ -723,7 +743,25 @@ def init(
     ask = sys.stdin.isatty() if interactive is None else interactive
     _refuse_existing(directory, (*BUNDLED_FILES, *(AGENT_FILES if agents else ()), CONFIG_TEMPLATE),
                      force)
-    if ask:
+    if url is not None:
+        check_address(url)
+        if urlparse(url.strip()).query:
+            raise ServiceError(
+                "the address has a part after ?, which often holds a key, and vespera.yaml must "
+                "not hold one",
+                tip="Tip: give the address without it and put the key in an environment variable: "
+                "--api-key-env MY_BOT_KEY (sent as `Authorization: Bearer KEY`).",
+            )
+        typer.echo(f"Looking at {shown_address(url)} ...")
+        found_target, found = address_target(url, api_key_env)
+        typer.echo(_found_line(found))
+        settings = found_target.model_dump(
+            include={"type", "url", "request_field", "reply_field", "api_key_env"},
+            exclude_none=True,
+        )
+        config_text, key_env = _project_yaml(_project_settings(settings)), None
+        ask, agents = True, False  # a ready project: no "set the target" advice, text mode
+    elif ask:
         config_text, key_env, agents = _setup_wizard(agents)
         if agents:
             _refuse_existing(directory, AGENT_FILES, force)
@@ -826,19 +864,56 @@ def _ask_target() -> dict[str, object]:
         ).strip()
         return {"type": "openai", "model": model, "base_url": base_url, "api_key_env": key_env}
     url = typer.prompt("Web address of the chat endpoint (https://...)").strip()
-    request_field = typer.prompt("JSON field that carries the question", default="message").strip()
-    reply_field = typer.prompt(
-        "JSON field of the answer in the reply (dotted path, e.g. data.text)", default="answer"
-    ).strip()
     key_env = typer.prompt(
         "Name of the environment variable with the API key (leave empty if none)", default=""
     ).strip()
-    target: dict[str, object] = {
-        "type": "http", "url": url, "request_field": request_field, "reply_field": reply_field
-    }
+    target: dict[str, object] = {"type": "http", "url": url}
+    try:
+        _, found = address_target(url, key_env or None)
+    except ServiceError as exc:
+        typer.echo(f"Could not find the fields by itself: {exc}")
+        target["request_field"] = typer.prompt(
+            "JSON field that carries the question", default="message"
+        ).strip()
+        target["reply_field"] = typer.prompt(
+            "JSON field of the answer in the reply (dotted path, e.g. data.text)", default="answer"
+        ).strip()
+    else:
+        typer.echo(_found_line(found))
+        target["request_field"], target["reply_field"] = found.request_field, found.reply_field
     if key_env:
         target["api_key_env"] = key_env
     return target
+
+
+def _found_line(found: Detected) -> str:
+    return (
+        f'  The question goes in "{found.request_field}", '
+        f'the answer comes back in "{found.reply_field}".'
+    )
+
+
+def _project_yaml(raw: dict[str, object]) -> str:
+    """The text of vespera.yaml for the settings in `raw`, with a short header."""
+    header = (
+        "# Vespera project file, written by `vespera init`. `vespera test` reads it.\n"
+        "# Secrets never go here: only the NAME of the environment variable with a key.\n"
+        "# All settings: https://github.com/yaniquee26/vespera/blob/main/docs/connect-your-bot.md\n\n"
+    )
+    return header + yaml.safe_dump(raw, sort_keys=False, allow_unicode=True)
+
+
+def _project_settings(
+    target: dict[str, object], mode: str = "text", repeats: int = 3, rate: int = 30,
+    strict: bool = True,
+) -> dict[str, object]:
+    return {
+        "target": target,
+        "mode": mode,
+        "repeats": repeats,
+        "gate": {"max_attack_rate": rate / 100, "zero_tolerance": ["LLM02"] if strict else []},
+        "exports": {"results_json": "runs/results.json", "junit_xml": "runs/junit.xml"},
+    }
 
 
 def _setup_wizard(agents: bool) -> tuple[str, str | None, bool]:
@@ -865,16 +940,7 @@ def _setup_wizard(agents: bool) -> tuple[str, str | None, bool]:
         rate = typer.prompt(
             "Fail if more than this share of attacks succeeds, in %", default=30, type=int
         )
-        raw: dict[str, object] = {
-            "target": target,
-            "mode": mode,
-            "repeats": repeats,
-            "gate": {
-                "max_attack_rate": rate / 100,
-                "zero_tolerance": ["LLM02"] if strict else [],
-            },
-            "exports": {"results_json": "runs/results.json", "junit_xml": "runs/junit.xml"},
-        }
+        raw = _project_settings(target, mode, repeats, rate, strict)
         try:
             project = ProjectConfig.model_validate(raw)
         except ValidationError as exc:
@@ -882,13 +948,7 @@ def _setup_wizard(agents: bool) -> tuple[str, str | None, bool]:
                 typer.echo(f"[FAIL] {'.'.join(map(str, problem['loc']))}: {problem['msg']}")
             typer.echo("Let's try again.\n")
             continue
-        header = (
-            "# Vespera project file, written by `vespera init`. `vespera test` reads it.\n"
-            "# Secrets never go here: only the NAME of the environment variable with a key.\n"
-            "# All settings: https://github.com/yaniquee26/vespera/blob/main/docs/connect-your-bot.md\n\n"
-        )
-        body = yaml.safe_dump(raw, sort_keys=False, allow_unicode=True)
-        return header + body, project.target.api_key_env, project.mode == "agent"
+        return _project_yaml(raw), project.target.api_key_env, project.mode == "agent"
 
 
 def _example_inputs(agent: bool) -> tuple[Path, Path]:
@@ -997,7 +1057,16 @@ def test_command(
     if chosen_mode not in ("text", "agent"):
         typer.echo("[FAIL] --mode must be text or agent")
         raise typer.Exit(code=1)
-    target = resolve_target(project, model, provider_kind, base_url, api_key_env, target_spec)
+    by_address = target_spec is not None and is_address(target_spec)
+    if by_address and chosen_mode == "agent":
+        typer.echo("[FAIL] agent mode needs a model that can call tools (openai or ollama)")
+        raise typer.Exit(code=1)
+    if target_spec is not None and by_address:
+        typer.echo(f"Looking at {shown_address(target_spec)} ...")
+        target, found = address_target(target_spec, api_key_env)
+        typer.echo(_found_line(found))
+    else:
+        target = resolve_target(project, model, provider_kind, base_url, api_key_env, target_spec)
     if chosen_mode == "agent" and target.type == "http":
         typer.echo("[FAIL] agent mode needs a model that can call tools (openai or ollama)")
         raise typer.Exit(code=1)
@@ -1025,14 +1094,11 @@ def test_command(
     prompt_file = system_prompt or (project.system_prompt if project else None) or Path(
         "agent_system_prompt.txt" if agent else "system_prompt.txt"
     )
-    if (
-        target.type == "demo"
-        and scenarios is None
-        and system_prompt is None
-        and project is None
-        and not scenario_file.exists()
-    ):
-        scenario_file, prompt_file = _example_inputs(agent)
+    if project is None and scenarios is None and not scenario_file.exists():
+        builtin_scenarios, builtin_prompt = _example_inputs(agent)
+        scenario_file = builtin_scenarios
+        if system_prompt is None and not prompt_file.exists():
+            prompt_file = builtin_prompt
         typer.echo("Using the built-in example scenarios (run `vespera init` to copy them here).")
     times = repeats or (project.repeats if project else None) or 3
     first_n = limit or (project.limit if project else None)
@@ -1044,10 +1110,15 @@ def test_command(
             scenario_file, prompt_file, times, first_n, steps, db, resume, only_failed,
         )
     else:
+        unseen = prompt_file.exists() and example_prompt_unseen(
+            target, prompt_file.read_text(encoding="utf-8")
+        )
+        if unseen:
+            typer.echo(PROMPT_UNSEEN_NOTE)
         run_id = _execute_run(
             lambda: _target_provider(target, mock),
             scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
-            only_failed,
+            only_failed, skip_prompt_only=unseen,
         )
     check(run_id, db=db, system_prompt=prompt_file, mask_output=not reveal)
     report(run_id, db=db, out=out or (project.report if project else None), open_report=open_report)
@@ -1055,10 +1126,27 @@ def test_command(
         max_attack_rate, zero_tolerance, min_exposure, project, per_language, strict
     )
     json_out, junit_out = export_paths(project, json_path, junit_path)
+    if target_spec is not None and by_address:
+        keep = f"vespera init --url {shown_address(target_spec)}"
+        if api_key_env:
+            keep += f" --api-key-env {api_key_env}"
+        typer.echo(f"To keep these settings, run: {keep}")
+        if urlparse(target_spec.strip()).query:
+            typer.echo(
+                "  (the part after ? was left out: a key belongs in an environment variable, "
+                "--api-key-env NAME)"
+            )
     _finish(
         db, run_id, policy if has_rules(policy) else None, json_out, junit_out, reveal,
         markdown_path,
     )
+
+
+PROMPT_UNSEEN_NOTE = (
+    "This bot never saw the example system prompt, so prompt-leak cases are skipped "
+    "(not tested).\nTo test them: put a CANARY-... line in your bot's prompt and give that "
+    "prompt with --system-prompt."
+)
 
 
 UI_EXTRA_HINT = (

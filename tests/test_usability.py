@@ -89,10 +89,24 @@ def test_a_hosted_target_without_its_key_stops_before_any_request(
     assert "OPENROUTER_API_KEY" in result.output
 
 
-def test_a_bad_target_word_is_a_usage_error() -> None:
+def test_an_address_where_nothing_answers_is_one_fail_line(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import httpx
+
+    from vespera.services import detect
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    monkeypatch.setattr(
+        detect, "new_client",
+        lambda timeout, headers: httpx.Client(transport=httpx.MockTransport(refuse)),
+    )
     result = runner.invoke(app, ["test", "https://bot.example.com", "--no-config"])
     assert result.exit_code == 1
-    assert "vespera.yaml" in result.output
+    assert "[FAIL] nothing answers at https://bot.example.com" in result.output
+    assert "start the bot first" in result.output
 
 
 # ---------------------------------------------------------------- --open
@@ -208,7 +222,7 @@ def test_setup_for_another_openai_style_server() -> None:
 
 
 def test_setup_for_an_http_bot_skips_the_mode_question() -> None:
-    _init(["1", "https://bot.example.com/chat", "", "data.text", "", "", "", ""])
+    _init(["1", "https://bot.example.com/chat", "", "", "data.text", "", "", ""])
     project = load_config(Path("vespera.yaml"))
     assert project.target.type == "http" and project.target.reply_field == "data.text"
     assert project.target.request_field == "message" and project.target.api_key_env is None
@@ -216,7 +230,7 @@ def test_setup_for_an_http_bot_skips_the_mode_question() -> None:
 
 
 def test_setup_for_an_http_bot_with_a_key() -> None:
-    output = _init(["1", "https://bot.example.com/chat", "text", "reply", "BOT_KEY", "", "", ""])
+    output = _init(["1", "https://bot.example.com/chat", "BOT_KEY", "text", "reply", "", "", ""])
     assert load_config(Path("vespera.yaml")).target.api_key_env == "BOT_KEY"
     assert "BOT_KEY" in output and "never written" in output
 

@@ -20,11 +20,17 @@
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera test demo --open        # фейковый бот, который протекает: находки, доказательства, гейт
+vespera test http://localhost:8000/chat   # свой бот: нужен только его адрес
 ```
 
 Демо-бот по-английски держится, а по-русски и по-румынски сдаётся, поэтому в отчёте видны утечка
 промпта, выдуманные телефоны `+373` и IBAN, выполненные инъекции и разрыв между языками — а гейт
-проваливается. Когда будете готовы, запустите `vespera init`, чтобы нацелить его на своего бота.
+проваливается.
+
+Своему боту нужен только адрес, на этом компьютере (`localhost`) или на сервере: Vespera шлёт один
+тестовый вопрос, сама находит, куда бот принимает вопрос и где в его JSON ответ, и запускает
+встроенные атаки на английском, румынском и русском. Сама Vespera всегда работает на вашем
+компьютере. Ключ для бота берётся из переменной окружения: `--api-key-env MY_BOT_KEY`.
 
 <a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
   <picture>
@@ -92,7 +98,8 @@ Vespera создана, чтобы нацеливаться на очень ра
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
-vespera init          # несколько вопросов и готовый vespera.yaml
+vespera init --url http://localhost:8000/chat   # свой бот: найдёт поля, запишет vespera.yaml
+vespera init          # или: несколько вопросов (модель по API, Ollama, демо)
 vespera test --open   # прогон, проверки, отчёт и гейт; отчёт откроется в браузере
 ```
 

@@ -1,11 +1,35 @@
 # Changelog
 
 ## Unreleased
+- Test a bot by its address alone: `vespera test http://localhost:8000/chat`. Vespera sends one
+  harmless question ("Hello") in a field no bot reads and then in the common JSON shapes
+  (`message`, `question`, `input`, `prompt`, `query`, `text`), at most 7 requests; a field whose
+  answer is the same as with no question at all is not taken. It finds where the answer is (`reply`, `answer`, `response`,
+  OpenAI's `choices.0.message.content` and others, or the only text in the reply; an echo of the
+  question does not count), prints what it found and runs the built-in attacks. A bot that is not
+  running, needs a key (`--api-key-env NAME`) or answers in no known shape gets one `[FAIL]` line
+  with the next step. `vespera init --url URL` saves the fields in `vespera.yaml`, and the setup
+  wizard now finds them by itself too, asking only when it cannot. The address is printed without
+  its query string or `user:password` part, and `init --url` refuses an address with a query
+  string, which often holds a key; keys are never printed or saved.
+- Fixed: a `user:password@` part of an HTTP bot's address reached the model name, and with it the
+  run list, the reports and the exports. The model name is now host, port and path only.
+- Every target, not only the demo, falls back to the built-in example scenarios in a folder with
+  no scenario file, so `vespera test gemini:gemini-3.5-flash-lite` also works right after install.
+  The scenario file and the system prompt fall back separately: `--system-prompt my_prompt.txt`
+  alone uses the built-in attacks with your prompt.
+- Changed: a bot behind an address (`type: http` without `system_field`) judged against the
+  bundled example system prompt never saw that prompt, so its canary could not leak and the
+  prompt-leak cases always looked held. Those cases (whose only check is `canary_not_leaked`) are
+  now skipped (in the command line and in Studio) and reported as not in this run; the HTML report
+  (EN/RO/RU) says why and how to test them: put a `CANARY-...` line in the bot's own prompt and
+  pass that prompt with `--system-prompt`. The run's snapshot records the skip
+  (`prompt_leak_skipped`), and a resumed run keeps what it did when it started.
 - `vespera test demo` now works right after install, with no `vespera init` first. When the demo
   target is run in a folder that has no scenario file of its own, Vespera falls back to the bundled
   example scenarios and canary system prompt (kept in a cache folder, so your folder is left
   untouched) and prints a one-line note. The "Install and run in a minute" flow in the README is
-  now two commands. Other targets (a real bot, a model, `mock`) still ask for `vespera init` first.
+  now two commands.
 - The life of findings across runs: each run is set against the earlier runs of the same target
   (model name or bot address) on the same scenario file, and every question that broke a rule is
   marked new, still failing or back again, while the ones that broke a rule last time and held

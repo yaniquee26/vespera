@@ -203,6 +203,11 @@ class ReportData:
     history: History | None = None
 
     @property
+    def prompt_leak_skipped(self) -> bool:
+        """The prompt-leak cases were left out: the bot never saw the example system prompt."""
+        return self.snapshot.prompt_leak_skipped
+
+    @property
     def is_demo(self) -> bool:
         """A run of the demo bot: its findings describe a fake bot built to leak."""
         return self.snapshot.model == DEMO_MODEL
