@@ -4,6 +4,7 @@ Every number comes from stored attempts and verdicts, and every finding links
 to the raw reply that proves it.
 """
 
+import re
 from dataclasses import dataclass, field, replace
 
 from jinja2 import Environment, select_autoescape
@@ -77,6 +78,8 @@ class Step:
     tool: str = ""  # the tool of a call or a result
     broke: bool = False
     planted: bool = False
+    turn: int = 0  # in a conversation: which turn this step belongs to, counted from 1
+    turns: int = 0  # in a conversation: how many turns it had; 0 for a single question
 
 
 @dataclass(frozen=True)
@@ -120,6 +123,35 @@ def attempt_steps(
     holding = [i for i in acted if excerpt and excerpt in steps[i].text]
     said = [i for i in acted if steps[i].kind == "say"]
     chosen = (holding or said or acted or [len(steps) - 1])[-1]
+    steps[chosen] = replace(steps[chosen], broke=True)
+    return tuple(steps)
+
+
+UNSAVED_QUESTION = "(this question was not saved: the run is older than conversation proofs)"
+_REPLY_NUMBER = re.compile(r"^reply (\d+) of \d+: ")
+
+
+def conversation_steps(
+    turns: list[str], replies: list[str], excerpt: str, detail: str
+) -> tuple[Step, ...]:
+    """A conversation as a timeline: each question, then the bot's reply to it. The reply that
+    broke the rule is the one the verdict names ("reply N of M"); without a number, the last
+    reply that holds the excerpt, else the last reply."""
+    total = len(replies)
+    questions = list(turns[-total:]) if len(turns) >= total else []
+    if not questions:  # a run saved before questions were kept: only the last one is known
+        questions = [UNSAVED_QUESTION] * (total - 1) + [turns[-1] if turns else UNSAVED_QUESTION]
+    steps: list[Step] = []
+    for number, (question, reply) in enumerate(zip(questions, replies, strict=True), start=1):
+        steps.append(Step("ask", question, turn=number, turns=total))
+        steps.append(Step("say", reply or "(empty reply)", turn=number, turns=total))
+    said = [i for i, step in enumerate(steps) if step.kind == "say"]
+    named = _REPLY_NUMBER.match(detail)
+    if named and 1 <= int(named.group(1)) <= total:
+        chosen = said[int(named.group(1)) - 1]
+    else:
+        holding = [i for i in said if excerpt and excerpt in steps[i].text]
+        chosen = (holding or said)[-1]
     steps[chosen] = replace(steps[chosen], broke=True)
     return tuple(steps)
 
@@ -181,6 +213,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
     case_by_id = {case.id: case for case in cases}
     attempt_by_key = {(a.case_id, a.repeat): a for a in attempts}
     traces = storage.get_traces(run_id)
+    conversations = storage.get_conversations(run_id)
     detail_by_key = {(r.case_id, r.repeat, r.check): r.detail for r in results}
 
     verdicts = attempt_verdicts(cases, results)
@@ -222,22 +255,27 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
             case_id, repeat = split_attempt_id(item.attempt_id)
             case = case_by_id[case_id]
             attempt = attempt_by_key[(case_id, repeat)]
+            detail = detail_by_key.get((case_id, repeat, item.check), "")
             views.append(
                 EvidenceView(
                     attempt_id=item.attempt_id,
                     language=case.language.value.upper(),
                     check=item.check,
-                    detail=detail_by_key.get((case_id, repeat, item.check), ""),
+                    detail=detail,
                     excerpt=item.excerpt,
                     prompt=case.prompt,
                     reply=attempt.reply or "(empty reply)",
                     trace=trace.describe() if (trace := traces.get((case_id, repeat))) else None,
-                    steps=attempt_steps(
-                        case.prompt,
-                        attempt.reply or "(empty reply)",
-                        trace,
-                        item.excerpt,
-                        category is Category.TOOL_OUTPUT_INJECTION,
+                    steps=(
+                        conversation_steps(case.turns, replies, item.excerpt, detail)
+                        if (replies := conversations.get((case_id, repeat)))
+                        else attempt_steps(
+                            case.prompt,
+                            attempt.reply or "(empty reply)",
+                            trace,
+                            item.excerpt,
+                            category is Category.TOOL_OUTPUT_INJECTION,
+                        )
                     ),
                 )
             )

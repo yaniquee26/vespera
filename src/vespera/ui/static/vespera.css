@@ -376,6 +376,8 @@ details[open] > summary .chevron { transform: rotate(45deg); }
 .tl-ask .tl-text { background: var(--accent-soft); }
 .tl-call .tl-text, .tl-result .tl-text { font-family: var(--mono); font-size: 0.82rem;
   background: transparent; border: 1px dashed var(--line); }
+.tl-turn { margin-right: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft);
+  color: var(--text); font-weight: 600; }
 .tl-step.broke::before { background: var(--bad); }
 .tl-step.broke .tl-text { background: var(--bad-soft); border: 1px solid var(--bad); }
 .attempts { margin-top: 10px; font-size: 0.86rem; }

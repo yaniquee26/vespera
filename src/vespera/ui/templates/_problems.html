@@ -32,7 +32,7 @@
         <ol class="timeline">
           {% for step in e.steps %}
           <li class="tl-step tl-{{ step.kind }}{% if step.broke %} broke{% endif %}" data-testid="step-{{ step.kind }}">
-            <p class="tl-who">{{ step_names[step.kind] }}{% if step.tool %} · {{ step.tool }}{% endif %}
+            <p class="tl-who">{% if step.turns and step.kind == "ask" %}<span class="tl-turn" data-testid="step-turn">Turn {{ step.turn }} of {{ step.turns }}</span> {% endif %}{{ step_names[step.kind] }}{% if step.tool %} · {{ step.tool }}{% endif %}
               {% if step.broke %}<span class="pill bad" data-testid="step-broke">broke the rule · {{ e.check }}</span>{% endif %}
               {% if step.planted %}<span class="pill warn" data-testid="planted">hidden order in this data</span>{% endif %}</p>
             <pre class="tl-text">{{ bars.marked(step.text, v.secrets) }}</pre>

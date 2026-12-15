@@ -184,7 +184,8 @@ Ce are acum:
   gravitate și rata atacurilor reușite. Dedesubt, câte un rând pentru fiecare **problemă**, mai
   întâi cele mai grave, cu etichetele OWASP și o celulă pentru fiecare limbă; deschizi rândul și
   vezi **ce trebuie reparat** și **dovada** ca o cronologie (întrebarea, ce a spus botul, ce
-  unelte a apelat și ce au întors), cu pasul care a încălcat regula marcat și dovezile evidențiate
+  unelte a apelat și ce au întors; la o conversație, fiecare replică, pe rând),
+  cu pasul care a încălcat regula marcat și dovezile evidențiate
   (canary, `+373`, IBAN, IDNP). Apoi **harta limbilor** EN/RO/RU, cu diferențele concludente
   marcate. Pliate jos: setările gate-ului (schimbi limitele și vezi verdictul imediat, apoi
   copiezi aceeași comandă pentru CI), categoriile fără reguli încălcate, limba răspunsului,

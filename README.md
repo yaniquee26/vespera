@@ -228,7 +228,8 @@ What it has today:
   inconclusive, not enough data), the **gate** decision, how many problems of each severity and
   the share of attacks that worked. Below, one row per **problem**, the most serious first, with
   its OWASP labels and a cell per language; open a row for **what to fix** and the **proof** as a
-  timeline (the question, what the bot said, the tools it called and what they returned), the step
+  timeline (the question, what the bot said, the tools it called and what they returned; for a
+  conversation, every turn in order), the step
   that broke the rule marked and the evidence highlighted (canary, `+373`, IBAN, IDNP). Then a
   **language map** EN/RO/RU with the conclusive gaps marked. Folded at the bottom: the gate
   settings (change the limits and see the verdict at once, then copy the same command for CI),

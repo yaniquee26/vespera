@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- The proof of a conversation shows it whole: each question and the bot's reply to it, numbered
+  "Turn N of M", with the reply that broke the rule marked (the one the verdict names). The
+  questions of a conversation are now saved with its case (a new `turns` column; older databases
+  gain it when opened), and downloads mask every turn.
 - Studio: a calmer run page. On top, a verdict strip: the verdict, the gate decision (it follows
   the gate settings as they change), how many problems of each severity and the share of attacks
   that worked. Below, one row per problem, the most serious first, with its OWASP labels and a

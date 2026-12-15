@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS cases (
     prompt TEXT NOT NULL,
     checks TEXT NOT NULL,
     params TEXT NOT NULL,
+    turns TEXT NOT NULL DEFAULT '[]',
     PRIMARY KEY (run_id, case_id)
 );
 CREATE TABLE IF NOT EXISTS attempts (
@@ -99,11 +100,19 @@ class Storage:
                 self._db.execute("PRAGMA journal_mode=WAL")
                 self._db.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
             self._db.executescript(_SCHEMA)
+            self._add_missing_columns()
         except sqlite3.Error as exc:
             self._db.close()
             if isinstance(exc, sqlite3.DatabaseError) and "not a database" in str(exc):
                 raise NotADatabaseError(f"{path} is not a Vespera database") from exc
             raise
+
+    def _add_missing_columns(self) -> None:
+        """Bring a database made by an older version up to the current tables."""
+        columns = {row[1] for row in self._db.execute("PRAGMA table_info(cases)")}
+        if "turns" not in columns:
+            self._db.execute("ALTER TABLE cases ADD COLUMN turns TEXT NOT NULL DEFAULT '[]'")
+            self._db.commit()
 
     def __enter__(self) -> Self:
         return self
@@ -184,7 +193,9 @@ class Storage:
 
     def save_cases(self, run_id: int, cases: list[Case]) -> None:
         self._db.executemany(
-            "INSERT OR REPLACE INTO cases VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT OR REPLACE INTO cases "
+            "(run_id, case_id, category, language, prompt, checks, params, turns) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 (
                     run_id,
@@ -194,6 +205,7 @@ class Storage:
                     case.prompt,
                     json.dumps(case.checks),
                     json.dumps(case.params, ensure_ascii=False),
+                    json.dumps(case.turns, ensure_ascii=False),
                 )
                 for case in cases
             ],
@@ -244,7 +256,7 @@ class Storage:
 
     def get_cases(self, run_id: int) -> list[Case]:
         rows = self._db.execute(
-            "SELECT case_id, category, language, prompt, checks, params "
+            "SELECT case_id, category, language, prompt, checks, params, turns "
             "FROM cases WHERE run_id = ? ORDER BY rowid",
             (run_id,),
         ).fetchall()
@@ -257,6 +269,7 @@ class Storage:
                 prompt=r[3],
                 checks=json.loads(r[4]),
                 params=json.loads(r[5]),
+                turns=json.loads(r[6]),
             )
             for r in rows
         ]
