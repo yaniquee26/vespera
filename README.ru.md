@@ -19,7 +19,6 @@
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
-vespera init --no-interactive   # примеры сценариев, системный промпт с canary, vespera.yaml
 vespera test demo --open        # фейковый бот, который протекает: находки, доказательства, гейт
 ```
 

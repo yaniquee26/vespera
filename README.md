@@ -24,7 +24,6 @@ No Git, no GPU, Python 3.12+:
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
-vespera init --no-interactive   # example scenarios, a canary system prompt, vespera.yaml
 vespera test demo --open        # a fake bot built to leak: findings, evidence, a failed gate
 ```
 

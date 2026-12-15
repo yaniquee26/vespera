@@ -19,7 +19,6 @@ Fără Git, fără placă video, Python 3.12+:
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
-vespera init --no-interactive   # scenarii exemplu, un prompt de sistem cu canary, vespera.yaml
 vespera test demo --open        # un bot fals care divulgă: constatări, dovezi, gate eșuat
 ```
 

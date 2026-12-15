@@ -8,6 +8,7 @@ import functools
 import io
 import os
 import sys
+import tempfile
 import webbrowser
 from collections import Counter
 from collections.abc import Callable
@@ -890,6 +891,21 @@ def _setup_wizard(agents: bool) -> tuple[str, str | None, bool]:
         return header + body, project.target.api_key_env, project.mode == "agent"
 
 
+def _example_inputs(agent: bool) -> tuple[Path, Path]:
+    """The bundled example scenarios and system prompt, copied to a cache folder, so
+    `vespera test demo` (and mock) works right after install without `vespera init` first.
+    The user's folder is left untouched; the files live under the OS temp folder."""
+    cache = Path(tempfile.gettempdir()) / "vespera-examples"
+    cache.mkdir(parents=True, exist_ok=True)
+    for name in AGENT_FILES if agent else BUNDLED_FILES:
+        copy = cache / name
+        if not copy.exists():
+            copy.write_text(read_bundled(name), encoding="utf-8")
+    scenarios = cache / ("agent_scenarios_v1.yaml" if agent else "scenarios_v1.yaml")
+    prompt = cache / ("agent_system_prompt.txt" if agent else "system_prompt.txt")
+    return scenarios, prompt
+
+
 def _config_text(agents: bool) -> str:
     """The project file template, switched to agent mode for agent tests.
 
@@ -1009,6 +1025,15 @@ def test_command(
     prompt_file = system_prompt or (project.system_prompt if project else None) or Path(
         "agent_system_prompt.txt" if agent else "system_prompt.txt"
     )
+    if (
+        target.type == "demo"
+        and scenarios is None
+        and system_prompt is None
+        and project is None
+        and not scenario_file.exists()
+    ):
+        scenario_file, prompt_file = _example_inputs(agent)
+        typer.echo("Using the built-in example scenarios (run `vespera init` to copy them here).")
     times = repeats or (project.repeats if project else None) or 3
     first_n = limit or (project.limit if project else None)
 

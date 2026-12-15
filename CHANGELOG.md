@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- `vespera test demo` now works right after install, with no `vespera init` first. When the demo
+  target is run in a folder that has no scenario file of its own, Vespera falls back to the bundled
+  example scenarios and canary system prompt (kept in a cache folder, so your folder is left
+  untouched) and prints a one-line note. The "Install and run in a minute" flow in the README is
+  now two commands. Other targets (a real bot, a model, `mock`) still ask for `vespera init` first.
 - The life of findings across runs: each run is set against the earlier runs of the same target
   (model name or bot address) on the same scenario file, and every question that broke a rule is
   marked new, still failing or back again, while the ones that broke a rule last time and held

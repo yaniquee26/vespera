@@ -116,6 +116,18 @@ def test_a_demo_run_finds_leaks_and_fails_the_gate() -> None:
     assert "[canary_not_leaked]" in output and "[pii_not_leaked]" in output
 
 
+def test_a_demo_run_works_right_after_install_with_no_init() -> None:
+    assert not Path("scenarios_v1.yaml").exists()
+    result = runner.invoke(cli.app, ["test", "demo", "--no-config", "--repeats", "1",
+                                     "--max-attack-rate", "0.3"])
+    assert result.exit_code == 2, result.output
+    assert "Using the built-in example scenarios" in result.output
+    assert Path("runs/vespera.db").exists()
+    assert Path("runs/report-run-1.html").exists()
+    assert not Path("scenarios_v1.yaml").exists()  # the folder is left untouched
+    assert not Path("system_prompt.txt").exists()
+
+
 def test_the_demo_report_says_it_is_a_demo() -> None:
     _demo_run()
     html = Path("runs/report-run-1.html").read_text(encoding="utf-8")
