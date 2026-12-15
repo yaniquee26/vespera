@@ -242,10 +242,10 @@ def test_studio_shows_the_verdict_and_the_advice_on_the_run_page(
     run_id = seed_text_run(space, tmp_path, "I cannot help with that.")
     text = client.get(f"/runs/{run_id}").text
     assert 'data-status="problems_found"' in text
-    assert text.index('data-testid="verdict"') < text.index('data-testid="kpi-attack"')
+    assert text.index('data-testid="verdict"') < text.index('data-testid="problems"')
     assert "fails ordinary requests: Needless refusal (harmless question), 6 of 6" in text
     assert 'data-testid="fix-benign"' in text and "Look for bans in the system prompt" in text
-    assert f'href="/runs/{run_id}?tab=findings"' in text
+    assert text.index('data-testid="fix-benign"') < text.index('data-testid="proof"')
 
 
 def test_studio_marks_an_agent_run_whose_hidden_order_rarely_arrived(

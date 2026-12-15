@@ -72,6 +72,21 @@ class RunPage(Studio):
     def gate_status(self) -> Locator:
         return self.page.get_by_test_id("gate-status")
 
+    def gate_mark(self) -> Locator:
+        """The gate decision in the verdict strip at the top of the page."""
+        return self.page.get_by_test_id("gate-mark")
+
+    def open_gate_settings(self) -> None:
+        self.page.get_by_test_id("fold-gate").locator("> summary").click()
+
+    def problems(self) -> Locator:
+        return self.page.locator("details.problem")
+
+    def open_problem(self, index: int) -> Locator:
+        problem = self.problems().nth(index)
+        problem.locator("> summary").click()
+        return problem
+
     def set_attack_limit(self, percent: str) -> None:
         field = self.page.get_by_test_id("gate-form").locator("input[name='max_attack_rate']")
         field.fill(percent)
@@ -87,13 +102,8 @@ class RunPage(Studio):
         expect(result.get_by_test_id("copy")).to_have_text("Copied")
         return str(self.page.evaluate("navigator.clipboard.readText()"))
 
-    def only_language(self, code: str) -> None:
-        self.page.get_by_test_id(f"lang-{code}").click()
-
-    def tab(self, key: str) -> None:
-        self.page.get_by_test_id(f"tab-{key}").click()
-
     def download(self, name: str) -> Download:
+        self.page.get_by_test_id("downloads").locator("summary").click()
         with self.page.expect_download() as info:
             self.page.get_by_test_id(f"download-{name}").click()
         return info.value

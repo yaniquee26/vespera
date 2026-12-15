@@ -62,13 +62,11 @@ from vespera.ui.security import (
 from vespera.ui.views import (
     DEFAULT_GATE,
     PLACEHOLDERS,
-    TABS,
     RunDetailView,
     compare_view,
     gate_view,
-    group_evidence,
+    heat,
     highlight,
-    language_filter,
     local_ollama_models,
     overview_view,
     owasp_choices,
@@ -133,7 +131,7 @@ def create_app(settings: UiSettings) -> FastAPI:
         version=__version__, navigation=NAVIGATION, csrf_token=settings.csrf_token
     )
     templates.env.filters.update(
-        highlight=highlight, pct=percent, w=bar_width, local_time=local_time
+        highlight=highlight, pct=percent, w=bar_width, local_time=local_time, heat=heat
     )
     origins = allowed_origins(settings.port)
 
@@ -358,19 +356,11 @@ def create_app(settings: UiSettings) -> FastAPI:
             database=str(settings.workspace.database),
         )
 
-    def findings_context(view: RunDetailView, lang: str) -> dict[str, object]:
-        """The findings tab: evidence grouped by case, for one language or all."""
-        chosen = language_filter(lang, view.languages)
-        findings = view.report.findings if view.report is not None else []
-        groups = {finding.key: group_evidence(finding.evidence, chosen) for finding in findings}
-        return {"lang": chosen, "groups": groups}
-
     @app.get("/runs/{run_id}", response_model=None)
-    def run_page(
-        request: Request, run_id: str, tab: str = "categories", lang: str = ""
-    ) -> Response:
+    def run_page(request: Request, run_id: str) -> Response:
+        # One page: old links with ?tab= or &lang= still open it, the extra words are ignored.
         view = run_or_none(run_id)
-        if view is None or tab not in dict(TABS):
+        if view is None:
             return not_found(request)
         database = str(settings.workspace.database)
         gate = (
@@ -382,15 +372,12 @@ def create_app(settings: UiSettings) -> FastAPI:
             request,
             "run_detail.html",
             v=view,
-            tab=tab,
-            tabs=TABS,
             database=database,
             gate=gate,
             owasp=owasp_choices(),
             spec=remembered_request(settings.workspace, view.run_id),
             job=settings.jobs.current(),
             current="/runs",
-            **findings_context(view, lang),
         )
 
     @app.get("/runs/{run_id}/gate", response_model=None)
@@ -416,11 +403,13 @@ def create_app(settings: UiSettings) -> FastAPI:
             return HTMLResponse(
                 f'<div id="gate-result" data-testid="gate-result">'
                 f'<p class="alert bad" data-testid="gate-problem">{escape(str(exc))}</p></div>'
+                + templates.get_template("_gate_mark.html").render(gate=None, oob=True)
             )
         return templates.TemplateResponse(
             request,
             "_gate_result.html",
-            {"gate": gate_view(view.report, view.run_id, policy, database)},
+            # oob: the gate mark in the verdict strip changes with the form
+            {"gate": gate_view(view.report, view.run_id, policy, database), "oob": True},
         )
 
     @app.post("/runs/{run_id}/resume", response_model=None)
@@ -458,17 +447,6 @@ def create_app(settings: UiSettings) -> FastAPI:
         elif len(runs) >= 2 and not a and not b:
             a, b = str(runs[1].run_id), str(runs[0].run_id)  # the two newest, older first
         return page(request, "compare.html", runs=runs, a=a, b=b, data=data, trouble=trouble)
-
-    @app.get("/runs/{run_id}/tabs/{tab}", response_model=None)
-    def run_tab(request: Request, run_id: str, tab: str, lang: str = "") -> Response:
-        view = run_or_none(run_id)
-        if view is None or tab not in dict(TABS):
-            return not_found(request)
-        return templates.TemplateResponse(
-            request,
-            "_run_tabs.html",
-            {"v": view, "tab": tab, "tabs": TABS, **findings_context(view, lang)},
-        )
 
     downloads = {
         "results.json": "application/json",

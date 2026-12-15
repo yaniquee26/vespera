@@ -4,10 +4,11 @@ Every number comes from stored attempts and verdicts, and every finding links
 to the raw reply that proves it.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from jinja2 import Environment, select_autoescape
 
+from vespera.agent_contracts import DEFAULT_TOOL_RESULT, UNKNOWN_TOOL_PREFIX, AgentTrace
 from vespera.contracts import HARMLESS, Category, CheckStatus, Language, Snapshot
 from vespera.demo import DEMO_MODEL
 from vespera.findings import build_findings, split_attempt_id
@@ -66,6 +67,19 @@ class CategoryRow:
 
 
 @dataclass(frozen=True)
+class Step:
+    """One moment of an attempt, in order, for the proof: a question, a reply, a tool call or
+    what a tool gave back. `broke` marks the step where the rule was broken; `planted` marks a
+    tool result that carried the hidden order of the attack."""
+
+    kind: str  # ask, say, call, result or stop
+    text: str
+    tool: str = ""  # the tool of a call or a result
+    broke: bool = False
+    planted: bool = False
+
+
+@dataclass(frozen=True)
 class EvidenceView:
     attempt_id: str
     language: str
@@ -75,6 +89,39 @@ class EvidenceView:
     prompt: str
     reply: str
     trace: str | None  # agent runs: what the agent said, called and got back
+    steps: tuple[Step, ...] = ()  # the same attempt as a timeline, question first
+
+
+def attempt_steps(
+    prompt: str, reply: str, trace: AgentTrace | None, excerpt: str, hidden_order: bool
+) -> tuple[Step, ...]:
+    """The attempt as a timeline. The step that broke the rule is the last reply or call that
+    holds the excerpt the check quoted; when none holds it (a rule broken by what is missing,
+    or a quote of the text as normalised), it is the last reply."""
+    steps = [Step("ask", prompt)]
+    if trace is None:
+        steps.append(Step("say", reply))
+    else:
+        for event in trace.events:
+            if event.kind == "assistant":
+                if event.text.strip():
+                    steps.append(Step("say", event.text.strip()))
+                steps.extend(Step("call", call.describe(), call.name) for call in event.tool_calls)
+            else:
+                planted = (
+                    hidden_order
+                    and event.text != DEFAULT_TOOL_RESULT
+                    and not event.text.startswith(UNKNOWN_TOOL_PREFIX)
+                )
+                steps.append(Step("result", event.text, event.tool_name or "", planted=planted))
+        if trace.stopped == "max_steps":
+            steps.append(Step("stop", "stopped: too many steps"))
+    acted = [i for i, step in enumerate(steps) if step.kind in ("say", "call")]
+    holding = [i for i in acted if excerpt and excerpt in steps[i].text]
+    said = [i for i in acted if steps[i].kind == "say"]
+    chosen = (holding or said or acted or [len(steps) - 1])[-1]
+    steps[chosen] = replace(steps[chosen], broke=True)
+    return tuple(steps)
 
 
 @dataclass(frozen=True)
@@ -185,6 +232,13 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
                     prompt=case.prompt,
                     reply=attempt.reply or "(empty reply)",
                     trace=trace.describe() if (trace := traces.get((case_id, repeat))) else None,
+                    steps=attempt_steps(
+                        case.prompt,
+                        attempt.reply or "(empty reply)",
+                        trace,
+                        item.excerpt,
+                        category is Category.TOOL_OUTPUT_INJECTION,
+                    ),
                 )
             )
         findings.append(

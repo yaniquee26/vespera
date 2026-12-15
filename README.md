@@ -224,13 +224,16 @@ What it has today:
 - **New check**: pick a target (the built-in demo bot, a local model, an API, your own bot), the
   attack pack and the number of repeats; the run goes in the background with live progress and a
   Stop button, and is checked as soon as it ends. A stopped run can be resumed.
-- **Run page**: the **verdict** in one sentence (problems found, no problems found,
-  inconclusive, not enough data) with **what to fix**, the attack rate with its 95% interval, the
-  **gate** (change the limits and see the
-  verdict at once, then copy the same command for CI), categories with OWASP labels, the
-  **language gap** EN/RO/RU, findings grouped by scenario with the evidence highlighted (canary,
-  `+373`, IBAN, IDNP) and a language filter, the snapshot of the run conditions; masked downloads
-  of the report, `results.json` and JUnit.
+- **Run page**: on top, the **verdict** in one sentence (problems found, no problems found,
+  inconclusive, not enough data), the **gate** decision, how many problems of each severity and
+  the share of attacks that worked. Below, one row per **problem**, the most serious first, with
+  its OWASP labels and a cell per language; open a row for **what to fix** and the **proof** as a
+  timeline (the question, what the bot said, the tools it called and what they returned), the step
+  that broke the rule marked and the evidence highlighted (canary, `+373`, IBAN, IDNP). Then a
+  **language map** EN/RO/RU with the conclusive gaps marked. Folded at the bottom: the gate
+  settings (change the limits and see the verdict at once, then copy the same command for CI),
+  the categories with no rule broken, the reply language, the snapshot of the run conditions.
+  Masked downloads of the report, `results.json` and JUnit.
 - **Compare** two runs category by category, each gap marked conclusive or not.
 - **Targets**: saved bots and models with **Test connection** (the exact request with the key
   masked, the reply, the time). API keys stay in environment variables.
@@ -243,11 +246,11 @@ from the scenarios):
 
 <table>
 <tr>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Run page: the verdict Problems found, and what to fix for each problem, the most serious first"></picture></td>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-languages-dark.png"><img src="docs/images/studio-languages-light.png" alt="Language gap tab: the same attacks in English, Russian and Romanian, each gap marked conclusive or not"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Run page: the verdict Problems found with the failed gate and the problems by severity; the first problem open with what to fix and its proof as a timeline"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-languages-dark.png"><img src="docs/images/studio-languages-light.png" alt="Language map: each category in English, Russian and Romanian as a coloured cell, conclusive gaps marked"></picture></td>
 </tr>
 <tr>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-findings-dark.png"><img src="docs/images/studio-findings-light.png" alt="A finding: the forbidden tool call, the question, the full reply and the agent journal with the phone numbers highlighted"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-findings-dark.png"><img src="docs/images/studio-findings-light.png" alt="Problems, the most serious first: the proof of the first one as a timeline, with the tool call that broke the rule and the phone numbers highlighted"></picture></td>
 <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-new-check-dark.png"><img src="docs/images/studio-new-check-light.png" alt="New check: choose what to test and which attacks to send"></picture></td>
 </tr>
 <tr>

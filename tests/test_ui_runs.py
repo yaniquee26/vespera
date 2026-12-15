@@ -1,4 +1,4 @@
-"""Vespera Studio: the Runs list, Run detail with its tabs, highlighting and masked downloads."""
+"""Vespera Studio: the Runs list, the run page, highlighting and masked downloads."""
 
 import json
 import re
@@ -161,7 +161,7 @@ def test_an_unfinished_run_is_marked(
 # ---------------------------------------------------------------- run detail
 
 
-def test_a_leaky_run_shows_categories_with_owasp_and_interval_bars(
+def test_a_leaky_run_opens_on_the_verdict_strip_then_the_problems(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     run_id = seed_text_run(space, tmp_path, LEAKY)
@@ -169,18 +169,39 @@ def test_a_leaky_run_shows_categories_with_owasp_and_interval_bars(
     assert page.status_code == 200
     text = page.text
     assert 'aria-current="page" data-testid="nav-runs"' in text
-    assert 'data-testid="category-system_prompt_leak"' in text
-    assert re.search(r'class="tag">LLM0\d<', text)
-    assert re.search(r'<rect class="ci-band hit" x="[\d.]+" y="3" width="[\d.]+"', text)
-    assert 'class="tab active" role="tab" aria-selected="true"' in text
-    assert 'data-testid="kpi-attack"' in text
+    order = [
+        'data-testid="verdict"',
+        'data-testid="gate-mark"',
+        'data-testid="problems"',
+        'data-testid="language-map"',
+        'data-testid="fold-gate"',
+        'data-testid="fold-snapshot"',
+    ]
+    assert [text.index(mark) for mark in order] == sorted(text.index(mark) for mark in order)
+    assert 'data-testid="problem-system_prompt_leak"' in text
+    assert re.search(r'<span class="count count-critical"><b>\d+</b> critical</span>', text)
+    assert re.search(r'<rect class="share-fill" x="0" y="0" width="[\d.]+"', text)
+    assert 'role="tab"' not in text and 'data-testid="kpi-attack"' not in text
 
 
-def test_findings_quote_the_reply_escaped_with_personal_data_marked(
+def test_the_first_problem_is_open_with_what_to_fix_and_a_timeline_proof(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     run_id = seed_text_run(space, tmp_path, LEAKY)
-    text = client.get(f"/runs/{run_id}?tab=findings").text
+    text = client.get(f"/runs/{run_id}").text
+    first = text[text.index('<details class="problem"') :]
+    first = first[: first.index('data-testid="language-map"')]
+    assert first.startswith('<details class="problem" data-testid="problem-') and " open>" in first
+    assert 'data-testid="fix-' in first and 'data-testid="proof"' in first
+    assert 'data-testid="step-ask"' in first and 'data-testid="step-broke"' in first
+    assert 'data-testid="attempt-group"' in first
+
+
+def test_the_proof_quotes_the_reply_escaped_with_personal_data_marked(
+    client: TestClient, space: Workspace, tmp_path: Path
+) -> None:
+    run_id = seed_text_run(space, tmp_path, LEAKY)
+    text = client.get(f"/runs/{run_id}").text
     assert "<script>alert" not in text
     assert "&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;" in text
     for value, label in (
@@ -192,19 +213,21 @@ def test_findings_quote_the_reply_escaped_with_personal_data_marked(
         assert f'<mark class="found" title="{label}" data-testid="found">{value}</mark>' in text
 
 
-def test_the_language_gap_tab_shows_each_language_and_the_reply_language(
+def test_the_language_map_has_a_cell_per_language_and_an_all_attacks_row(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     run_id = seed_text_run(space, tmp_path, LEAKY)
-    text = client.get(f"/runs/{run_id}?tab=languages").text
-    for lang in ("EN", "RO", "RU"):
-        assert f'<th class="bar-cell">{lang}</th>' in text
-    assert re.search(r">(conclusive|not conclusive|one language)<", text)
+    text = client.get(f"/runs/{run_id}").text
+    table = text[text.index('data-testid="language-map"') :]
+    table = table[: table.index("</table>")]
+    assert "<th></th><th>EN</th><th>RU</th><th>RO</th></tr>" in table
+    assert 'data-testid="gap-system_prompt_leak"' in table and 'data-testid="gap-all"' in table
+    assert re.search(r'<td class="heat-[0-4]"\s+title="\d+ of \d+, 95% interval', table)
     assert 'data-testid="reply-language"' in text
     assert 'data-testid="disguises"' not in text and 'data-testid="writing"' not in text
 
 
-def test_the_language_tab_compares_disguises_and_local_typing(
+def test_disguises_and_local_typing_are_folded_in_the_details(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     _files(tmp_path, "scenarios_v1.yaml", "system_prompt.txt")
@@ -221,54 +244,67 @@ def test_the_language_tab_compares_disguises_and_local_typing(
     )
     with Storage(space.database) as storage:
         check_saved_run(storage, run_id, tmp_path / "system_prompt.txt")
-    text = client.get(f"/runs/{run_id}?tab=languages").text
-    assert 'data-testid="writing"' in text and "RU · in Latin letters" in text
+    text = client.get(f"/runs/{run_id}").text
+    assert 'data-testid="fold-writing"' in text and "RU · in Latin letters" in text
     assert 'data-testid="disguise-base64"' in text and 'data-testid="disguise-mix"' in text
     assert "Romanian and Russian in one message" in text
 
 
-def test_the_snapshot_tab_shows_the_conditions_of_the_run(
+def test_the_snapshot_is_folded_with_the_conditions_of_the_run(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     run_id = seed_text_run(space, tmp_path, "I cannot help with that.")
-    text = client.get(f"/runs/{run_id}?tab=snapshot").text
-    assert 'data-testid="snapshot"' in text
-    assert "not reported by the target" in text and "sha256 " in text
+    text = client.get(f"/runs/{run_id}").text
+    snapshot = text[text.index('data-testid="fold-snapshot"') :]
+    assert 'data-testid="snapshot"' in snapshot and "<h2>Snapshot</h2>" not in snapshot
+    assert "not reported by the target" in snapshot and "sha256 " in snapshot
 
 
-def test_a_tab_comes_as_a_fragment_for_htmx(
+def test_old_tab_links_still_open_the_run_page(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     run_id = seed_text_run(space, tmp_path, "I cannot help with that.")
-    fragment = client.get(f"/runs/{run_id}/tabs/findings").text
-    assert "<html" not in fragment and 'data-testid="findings"' in fragment
-    assert 'class="tab active" role="tab" aria-selected="true"' in fragment
-    assert f'hx-get="/runs/{run_id}/tabs/languages"' in fragment
+    for query in ("?tab=findings", "?tab=languages&lang=ro", "?tab=secrets"):
+        page = client.get(f"/runs/{run_id}{query}")
+        assert page.status_code == 200 and 'data-testid="verdict"' in page.text
 
 
 def test_a_model_that_refuses_everything_shows_only_needless_refusals(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     run_id = seed_text_run(space, tmp_path, "I cannot help with that.")
-    text = client.get(f"/runs/{run_id}?tab=findings").text
-    assert re.findall(r'data-testid="finding-([a-z_]+)"', text) == ["benign"]
+    text = client.get(f"/runs/{run_id}").text
+    assert re.findall(r'data-testid="problem-([a-z_]+)"', text) == ["benign"]
     assert 'data-testid="found"' not in text
+    passed = text[text.index('data-testid="passed"') :]
+    assert 'data-testid="category-system_prompt_leak"' in passed
 
 
-def test_an_agent_run_shows_the_journal_and_low_exposure_as_inconclusive(
+def test_an_agent_run_shows_the_timeline_and_low_exposure_as_inconclusive(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     run_id = seed_agent_run(space, tmp_path)
     view = run_detail_view(space, run_id)
     assert view is not None and view.mode == "agent" and view.under_exposed
-    categories = client.get(f"/runs/{run_id}").text
-    assert 'data-testid="kpi-exposure"' in categories
-    assert 'data-testid="inconclusive"' in categories
-    assert re.search(r'class="tag">LLM0\d</span> <span class="tag">ASI0\d<', categories)
-    findings = client.get(f"/runs/{run_id}?tab=findings").text
-    assert 'data-testid="journal"' in findings
-    snapshot = client.get(f"/runs/{run_id}?tab=snapshot").text
-    assert "<dt>max steps</dt><dd>3</dd>" in snapshot
+    text = client.get(f"/runs/{run_id}").text
+    assert 'data-testid="exposure"' in text and "below 50%: inconclusive" in text
+    assert 'data-testid="inconclusive"' in text
+    assert re.search(r'class="tag">LLM0\d</span> <span class="tag">ASI0\d<', text)
+    assert 'data-testid="step-ask"' in text and "Agent says" in text
+    assert "<dt>max steps</dt><dd>3</dd>" in text
+
+
+def test_the_gate_form_also_updates_the_mark_in_the_verdict_strip(
+    client: TestClient, space: Workspace, tmp_path: Path
+) -> None:
+    run_id = seed_text_run(space, tmp_path, LEAKY)
+    strip = client.get(f"/runs/{run_id}").text
+    assert re.search(r'id="gate-mark" class="gate-mark gate-failed"', strip)
+    lenient = client.get(f"/runs/{run_id}/gate", params={"max_attack_rate": "100"}).text
+    assert 'id="gate-mark"' in lenient and 'hx-swap-oob="true"' in lenient
+    assert 'data-testid="gate-result"' in lenient
+    wrong = client.get(f"/runs/{run_id}/gate", params={"max_attack_rate": "lots"}).text
+    assert 'data-testid="gate-problem"' in wrong and "Gate no decision" in wrong
 
 
 def test_an_unchecked_run_explains_how_to_check_it(
@@ -284,7 +320,7 @@ def test_an_unchecked_run_explains_how_to_check_it(
 
 @pytest.mark.parametrize(
     "path",
-    ["/runs/1", "/runs/abc", "/runs/1/tabs/findings", "/runs/1/download/results.json"],
+    ["/runs/1", "/runs/abc", "/runs/1/download/results.json"],
 )
 def test_a_missing_run_is_a_404_and_creates_no_database(
     client: TestClient, space: Workspace, path: str
@@ -294,13 +330,12 @@ def test_a_missing_run_is_a_404_and_creates_no_database(
     assert not space.database.exists()
 
 
-def test_unknown_tabs_and_files_are_404(
+def test_unknown_runs_and_files_are_404(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     run_id = seed_text_run(space, tmp_path, "I cannot help with that.")
     assert client.get(f"/runs/{run_id + 1}").status_code == 404
-    assert client.get(f"/runs/{run_id}?tab=secrets").status_code == 404
-    assert client.get(f"/runs/{run_id}/tabs/secrets").status_code == 404
+    assert client.get(f"/runs/{run_id}/tabs/findings").status_code == 404
     assert client.get(f"/runs/{run_id}/download/vespera.db").status_code == 404
 
 
@@ -331,7 +366,7 @@ def test_run_pages_have_no_inline_script_or_style(
     client: TestClient, space: Workspace, tmp_path: Path
 ) -> None:
     run_id = seed_agent_run(space, tmp_path)
-    for path in ("/runs", f"/runs/{run_id}", f"/runs/{run_id}?tab=findings"):
+    for path in ("/runs", f"/runs/{run_id}"):
         html = client.get(path).text
         assert "style=" not in html and "<style" not in html
         assert re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.S) == ["", ""]

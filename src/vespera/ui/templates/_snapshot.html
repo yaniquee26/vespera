@@ -1,5 +1,5 @@
-<section class="panel" data-testid="snapshot">
-  <h2>Snapshot</h2>
+<section class="{{ 'snapshot-folded' if folded else 'panel' }}" data-testid="snapshot">
+  {% if not folded %}<h2>Snapshot</h2>{% endif %}
   <p class="muted">The conditions of this run. A run can only be resumed under the same ones.</p>
   {% set s = v.snapshot %}
   <dl class="facts">

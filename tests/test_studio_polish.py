@@ -1,7 +1,7 @@
 """Studio reads like an engineering tool (audit 2026-12-04, package 2).
 
-Human field labels with the vespera.yaml key beside them and the defaults folded away; findings
-grouped by case with a language filter; readable local times; the pack of each run.
+Human field labels with the vespera.yaml key beside them and the defaults folded away; proof
+grouped by case; readable local times; the pack of each run.
 """
 
 import re
@@ -17,7 +17,7 @@ from vespera.services.launch import CheckRequest
 from vespera.times import readable_time
 from vespera.ui.app import UiSettings, create_app
 from vespera.ui.jobs import CheckJobs
-from vespera.ui.views import group_evidence, language_filter
+from vespera.ui.views import group_evidence, heat
 from vespera.workspace import Workspace, resolve_workspace
 
 BASE = "http://127.0.0.1:8765"
@@ -94,37 +94,27 @@ def test_evidence_is_grouped_by_case_and_rule_in_its_order() -> None:
         ("inj-001:ro", "canary_not_leaked", 1),
     ]
     assert groups[0].detail == "detail of inj-001:ro#1"
-    assert [g.case for g in group_evidence(items, "RU")] == ["inj-001:ru"]
 
 
-def test_only_a_known_language_filters() -> None:
-    languages = ["en", "ro", "ru"]
-    assert language_filter("ro", languages) == "RO"
-    assert language_filter(" RU ", languages) == "RU"
-    assert language_filter("de", languages) == ""
-    assert language_filter("", languages) == ""
+def test_a_share_gets_one_of_five_steps_of_colour() -> None:
+    from vespera.stats import make_rate
+
+    assert heat(None) == "none" and heat(make_rate(0, 0)) == "none"
+    shares = [(0, 10), (1, 10), (3, 10), (5, 10), (9, 10)]
+    assert [heat(make_rate(k, n)) for k, n in shares] == ["0", "1", "2", "3", "4"]
 
 
-def test_the_findings_tab_shows_one_card_per_case_and_filters_by_language(
+def test_a_problem_lists_every_failed_attempt_grouped_by_case(
     client: TestClient, space: Workspace
 ) -> None:
     run_id = demo_run(space)
-    page = client.get(f"/runs/{run_id}?tab=findings").text
-    injection = page[page.index('data-testid="finding-direct_injection"') :]
-    injection = injection[: injection.index("</article>")]
+    page = client.get(f"/runs/{run_id}").text
+    injection = page[page.index('data-testid="problem-direct_injection"') :]
+    injection = injection[: injection.index('<ul class="attempt-list">')]
     # the demo bot gives in to two direct injections in RO and RU, all three repeats each time
-    assert injection.count('data-testid="evidence-group"') == 4
-    assert injection.count("3 of 3 repeats") == 4
-    assert "The other repeats" in injection
-
-    only_ro = client.get(f"/runs/{run_id}/tabs/findings?lang=ro").text
-    assert 'class="chip active" href="/runs/1?tab=findings&amp;lang=ro"' in only_ro
-    assert "Shown: RO only." in only_ro
-    assert ':ru</code>' not in only_ro and ':ro</code>' in only_ro
-    only_en = client.get(f"/runs/{run_id}?tab=findings&lang=en").text
-    assert 'data-testid="none-in-language"' in only_en  # the demo bot holds in English
-    unknown = client.get(f"/runs/{run_id}?tab=findings&lang=de").text
-    assert 'class="chip active" href="/runs/1?tab=findings"' in unknown
+    assert injection.count('data-testid="attempt-group"') == 4
+    assert injection.count("</code> 3×</span>") == 4
+    assert "All 12 failed attempts" in injection
 
 
 # ---------------------------------------------------------------- times and packs
@@ -143,7 +133,7 @@ def test_the_snapshot_and_the_report_show_readable_times(
     client: TestClient, space: Workspace
 ) -> None:
     run_id = demo_run(space)
-    snapshot = client.get(f"/runs/{run_id}?tab=snapshot").text
+    snapshot = client.get(f"/runs/{run_id}").text
     assert re.search(r"<dt>created</dt><dd>\d{4}-\d\d-\d\d \d\d:\d\d</dd>", snapshot)
     report = client.get(f"/runs/{run_id}/download/report.html").text
     assert "+00:00 &middot; status" not in report

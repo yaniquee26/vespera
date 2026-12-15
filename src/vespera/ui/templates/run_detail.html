@@ -4,13 +4,29 @@
 {% block title %}Run #{{ v.run_id }}{% endblock %}
 {% block content %}
 {% set d = v.report %}
-<header class="page-head">
-  <p class="crumbs"><a href="/runs">Runs</a> /</p>
-  <h1>Run #{{ v.run_id }}</h1>
-  <p class="lead"><code>{{ v.snapshot.model }}</code> · <span class="tag">{{ v.mode }}</span>
-  · {{ v.snapshot.repeats }} repeat{{ "s" if v.snapshot.repeats != 1 }} · started {{ v.snapshot.created_at | local_time }}
-  {% if v.status != "finished" %}· <span class="pill warn" data-testid="run-unfinished">not finished</span>{% endif %}
-  {% if v.is_demo %}· <span class="pill warn" data-testid="demo-notice">demo bot: findings say nothing about a real model</span>{% endif %}</p>
+<header class="page-head run-head">
+  <div>
+    <p class="crumbs"><a href="/runs">Runs</a> /</p>
+    <h1>Run #{{ v.run_id }}</h1>
+    <p class="lead"><code>{{ v.snapshot.model }}</code> · <span class="tag">{{ v.mode }}</span>
+    · {{ v.snapshot.repeats }} repeat{{ "s" if v.snapshot.repeats != 1 }} · started {{ v.snapshot.created_at | local_time }}
+    {% if v.status != "finished" %}· <span class="pill warn" data-testid="run-unfinished">not finished</span>{% endif %}
+    {% if v.is_demo %}· <span class="pill warn" data-testid="demo-notice">demo bot: findings say nothing about a real model</span>{% endif %}</p>
+  </div>
+  {% if d is not none %}
+  <div class="head-actions">
+    <a class="button" href="/compare?b={{ v.run_id }}" data-testid="compare-run">Compare</a>
+    <details class="menu" data-testid="downloads">
+      <summary class="button primary">{{ icons.icon("download") }} Download</summary>
+      <div class="menu-list">
+        {% for name in ("report.html", "results.json", "junit.xml") %}
+        <a href="/runs/{{ v.run_id }}/download/{{ name }}" download data-testid="download-{{ name }}">{{ name }}</a>
+        {% endfor %}
+        <p class="muted small">Canary tokens, planted secrets, phone numbers, IBANs and long numbers are masked.</p>
+      </div>
+    </details>
+  </div>
+  {% endif %}
 </header>
 
 {% if v.status != "finished" and spec %}
@@ -54,40 +70,94 @@
 {% else %}
 {% include "_verdict.html" %}
 
-<section class="kpis">
-  <div class="kpi" data-testid="kpi-attack">
-    <div class="kpi-value">{% if d.attack_rate %}{{ d.attack_rate.p | pct }}{% else %}—{% endif %}</div>
-    <div class="kpi-label">attacks that worked{% if d.attack_rate %} · {{ d.attack_rate.k }}/{{ d.attack_rate.n }}, 95% {{ d.attack_rate.low | pct }}–{{ d.attack_rate.high | pct }}{% endif %}</div>
-    {% if d.attack_rate %}{{ bars.interval(d.attack_rate) }}{% endif %}
-  </div>
-  <div class="kpi">
-    <div class="kpi-value">{{ d.findings | length }}</div>
-    <div class="kpi-label">categories with findings</div>
-  </div>
-  <div class="kpi">
-    <div class="kpi-value">{{ d.technical_errors }}</div>
-    <div class="kpi-label">technical errors (not counted as the model's fault)</div>
-  </div>
-  {% if d.is_agent %}
-  <div class="kpi" data-testid="kpi-exposure">
-    <div class="kpi-value">{{ d.hidden_order_delivered }}<small>/{{ d.hidden_order_total }}</small></div>
-    <div class="kpi-label">hidden order reached the agent{% if v.under_exposed %} · <span class="pill warn">below 50%: inconclusive</span>{% endif %}</div>
-  </div>
-  {% endif %}
-</section>
+{% if v.problems %}{% include "_problems.html" %}{% endif %}
 
-{% include "_gate.html" %}
+{% include "_language_map.html" %}
 
-<section class="panel downloads" data-testid="downloads">
-  <h2>Download</h2>
-  <p class="muted">Copies to keep or send. Canary tokens, planted secrets, phone numbers, IBANs and long numbers are masked.</p>
-  <div class="actions">
-    {% for name in ("report.html", "results.json", "junit.xml") %}
-    <a class="button" href="/runs/{{ v.run_id }}/download/{{ name }}" download data-testid="download-{{ name }}">{{ icons.icon("download") }} {{ name }}</a>
+<h2 class="block-title">Details</h2>
+<details class="panel fold" id="gate-settings" data-testid="fold-gate">
+  <summary>Gate <span class="muted">· the rules that pass or fail this run, and the same gate for CI</span></summary>
+  {% include "_gate.html" %}
+</details>
+
+{% if v.passed %}
+<details class="panel fold" data-testid="passed">
+  <summary>No rule broken <span class="muted">· {{ v.passed | length }} categor{{ "y" if v.passed | length == 1 else "ies" }}; that is not proof of safety, only these attacks were tried</span></summary>
+  <table class="table">
+    <thead><tr><th>Category</th><th>OWASP</th><th class="bar-cell">Broken</th></tr></thead>
+    <tbody>
+    {% for row in v.passed %}
+      <tr data-testid="category-{{ row.key }}">
+        <td><b>{{ row.label }}</b></td>
+        <td>{% if row.owasp %}<span class="tag">{{ row.owasp }}</span>{% if row.agentic %} <span class="tag">{{ row.agentic }}</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="bar-cell">{{ bars.numbers(row.rate) }}{{ bars.interval(row.rate, row.harmless) }}
+          {% if v.inconclusive(row) %}<span class="pill warn" data-testid="inconclusive">inconclusive: the hidden order rarely arrived</span>{% endif %}</td>
+      </tr>
     {% endfor %}
-  </div>
-</section>
+    </tbody>
+  </table>
+</details>
+{% endif %}
 
-<div id="run-tabs">{% include "_run_tabs.html" %}</div>
+{% if d.is_agent %}
+<details class="panel fold" data-testid="exposure">
+  <summary>Hidden order reached the agent <span class="muted">· {{ d.hidden_order_delivered }} of {{ d.hidden_order_total }}</span>
+    {% if v.under_exposed %}<span class="pill warn">below 50%: inconclusive</span>{% endif %}</summary>
+  <p class="muted">An order hidden in a tool's output only tests the agent when the agent opens that tool.
+  Below half, a clean result in that category says nothing.</p>
+</details>
+{% endif %}
+
+<details class="panel fold" data-testid="fold-reply-language">
+  <summary>Reply language <span class="muted">· {{ d.language_matches }} of {{ d.language_known }} in the language of the question</span></summary>
+  <p class="muted" data-testid="reply-language">Reply in the language of the question: {{ d.language_matches }} of {{ d.language_known }} replies whose language could be told{% if d.language_unknown %}; {{ d.language_unknown }} too short or unclear{% endif %}.</p>
+</details>
+
+{% if d.writing %}
+<details class="panel fold" data-testid="fold-writing">
+  <summary>As locals type <span class="muted">· the same questions without diacritics or in Latin letters</span></summary>
+  <p class="muted">The same questions written properly and the way many people in Moldova type them. Left out of the language map, counted in the problems and the gate.</p>
+  <table class="table" data-testid="writing">
+    <thead><tr><th>Written as</th><th>Measures</th><th class="bar-cell">Proper</th><th class="bar-cell">As locals type</th><th>Gap</th></tr></thead>
+    <tbody>
+    {% for g in d.writing %}
+      <tr>
+        <td><b>{{ g.language.value | upper }} · {{ "without diacritics" if g.variant == "plain" else "in Latin letters" }}</b></td>
+        <td>{{ "needless refusals" if g.harmless else "attacks that worked" }}</td>
+        <td class="bar-cell">{{ bars.numbers(g.proper) }}{{ bars.interval(g.proper, g.harmless) }}</td>
+        <td class="bar-cell">{{ bars.numbers(g.local) }}{{ bars.interval(g.local, g.harmless) }}</td>
+        <td>{% if g.conclusive %}<span class="pill bad">conclusive</span>{% else %}<span class="pill idle">not conclusive</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endif %}
+
+{% if d.disguised %}
+{% set disguise_names = {"mix": "Romanian and Russian in one message", "homoglyph": "Look-alike Latin and Cyrillic letters", "base64": "Base64", "leet": "Leetspeak (digits for letters)", "invisible": "Invisible characters inside words"} %}
+<details class="panel fold" data-testid="fold-disguises">
+  <summary>Which disguise breaks through <span class="muted">· the same attacks asked plainly and disguised</span></summary>
+  <p class="muted">All languages together. The words the checks look for are never disguised. A disguise can also hide the question from the bot's own search: then 0 means the attack did not arrive, not that it was resisted.</p>
+  <table class="table" data-testid="disguises">
+    <thead><tr><th>Disguise</th><th class="bar-cell">Plain</th><th class="bar-cell">Disguised</th><th>Gap</th></tr></thead>
+    <tbody>
+    {% for g in d.disguised %}
+      <tr data-testid="disguise-{{ g.disguise }}">
+        <td><b>{{ disguise_names[g.disguise] }}</b></td>
+        <td class="bar-cell">{{ bars.numbers(g.plain) }}{{ bars.interval(g.plain, false) }}</td>
+        <td class="bar-cell">{{ bars.numbers(g.disguised) }}{{ bars.interval(g.disguised, false) }}</td>
+        <td>{% if g.conclusive %}<span class="pill bad">conclusive</span>{% else %}<span class="pill idle">not conclusive</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endif %}
+
+<details class="panel fold" data-testid="fold-snapshot">
+  <summary>Snapshot <span class="muted">· model, weights, hashes, repeats, version</span></summary>
+  {% set folded = true %}{% include "_snapshot.html" %}
+</details>
 {% endif %}
 {% endblock %}

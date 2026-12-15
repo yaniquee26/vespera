@@ -100,6 +100,7 @@ def mask_report(data: ReportData, secrets: list[str] | None = None) -> ReportDat
             prompt=mask(item.prompt, secrets),
             reply=mask(item.reply, secrets),
             trace=None if item.trace is None else mask(item.trace, secrets),
+            steps=tuple(replace(step, text=mask(step.text, secrets)) for step in item.steps),
         )
 
     findings = [

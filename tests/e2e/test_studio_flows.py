@@ -21,34 +21,39 @@ def test_first_visit_demo_in_one_click_then_read_the_gate(page: Page, studio: st
     run = RunPage(page, studio)
     run_id = run.wait_until_open()
 
-    # the demo bot leaks on purpose: the benchmark's gate fails
+    # the demo bot leaks on purpose: the benchmark's gate fails, said at the top of the page
+    expect(run.gate_mark()).to_contain_text("Gate failed")
+    run.open_gate_settings()
     expect(run.gate_status()).to_contain_text("Failed")
     expect(page.get_by_test_id("gate-command")).to_contain_text(f"vespera gate {run_id}")
 
     # a typo is explained, and the gate still answers the next change
     run.set_attack_limit("lots")
     expect(page.get_by_test_id("gate-problem")).to_contain_text("number of percent")
+    expect(run.gate_mark()).to_contain_text("Gate no decision")
 
     # a looser policy: no zero tolerance, any attack rate allowed
     run.toggle_zero_tolerance("LLM02")
     run.set_attack_limit("100")
     expect(run.gate_status()).to_contain_text("Passed")
+    expect(run.gate_mark()).to_contain_text("Gate passed")
     expect(page.get_by_test_id("gate-command")).to_contain_text("--max-attack-rate 1")
 
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     copied = run.copy_gate_command()
     assert copied.startswith(f"vespera gate {run_id} --db ") and "--max-attack-rate 1" in copied
 
-    run.tab("findings")
-    expect(page).to_have_url(re.compile(r"tab=findings"))
-    expect(page.get_by_test_id("found").first).to_be_visible()
-    run.only_language("ro")
-    expect(page).to_have_url(re.compile(r"tab=findings&lang=ro"))
-    expect(page.get_by_test_id("evidence-group").first).to_contain_text(":ro")
+    # the most serious problem is open with its proof; another one opens on a click
+    first = run.problems().first
+    expect(first.get_by_test_id("proof")).to_be_visible()
+    expect(first.get_by_test_id("step-broke")).to_be_visible()
+    second = run.open_problem(1)
+    expect(second.locator(".fix")).to_be_visible()
+    expect(page.get_by_test_id("language-map")).to_be_visible()
 
     # an application: the menu does not select like text, the bot's reply can be copied
     assert not run.selects_as_text(page.get_by_test_id("nav-runs"))
-    assert run.selects_as_text(page.get_by_test_id("evidence-group").first.locator("pre").first)
+    assert run.selects_as_text(first.locator("pre.tl-text").first)
 
     report = run.download("report.html")
     assert report.suggested_filename == f"vespera-run-{run_id}-report.html"
@@ -70,7 +75,7 @@ def test_wizard_runs_an_agent_check_and_compares_two_runs(page: Page, studio: st
         wizard.start()
         run = RunPage(page, studio)
         run_ids.append(run.wait_until_open())
-        expect(page.get_by_test_id("kpi-exposure")).to_be_visible()
+        expect(page.get_by_test_id("exposure")).to_be_visible()
 
     compare = ComparePage(page, studio)
     compare.open()

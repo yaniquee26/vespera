@@ -3,6 +3,8 @@
 import platform
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cached_property
+from typing import Protocol
 
 import httpx
 
@@ -25,7 +27,7 @@ from vespera.services.runs import RunRow, list_runs
 from vespera.services.targets import OLLAMA_ADDRESS, SavedTarget, env_var_is_set, list_targets
 from vespera.storage import Storage
 from vespera.taxonomy import AGENTIC_RISKS, RISKS
-from vespera.verdict import Verdict, judge
+from vespera.verdict import Problem, Verdict, judge
 from vespera.workspace import ENV_VAR, Workspace, human_size
 
 SOURCE_LABELS = {
@@ -159,14 +161,6 @@ PLACEHOLDERS = {
 # ---------------------------------------------------------------- runs
 
 MIN_EXPOSURE = GatePolicy().min_exposure
-TABS = (
-    ("categories", "Categories"),
-    ("languages", "Language gap"),
-    ("findings", "Findings"),
-    ("snapshot", "Snapshot"),
-)
-
-
 def runs_view(space: Workspace) -> list[RunRow]:
     """Every saved run, newest first. Reading never creates the database file."""
     if not space.database.exists():
@@ -196,10 +190,36 @@ class RunDetailView:
             return None
         return self.report.hidden_order_delivered / self.report.hidden_order_total
 
-    @property
+    @cached_property
     def verdict(self) -> Verdict | None:
         """The plain verdict and what to fix, the same as the report shows; None until checked."""
         return judge(self.report) if self.report is not None else None
+
+    @cached_property
+    def problems(self) -> list["ProblemRow"]:
+        """One row per category with violations, the most serious first, with its proof."""
+        if self.report is None or self.verdict is None:
+            return []
+        rows = {row.key: row for row in self.report.rows}
+        evidence = {finding.key: finding.evidence for finding in self.report.findings}
+        return [
+            ProblemRow(problem, rows[problem.key], group_evidence(evidence.get(problem.key, [])))
+            for problem in self.verdict.problems
+        ]
+
+    @property
+    def passed(self) -> list[CategoryRow]:
+        """Categories where no rule was broken: shown folded, since passing is not proof."""
+        return [row for row in self.report.rows if not row.rate.k] if self.report else []
+
+    @property
+    def severity_counts(self) -> list[tuple[str, int]]:
+        """How many problems of each severity, the most serious first."""
+        counts: dict[str, int] = {}
+        for problem in self.problems:
+            counts[problem.problem.severity] = counts.get(problem.problem.severity, 0) + 1
+        order = {name: place for place, name in enumerate(SEVERITY_ORDER)}
+        return sorted(counts.items(), key=lambda item: order.get(item[0], len(order)))
 
     @property
     def is_demo(self) -> bool:
@@ -261,12 +281,10 @@ class EvidenceGroup:
     items: list[EvidenceView]
 
 
-def group_evidence(evidence: list[EvidenceView], language: str = "") -> list[EvidenceGroup]:
-    """Evidence grouped by case and rule, in the order it came; only one language when given."""
+def group_evidence(evidence: list[EvidenceView]) -> list[EvidenceGroup]:
+    """Evidence grouped by case and rule, in the order it came."""
     groups: dict[tuple[str, str], list[EvidenceView]] = {}
     for item in evidence:
-        if language and item.language != language:
-            continue
         case = item.attempt_id.rsplit("#", 1)[0]
         groups.setdefault((case, item.check), []).append(item)
     return [
@@ -275,10 +293,45 @@ def group_evidence(evidence: list[EvidenceView], language: str = "") -> list[Evi
     ]
 
 
-def language_filter(value: str, languages: list[str]) -> str:
-    """A language asked for in the address, upper case; anything unknown means all languages."""
-    wanted = value.strip().upper()
-    return wanted if wanted.lower() in languages else ""
+SEVERITY_ORDER = ("Critical", "High", "Medium", "Low")
+
+
+@dataclass(frozen=True)
+class ProblemRow:
+    """A problem of the run page: the verdict's problem, its category numbers and its proof."""
+
+    problem: Problem
+    row: CategoryRow
+    groups: list[EvidenceGroup]
+
+    @property
+    def proof(self) -> EvidenceView | None:
+        """The first failed attempt: the one the page shows as a timeline."""
+        return self.groups[0].items[0] if self.groups else None
+
+    @property
+    def failed(self) -> int:
+        return sum(len(group.items) for group in self.groups)
+
+
+class Share(Protocol):
+    """k violations out of n attempts: all a colour needs, without the engine's statistics."""
+
+    @property
+    def k(self) -> int: ...
+
+    @property
+    def n(self) -> int: ...
+
+
+def heat(rate: Share | None) -> str:
+    """A step of colour for a share of violations: none, 0 (none broke) up to 4 (most broke)."""
+    if rate is None or not rate.n:
+        return "none"
+    share = rate.k / rate.n
+    if share == 0:
+        return "0"
+    return "1" if share < 0.15 else "2" if share < 0.35 else "3" if share < 0.65 else "4"
 
 
 @dataclass(frozen=True)

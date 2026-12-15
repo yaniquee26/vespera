@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- Studio: a calmer run page. On top, a verdict strip: the verdict, the gate decision (it follows
+  the gate settings as they change), how many problems of each severity and the share of attacks
+  that worked. Below, one row per problem, the most serious first, with its OWASP labels and a
+  coloured cell per language; a row opens on what to fix and the proof as a timeline: the
+  question, what the bot said, each tool call and what the tool returned, the step that broke the
+  rule marked and a tool result that carried the hidden order labelled. Every failed attempt of
+  the problem is listed under it. Then a language map (one coloured cell per category and
+  language, the conclusive gaps marked) and, folded at the bottom, the gate settings, the
+  categories with no rule broken, the hidden-order exposure, the reply language, local typing and
+  disguises, and the snapshot. The four tabs, the number tiles and the language filter of the
+  findings are gone; old `?tab=` links open the same page. Downloads moved into a menu next to
+  Compare in the page header. The report data gives each piece of evidence its timeline
+  (`EvidenceView.steps`), masked in every download like the rest of the evidence.
 - Conversations are run. A scenario with `turns` is played turn by turn: each user message is sent
   with the bot's real replies before it, so a crafted follow-up builds on what the bot actually
   said. The whole conversation is one attempt; a technical error on any turn retries the whole

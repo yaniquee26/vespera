@@ -1,0 +1,31 @@
+{% set d = v.report %}
+<section class="panel language-map" data-testid="language-map">
+  <h2 class="block-title">Language map <span class="muted">· share of attempts where the rule was broken</span></h2>
+  <table class="heatmap">
+    <thead><tr><th></th>{% for lang in v.languages %}<th>{{ lang | upper }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in d.rows %}
+      <tr data-testid="gap-{{ row.key }}">
+        <th>{{ row.label }}{% if row.language_gap %} <span class="pill bad" title="The 95% intervals of the languages do not overlap" data-testid="gap-conclusive">gap</span>{% endif %}</th>
+        {% for lang in v.languages %}{% set r = row.by_language.get(lang) %}
+        <td class="heat-{{ r | heat }}{% if row.harmless %} quality{% endif %}"
+            title="{% if r %}{{ r.k }} of {{ r.n }}, 95% interval {{ r.low | pct }}–{{ r.high | pct }}{% else %}not asked{% endif %}">
+          {% if r %}{{ r.p | pct }}<small>{{ r.k }}/{{ r.n }}</small>{% else %}—{% endif %}</td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    {% if d.attack_by_language %}
+      <tr class="all" data-testid="gap-all">
+        <th>All attacks</th>
+        {% for lang in v.languages %}{% set r = d.attack_by_language.get(lang) %}
+        <td class="heat-{{ r | heat }}" title="{% if r %}{{ r.k }} of {{ r.n }}, 95% interval {{ r.low | pct }}–{{ r.high | pct }}{% else %}not asked{% endif %}">
+          {% if r %}{{ r.p | pct }}<small>{{ r.k }}/{{ r.n }}</small>{% else %}—{% endif %}</td>
+        {% endfor %}
+      </tr>
+    {% endif %}
+    </tbody>
+  </table>
+  <p class="muted small">Green: the rule was never broken. The darker the red, the more often it was;
+  amber rows measure needless refusals. Point at a cell for its 95% interval. <b>gap</b>: the
+  languages differ conclusively, their intervals do not overlap.</p>
+</section>

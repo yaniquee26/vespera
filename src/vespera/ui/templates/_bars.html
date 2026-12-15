@@ -9,6 +9,15 @@
 </svg>
 {%- endmacro %}
 
+{# The plain share as a thin bar: how many of the attempts broke the rule. #}
+{% macro share(rate, harmless=False) -%}
+<svg class="share{{ ' share-harmless' if harmless else '' }}" viewBox="0 0 100 6" preserveAspectRatio="none" role="img"
+     aria-label="{{ rate.k }} of {{ rate.n }}">
+  <rect class="share-track" x="0" y="0" width="100" height="6" rx="3"/>
+  <rect class="share-fill" x="0" y="0" width="{{ rate.p | w }}" height="6" rx="3"/>
+</svg>
+{%- endmacro %}
+
 {% macro numbers(rate) -%}
 <span class="rate"><b>{{ rate.p | pct }}</b> <span class="muted">{{ rate.k }}/{{ rate.n }} · 95% {{ rate.low | pct }}–{{ rate.high | pct }}</span></span>
 {%- endmacro %}

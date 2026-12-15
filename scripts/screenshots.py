@@ -35,8 +35,8 @@ VIEWPORT = {"width": 1280, "height": 820}
 STUDIO_PAGES = {
     "studio-runs": ("/runs", None),
     "studio-run": ("/runs/1", None),
-    "studio-languages": ("/runs/1?tab=languages", "#run-tabs"),
-    "studio-findings": ("/runs/1?tab=findings", "#run-tabs"),
+    "studio-languages": ("/runs/1", "[data-testid='language-map']"),
+    "studio-findings": ("/runs/1", "[data-testid='problems']"),
     "studio-new-check": ("/checks/new", None),
     "studio-targets": ("/targets", None),
 }

@@ -1,5 +1,5 @@
 {% import "_icons.html" as icons %}
-<section class="panel gate" id="gate" data-testid="gate">
+<div class="gate" id="gate" data-testid="gate">
   {% include "_gate_result.html" %}
   <form class="gate-form" hx-get="/runs/{{ v.run_id }}/gate" hx-trigger="change, submit"
         hx-target="#gate-result" hx-swap="outerHTML" data-testid="gate-form">
@@ -38,4 +38,4 @@
       <input name="min_exposure" inputmode="decimal" autocomplete="off" value="{{ '%g' % (gate.policy.min_exposure * 100) }}">
     </label>
   </form>
-</section>
+</div>

@@ -1,0 +1,7 @@
+{# The gate decision in the verdict strip. The settings form below swaps it out of band. #}
+{% set status = gate.result.status.value if gate and gate.result else none %}
+<a id="gate-mark" class="gate-mark gate-{{ status or 'none' }}" href="#gate-settings" data-testid="gate-mark"
+   {% if oob %}hx-swap-oob="true"{% endif %}>
+  <span class="gate-mark-status">Gate {{ status or "no decision" }}</span>
+  {% if status %}<small>{{ gate.result.reasons[0] if gate.result.reasons else (gate.result.notes[0] if gate.result.notes else "") }}</small>{% endif %}
+</a>

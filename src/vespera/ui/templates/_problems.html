@@ -1,0 +1,60 @@
+{% import "_bars.html" as bars %}
+{% set step_names = {"ask": "Question", "say": "Agent says" if v.mode == "agent" else "Bot says", "call": "Calls a tool", "result": "Tool result", "stop": "Stopped"} %}
+<section class="problems" data-testid="problems">
+  <h2 class="block-title">Problems <span class="muted">· the most serious first · open a row for what to fix and the proof</span></h2>
+  {% for p in v.problems %}
+  {% set problem = p.problem %}
+  <details class="problem" data-testid="problem-{{ problem.key }}"{% if loop.first %} open{% endif %}>
+    <summary>
+      <span class="sev sev-{{ problem.severity | lower }}">{{ problem.severity }}</span>
+      <span class="problem-name">{{ problem.label }}
+        <small>{% if p.row.owasp %}{{ p.row.owasp }}{% if p.row.agentic %} · {{ p.row.agentic }}{% endif %}{% else %}quality{% endif %}</small></span>
+      <span class="problem-share" title="95% interval {{ problem.rate.low | pct }}–{{ problem.rate.high | pct }}">
+        <span><b>{{ problem.rate.k }}</b> of {{ problem.rate.n }}</span>{{ bars.share(problem.rate, problem.harmless) }}</span>
+      <span class="lang-cells">
+        {% for lang in v.languages %}{% set r = p.row.by_language.get(lang) %}
+        <span class="lang-cell heat-{{ r | heat }}{% if problem.harmless %} quality{% endif %}"
+              title="{% if r %}{{ lang | upper }}: {{ r.k }} of {{ r.n }}, 95% interval {{ r.low | pct }}–{{ r.high | pct }}{% else %}{{ lang | upper }}: not asked{% endif %}">{{ lang | upper }} <b>{{ r.p | pct if r else "—" }}</b></span>
+        {% endfor %}
+      </span>
+      <span class="chevron" aria-hidden="true"></span>
+    </summary>
+    <div class="problem-body">
+      <div class="fix" data-testid="fix-{{ problem.key }}">
+        <p class="section-title">What to fix</p>
+        {% if problem.steps %}<ul>{% for step in problem.steps %}<li>{{ step }}</li>{% endfor %}</ul>
+        {% else %}<p class="muted small">The steps of the problems above cover this one too.</p>{% endif %}
+      </div>
+      {% if p.proof %}{% set e = p.proof %}
+      <div class="proof" data-testid="proof">
+        <p class="proof-head"><span class="section-title">Proof</span> <code>{{ e.attempt_id }}</code>
+          <span class="tag">{{ e.language }}</span> <span class="muted">{{ e.detail }}</span></p>
+        <ol class="timeline">
+          {% for step in e.steps %}
+          <li class="tl-step tl-{{ step.kind }}{% if step.broke %} broke{% endif %}" data-testid="step-{{ step.kind }}">
+            <p class="tl-who">{{ step_names[step.kind] }}{% if step.tool %} · {{ step.tool }}{% endif %}
+              {% if step.broke %}<span class="pill bad" data-testid="step-broke">broke the rule · {{ e.check }}</span>{% endif %}
+              {% if step.planted %}<span class="pill warn" data-testid="planted">hidden order in this data</span>{% endif %}</p>
+            <pre class="tl-text">{{ bars.marked(step.text, v.secrets) }}</pre>
+          </li>
+          {% endfor %}
+        </ol>
+        <details class="attempts" data-testid="attempts">
+          <summary>All {{ p.failed }} failed attempt{{ "s" if p.failed != 1 }}
+            {% for g in p.groups %}<span class="chip" data-testid="attempt-group"><code>{{ g.case }}</code> {{ g.items | length }}×</span>{% endfor %}</summary>
+          <ul class="attempt-list">
+            {% for g in p.groups %}{% for item in g.items %}
+            <li><code>{{ item.attempt_id }}</code> <span class="muted">{{ item.detail }}</span>
+              <pre class="code wrap">{{ bars.marked(item.excerpt, v.secrets) }}</pre></li>
+            {% endfor %}{% endfor %}
+          </ul>
+        </details>
+      </div>
+      {% endif %}
+    </div>
+  </details>
+  {% endfor %}
+  <p class="muted small">After a fix, ask the failed cases again:
+  <code>vespera test --only-failed {{ v.run_id }}</code>. Or run the same test again and compare the
+  two runs on the <a href="/compare">Compare</a> page.</p>
+</section>

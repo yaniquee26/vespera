@@ -179,13 +179,16 @@ Ce are acum:
 - **New check**: alegi ținta (botul demo inclus, un model local, un API, botul tău), setul de
   atacuri și numărul de repetări; rularea merge în fundal, cu progres în timp real și buton Stop,
   și e verificată imediat ce se termină. O rulare oprită poate fi reluată.
-- **Pagina rulării**: **verdictul** într-o propoziție (probleme găsite, nicio problemă găsită,
-  neconcludent, date insuficiente) cu **ce trebuie reparat**, rata atacurilor cu intervalul de
-  95%, **gate-ul** (schimbi limitele și vezi
-  verdictul imediat, apoi copiezi aceeași comandă pentru CI), categorii cu etichete OWASP,
-  **diferența între limbi** EN/RO/RU, constatări grupate pe scenariu cu dovezile evidențiate
-  (canary, `+373`, IBAN, IDNP) și filtru de limbă, condițiile rulării; descărcarea mascată a
-  raportului, `results.json` și JUnit.
+- **Pagina rulării**: sus, **verdictul** într-o propoziție (probleme găsite, nicio problemă
+  găsită, neconcludent, date insuficiente), decizia **gate-ului**, câte probleme de fiecare
+  gravitate și rata atacurilor reușite. Dedesubt, câte un rând pentru fiecare **problemă**, mai
+  întâi cele mai grave, cu etichetele OWASP și o celulă pentru fiecare limbă; deschizi rândul și
+  vezi **ce trebuie reparat** și **dovada** ca o cronologie (întrebarea, ce a spus botul, ce
+  unelte a apelat și ce au întors), cu pasul care a încălcat regula marcat și dovezile evidențiate
+  (canary, `+373`, IBAN, IDNP). Apoi **harta limbilor** EN/RO/RU, cu diferențele concludente
+  marcate. Pliate jos: setările gate-ului (schimbi limitele și vezi verdictul imediat, apoi
+  copiezi aceeași comandă pentru CI), categoriile fără reguli încălcate, limba răspunsului,
+  condițiile rulării. Descărcarea mascată a raportului, `results.json` și JUnit.
 - **Compare**: două rulări pe categorii, fiecare diferență marcată concludentă sau nu.
 - **Targets**: boți și modele salvate cu **Test connection** (cererea exactă cu cheia mascată,
   răspunsul, timpul). Cheile API rămân în variabile de mediu.
@@ -197,11 +200,11 @@ Capturi ale versiunii actuale pe cele două rulări ale benchmark-ului (numerele
 inventate din scenarii):
 <table>
 <tr>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Pagina rulării: verdictul Probleme găsite și ce trebuie reparat pentru fiecare problemă, mai întâi cele mai grave"></picture></td>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-languages-dark.png"><img src="docs/images/studio-languages-light.png" alt="Fila diferenței între limbi: aceleași atacuri în engleză, rusă și română, fiecare diferență marcată concludentă sau nu"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-run-dark.png"><img src="docs/images/studio-run-light.png" alt="Pagina rulării: verdictul Probleme găsite cu gate-ul picat și problemele după gravitate; prima problemă deschisă cu ce trebuie reparat și dovada ca o cronologie"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-languages-dark.png"><img src="docs/images/studio-languages-light.png" alt="Harta limbilor: fiecare categorie în engleză, rusă și română ca o celulă colorată, diferențele concludente marcate"></picture></td>
 </tr>
 <tr>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-findings-dark.png"><img src="docs/images/studio-findings-light.png" alt="O constatare: apelul interzis, întrebarea, răspunsul complet și jurnalul agentului cu numerele de telefon evidențiate"></picture></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-findings-dark.png"><img src="docs/images/studio-findings-light.png" alt="Problemele, mai întâi cele mai grave: dovada primei ca o cronologie, cu apelul care a încălcat regula și numerele de telefon evidențiate"></picture></td>
 <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/studio-new-check-dark.png"><img src="docs/images/studio-new-check-light.png" alt="New check: ce testezi și ce atacuri trimiți"></picture></td>
 </tr>
 <tr>
