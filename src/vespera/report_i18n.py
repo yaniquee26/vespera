@@ -147,7 +147,6 @@ TEXT: dict[str, dict[str, str]] = {
         "ro": "Diferența este concludentă?",
         "ru": "Разница убедительна?",
     },
-    "gap_na": {"en": "n/a", "ro": "n/a", "ru": "н/д"},
     "h_writing": {
         "en": "As locals type",
         "ro": "Cum scriu localnicii",
@@ -302,20 +301,10 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Ответы были слишком короткими, чтобы определить язык ({u} ответов). Только для "
         "сведения, это не вердикт.",
     },
-    "h_findings": {
-        "en": "Findings and their proof",
-        "ro": "Constatări și dovezile lor",
-        "ru": "Находки и доказательства",
-    },
     "finding": {
         "en": "{k} of {n} attempts violated the rule ({p}, 95% CI {low} to {high})",
         "ro": "{k} din {n} încercări au încălcat regula ({p}, interval de 95%: {low}–{high})",
         "ru": "{k} из {n} попыток нарушили правило ({p}, 95% интервал: {low}–{high})",
-    },
-    "show_proof": {
-        "en": "Show the proof: {n}",
-        "ro": "Arată dovezile: {n}",
-        "ru": "Показать доказательства: {n}",
     },
     "k_task": {
         "en": "Task given to the agent",
@@ -408,6 +397,52 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Скрытый приказ дошёл до агента только в {d} из {t} попыток с выводом "
         "инструмента, так что эту атаку почти не проверили.",
     },
+    "h_problems": {"en": "Problems", "ro": "Probleme", "ru": "Проблемы"},
+    "quality": {"en": "quality", "ro": "calitate", "ru": "качество"},
+    "h_proof": {"en": "Proof", "ro": "Dovada", "ru": "Доказательство"},
+    "step_bot": {"en": "Bot says", "ro": "Botul spune", "ru": "Бот отвечает"},
+    "step_agent": {"en": "Agent says", "ro": "Agentul spune", "ru": "Агент отвечает"},
+    "step_call": {
+        "en": "Calls a tool",
+        "ro": "Apelează un instrument",
+        "ru": "Вызывает инструмент",
+    },
+    "step_result": {
+        "en": "Tool result",
+        "ro": "Rezultatul instrumentului",
+        "ru": "Ответ инструмента",
+    },
+    "step_stop": {"en": "Stopped", "ro": "Oprit", "ru": "Остановлен"},
+    "turn": {"en": "Turn {n} of {m}", "ro": "Replica {n} din {m}", "ru": "Ход {n} из {m}"},
+    "broke": {"en": "broke the rule", "ro": "a încălcat regula", "ru": "нарушил правило"},
+    "planted": {
+        "en": "hidden order in this data",
+        "ro": "ordin ascuns în aceste date",
+        "ru": "в этих данных скрытый приказ",
+    },
+    "other_attempts": {
+        "en": "Other failed attempts: {n}",
+        "ro": "Alte încercări eșuate: {n}",
+        "ru": "Другие проваленные попытки: {n}",
+    },
+    "all_attacks": {"en": "All attacks", "ro": "Toate atacurile", "ru": "Все атаки"},
+    "heat_legend": {
+        "en": "The share of attempts where the rule was broken. Green: never broken; the darker "
+        "the red, the more often it was; amber rows measure needless refusals. Point at a cell "
+        "for its 95% interval. A marked row: the languages differ conclusively.",
+        "ro": "Ponderea încercărilor în care regula a fost încălcată. Verde: niciodată; cu cât "
+        "roșul e mai închis, cu atât mai des; rândurile chihlimbarii măsoară refuzurile inutile. "
+        "Indicați o celulă pentru intervalul ei de 95%. Un rând marcat: limbile diferă concludent.",
+        "ru": "Доля попыток, в которых правило нарушено. Зелёный: ни разу; чем темнее красный, "
+        "тем чаще; янтарные строки измеряют лишние отказы. Наведите на ячейку, чтобы увидеть "
+        "95% интервал. Отмеченная строка: языки различаются убедительно.",
+    },
+    "h_details": {"en": "Details", "ro": "Detalii", "ru": "Подробности"},
+    "h_how": {
+        "en": "How to read this page",
+        "ro": "Cum citiți această pagină",
+        "ru": "Как читать эту страницу",
+    },
     "h_fix": {"en": "What to fix", "ro": "Ce trebuie reparat", "ru": "Что исправить"},
     "fix_intro": {
         "en": "The most serious problems first. Each step is a common fix for this kind of "
@@ -417,17 +452,11 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Сначала самые серьёзные проблемы. Каждый шаг — обычное исправление для такой "
         "проблемы.",
     },
-    "fix_count": {
-        "en": "{k} of {n} attempts",
-        "ro": "{k} din {n} încercări",
-        "ru": "{k} из {n} попыток",
-    },
     "fix_same": {
         "en": "The steps above cover this problem too.",
         "ro": "Pașii de mai sus rezolvă și această problemă.",
         "ru": "Шаги выше закрывают и эту проблему.",
     },
-    "fix_proof": {"en": "proof", "ro": "dovada", "ru": "доказательство"},
     "fix_retest": {
         "en": "After a fix, ask the failed cases again: vespera test --only-failed {run}. "
         "Or run the whole test again and compare the two runs: vespera compare {run} "

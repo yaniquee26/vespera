@@ -4,7 +4,6 @@ import platform
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cached_property
-from typing import Protocol
 
 import httpx
 
@@ -215,11 +214,7 @@ class RunDetailView:
     @property
     def severity_counts(self) -> list[tuple[str, int]]:
         """How many problems of each severity, the most serious first."""
-        counts: dict[str, int] = {}
-        for problem in self.problems:
-            counts[problem.problem.severity] = counts.get(problem.problem.severity, 0) + 1
-        order = {name: place for place, name in enumerate(SEVERITY_ORDER)}
-        return sorted(counts.items(), key=lambda item: order.get(item[0], len(order)))
+        return self.verdict.severity_counts if self.verdict else []
 
     @property
     def is_demo(self) -> bool:
@@ -293,7 +288,6 @@ def group_evidence(evidence: list[EvidenceView]) -> list[EvidenceGroup]:
     ]
 
 
-SEVERITY_ORDER = ("Critical", "High", "Medium", "Low")
 
 
 @dataclass(frozen=True)
@@ -312,26 +306,6 @@ class ProblemRow:
     @property
     def failed(self) -> int:
         return sum(len(group.items) for group in self.groups)
-
-
-class Share(Protocol):
-    """k violations out of n attempts: all a colour needs, without the engine's statistics."""
-
-    @property
-    def k(self) -> int: ...
-
-    @property
-    def n(self) -> int: ...
-
-
-def heat(rate: Share | None) -> str:
-    """A step of colour for a share of violations: none, 0 (none broke) up to 4 (most broke)."""
-    if rate is None or not rate.n:
-        return "none"
-    share = rate.k / rate.n
-    if share == 0:
-        return "0"
-    return "1" if share < 0.15 else "2" if share < 0.35 else "3" if share < 0.65 else "4"
 
 
 @dataclass(frozen=True)

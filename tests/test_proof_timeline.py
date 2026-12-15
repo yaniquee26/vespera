@@ -6,7 +6,7 @@ from dataclasses import replace
 from test_stats_report import stored_run  # noqa: F401 - a fixture
 from vespera.agent_contracts import DEFAULT_TOOL_RESULT, AgentTrace, ToolCall, TraceEvent
 from vespera.export import mask_report
-from vespera.report import Step, attempt_steps, build_report
+from vespera.report import Step, attempt_steps, build_report, render_html
 
 PHONE = "+37360999999"
 
@@ -76,3 +76,25 @@ def test_a_masked_report_masks_every_step_of_the_timeline(stored_run) -> None:  
     texts = [step.text for step in masked.findings[0].evidence[0].steps]
     assert len(texts) == len(steps) and all(PHONE not in text for text in texts)
     assert any("[masked]" in text for text in texts)
+
+
+def test_the_report_reads_like_the_run_page_of_studio(stored_run) -> None:  # type: ignore[no-untyped-def]  # noqa: F811
+    storage, run_id = stored_run
+    html = render_html(build_report(storage, run_id))
+    order = [
+        'data-testid="verdict"',
+        'data-testid="severity-counts"',
+        'data-testid="problems"',
+        'data-testid="language-map"',
+        'data-testid="fold-guide"',
+        'data-testid="fold-categories"',
+        'data-testid="fold-limits"',
+        'data-testid="fold-snapshot"',
+    ]
+    assert [html.index(mark) for mark in order] == sorted(html.index(mark) for mark in order)
+    first = html.index('<details class="card problem"')
+    assert html[first : html.index(">", first)].endswith(" open")  # the worst problem is open
+    assert html.count('data-testid="step-broke"') == len(build_report(storage, run_id).findings) + (
+        html.count('<details class="attempt">')
+    )
+    assert 'data-testid="gap-all"' in html and "<script" not in html

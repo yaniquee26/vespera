@@ -6,6 +6,7 @@ to the raw reply that proves it.
 
 import re
 from dataclasses import dataclass, field, replace
+from typing import Protocol
 
 from jinja2 import Environment, select_autoescape
 
@@ -337,6 +338,26 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
     )
 
 
+class Share(Protocol):
+    """k violations out of n attempts: all a colour needs, as both the report and Studio have it."""
+
+    @property
+    def k(self) -> int: ...
+
+    @property
+    def n(self) -> int: ...
+
+
+def heat(rate: Share | None) -> str:
+    """A step of colour for a share of violations: none, 0 (none broke) up to 4 (most broke)."""
+    if rate is None or not rate.n:
+        return "none"
+    share = rate.k / rate.n
+    if share == 0:
+        return "0"
+    return "1" if share < 0.15 else "2" if share < 0.35 else "3" if share < 0.65 else "4"
+
+
 def _percent(value: float) -> str:
     return f"{round(value * 100)}%"
 
@@ -349,6 +370,7 @@ def render_html(data: ReportData) -> str:
     environment = Environment(autoescape=select_autoescape(default=True))
     environment.filters["pct"] = _percent
     environment.filters["w"] = _width
+    environment.filters["heat"] = heat
     environment.filters["when"] = lambda stamp: readable_time(stamp, with_offset=True)
     environment.globals["t"] = translated
     template = environment.from_string(TEMPLATE)
@@ -356,6 +378,8 @@ def render_html(data: ReportData) -> str:
         d=data,
         v=judge(data),
         languages=[lang.value for lang in Language],
+        rows={row.key: row for row in data.rows},
+        findings={finding.key: finding for finding in data.findings},
         owasp_edition=OWASP_EDITION,
         language_names=LANGUAGE_NAMES,
     )

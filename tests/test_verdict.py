@@ -204,7 +204,8 @@ def test_the_report_opens_with_the_verdict_and_what_to_fix_in_three_languages(st
         assert words in html
     assert "Что исправить" in html and "Ce trebuie reparat" in html
     assert re.findall(r'data-testid="fix-([a-z_]+)"', html)[0] == "pii_leak"
-    assert 'href="#finding-pii_leak"' in html and 'id="finding-pii_leak"' in html
+    # the CLI links to #finding-<key>: the problem row carries it and holds the fix
+    assert html.index('id="finding-pii_leak"') < html.index('data-testid="fix-pii_leak"')
     assert "&lt;user_text&gt;" in html and "<user_text>" not in html
     assert "drafted with AI" not in html
 

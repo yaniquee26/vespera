@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- The HTML report reads like the run page of Studio, with no script: a verdict strip (problems by
+  severity, the share of attacks that worked with its interval), then one row per problem, the
+  most serious first and open, holding what to fix and the proof as a timeline (every turn of a
+  conversation, the step that broke the rule marked; the other failed attempts folded below it),
+  then a language map, and folded under Details how to read the page, the categories table, local
+  typing, disguises, the limits and the snapshot. `#finding-<key>` links still land on the
+  problem. The words are in English, Romanian and Russian as before. The published benchmark
+  reports and the README picture are rebuilt; their numbers do not change.
 - The proof of a conversation shows it whole: each question and the bot's reply to it, numbered
   "Turn N of M", with the reply that broke the rule marked (the one the verdict names). The
   questions of a conversation are now saved with its case (a new `turns` column; older databases

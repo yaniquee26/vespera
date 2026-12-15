@@ -30,7 +30,7 @@ iar gate-ul eșuează. Când sunteți gata, rulați `vespera init` ca să-l înd
 <a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
-    <img alt="Raport HTML Vespera: succesul atacului cu un interval de 95%, rezultate pe categorii cu etichete OWASP 2026 și un tabel pe limbi care arată ce diferențe sunt concludente" src="docs/images/report-light.png" width="760">
+    <img alt="Raport HTML Vespera: verdictul, problemele după gravitate și succesul atacului cu intervalul de 95%; cea mai gravă problemă deschisă, cu ce trebuie reparat și dovada ca o cronologie, apelul care a încălcat regula marcat" src="docs/images/report-light.png" width="760">
   </picture>
 </a>
 
@@ -52,7 +52,8 @@ gate-ul din CI (`--zero-tolerance LLM02`). Există o singură sarcină pe limbă
 cum se comportă aceste sarcini, nu o lege generală despre limbi.
 
 **[Deschide rapoartele →](https://yaniquee26.github.io/vespera/)** ·
-[rezultatele complete în engleză](docs/benchmark/results.md). Rapoartele HTML au un comutator
+[rezultatele complete în engleză](docs/benchmark/results.md). Un raport HTML arată ca pagina rulării
+din Studio: verdictul, problemele cu ce trebuie reparat și dovada, harta limbilor, restul pliat. Are un comutator
 de limbă EN / RO / RU în colțul de sus; termenii-cheie (numele categoriilor și ale verificărilor,
 OWASP) rămân în engleză.
 

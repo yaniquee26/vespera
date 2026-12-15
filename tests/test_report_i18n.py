@@ -56,7 +56,7 @@ def test_the_report_offers_three_languages_and_shows_english_first(stored_run) -
     assert re.search(r'id="lang-en" class="lang-input" checked', html)
     assert "Results by category" in html
     assert "Rezultate pe categorii" in html and "Результаты по категориям" in html
-    assert "Находки и доказательства" in html and "Constatări și dovezile lor" in html
+    assert "Подробности" in html and "Detalii" in html
 
 
 def test_key_terms_stay_in_english_in_every_language(stored_run) -> None:  # type: ignore[no-untyped-def]  # noqa: F811

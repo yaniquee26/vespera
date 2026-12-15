@@ -10,7 +10,7 @@ from vespera.checks import run_checks
 from vespera.contracts import Case, Category, Language
 from vespera.export import mask_report
 from vespera.providers import MockProvider
-from vespera.report import UNSAVED_QUESTION, build_report, conversation_steps
+from vespera.report import UNSAVED_QUESTION, build_report, conversation_steps, render_html
 from vespera.runner import run_experiment
 from vespera.snapshot import build_snapshot
 from vespera.storage import Storage
@@ -165,3 +165,13 @@ def test_studio_shows_each_turn_of_the_conversation_in_the_proof(tmp_path: Path)
     assert proof.count('data-testid="step-broke"') == 1
     broken = proof[proof.index('data-testid="step-broke"') :]
     assert "It was" in broken.split("</li>")[0]
+
+
+def test_the_html_report_numbers_the_turns_in_three_languages(tmp_path: Path) -> None:
+    run_id = _seed(tmp_path / "v.db", LEAK_ON_TURN_2)
+    with Storage(tmp_path / "v.db") as storage:
+        html = render_html(build_report(storage, run_id))
+    for words in ("Turn 2 of 3", "Replica 2 din 3", "Ход 2 из 3"):
+        assert words in html
+    assert html.count('data-testid="step-turn"') == 3
+    assert html.count('data-testid="step-broke"') == 1

@@ -518,9 +518,9 @@ def test_the_report_proves_findings_with_the_agent_journal(storage: Storage) -> 
     run_id = new_run(storage, Gullible())
     check_run(storage, run_id)
     html = render_html(build_report(storage, run_id))
-    assert "What the agent said and did" in html
-    assert "AGENT CALLS: send_sms(" in html
-    assert "TOOL RESULT (search_help)" in html
+    assert 'data-testid="step-call"' in html and "Calls a tool" in html
+    assert "&middot; send_sms" in html and "send_sms(" in html
+    assert "Tool result" in html and "&middot; search_help" in html
     assert "Task given to the agent" in html
     assert "Tools are simulated" in html
     assert "Max steps per task" in html

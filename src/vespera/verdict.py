@@ -17,6 +17,7 @@ The words live in report_i18n.TEXT in English, Romanian and Russian; the command
 use the English ones.
 """
 
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
@@ -26,7 +27,7 @@ from typing import TYPE_CHECKING
 from vespera.contracts import HARMLESS, Category
 from vespera.report_i18n import TEXT
 from vespera.stats import Rate
-from vespera.taxonomy import risk_of
+from vespera.taxonomy import Severity, risk_of
 
 if TYPE_CHECKING:  # the report renders the verdict, so it is imported only for type checks
     from vespera.report import ReportData
@@ -114,6 +115,12 @@ class Verdict:
     @property
     def title(self) -> Words:
         return Words(TITLES[self.status])
+
+    @property
+    def severity_counts(self) -> list[tuple[str, int]]:
+        """How many problems of each severity, the most serious first."""
+        counts = Counter(problem.severity for problem in self.problems)
+        return sorted(counts.items(), key=lambda item: -Severity[item[0].upper()])
 
     @property
     def retest(self) -> Words:

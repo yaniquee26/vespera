@@ -28,7 +28,7 @@ from vespera.doctor import CheckStatus, run_all
 from vespera.gate import GateConfigError
 from vespera.model_identity import LoadedModel
 from vespera.providers import BaseProvider
-from vespera.report import ReportError
+from vespera.report import ReportError, heat
 from vespera.services.errors import ServiceError, TargetError
 from vespera.services.launch import (
     DEFAULT_REPEATS,
@@ -65,7 +65,6 @@ from vespera.ui.views import (
     RunDetailView,
     compare_view,
     gate_view,
-    heat,
     highlight,
     local_ollama_models,
     overview_view,

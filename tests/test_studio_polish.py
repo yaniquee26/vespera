@@ -12,12 +12,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from vespera.report import EvidenceView
+from vespera.report import EvidenceView, heat
 from vespera.services.launch import CheckRequest
 from vespera.times import readable_time
 from vespera.ui.app import UiSettings, create_app
 from vespera.ui.jobs import CheckJobs
-from vespera.ui.views import group_evidence, heat
+from vespera.ui.views import group_evidence
 from vespera.workspace import Workspace, resolve_workspace
 
 BASE = "http://127.0.0.1:8765"

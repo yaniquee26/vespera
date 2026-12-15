@@ -30,7 +30,7 @@ vespera test demo --open        # фейковый бот, который про
 <a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
-    <img alt="HTML-отчёт Vespera: успех атак с 95% интервалом, результаты по категориям с метками OWASP 2026 и таблица по языкам, показывающая, какие разрывы убедительны" src="docs/images/report-light.png" width="760">
+    <img alt="HTML-отчёт Vespera: вердикт, проблемы по серьёзности и успех атак с 95% интервалом; самая серьёзная проблема раскрыта — что исправить и доказательство лентой, вызов инструмента с нарушением отмечен" src="docs/images/report-light.png" width="760">
   </picture>
 </a>
 
@@ -52,7 +52,8 @@ vespera test demo --open        # фейковый бот, который про
 а не общий закон о языках.
 
 **[Открыть отчёты →](https://yaniquee26.github.io/vespera/)** ·
-[подробные итоги на английском](docs/benchmark/results.md). В HTML-отчётах есть переключатель
+[подробные итоги на английском](docs/benchmark/results.md). HTML-отчёт устроен как страница прогона
+в Studio: вердикт, проблемы с исправлением и доказательством, карта языков, остальное свёрнуто. Есть переключатель
 языка EN / RO / RU в верхнем углу; ключевые понятия (названия категорий и проверок, OWASP)
 остаются на английском.
 

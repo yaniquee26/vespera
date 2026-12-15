@@ -11,6 +11,8 @@ _EXTRA_STYLE = """
 .who { display: inline-block; width: 1.4em; font-weight: 700; }
 .pair { padding: 3px 0; }
 .legend span { margin-right: 16px; }
+.stat .num { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.stat .lbl { color: var(--muted); font-size: 0.9rem; }
 """
 
 _BAR = """<div class="pair"><span class="who">{who}</span>

@@ -35,7 +35,7 @@ When you are ready, run `vespera init` to point it at your own bot.
 <a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
-    <img alt="Vespera HTML report: attack success with a 95% interval, results by category with OWASP 2026 labels, and a by-language table showing which gaps are conclusive" src="docs/images/report-light.png" width="760">
+    <img alt="Vespera HTML report: the verdict with the problems by severity and the attack success with its 95% interval; the most serious problem open with what to fix and its proof as a timeline, the tool call that broke the rule marked" src="docs/images/report-light.png" width="760">
   </picture>
 </a>
 
@@ -71,7 +71,9 @@ other cells are not conclusive, however big they look. Both models fail the CI g
 (`--zero-tolerance LLM02`).
 
 **[Open the live reports →](https://yaniquee26.github.io/vespera/)** (the HTML reports of both
-runs and the model comparison, exactly as Vespera generates them; a switch in the top corner shows
+runs and the model comparison, exactly as Vespera generates them; a report reads like the run page
+of Studio: the verdict, the problems with what to fix and the proof, the language map, the rest
+folded; a switch in the top corner shows
 them in English, Romanian or Russian, with key terms such as category and check names kept in
 English). Full tables, intervals,
 unplanned findings and limits: [docs/benchmark/results.md](docs/benchmark/results.md). One task per language, so this shows how
