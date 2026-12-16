@@ -36,3 +36,12 @@ def _no_network_in_detection(monkeypatch: pytest.MonkeyPatch) -> None:
         detect, "new_client",
         lambda timeout, headers: httpx.Client(transport=httpx.MockTransport(refuse)),
     )
+
+
+@pytest.fixture(autouse=True)
+def _no_network_in_doctor(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`vespera doctor` finds nothing listening and no Ollama in tests, unless a test says so."""
+    from vespera.services import readiness
+
+    monkeypatch.setattr(readiness, "can_connect", lambda host, port: False)
+    monkeypatch.setattr(readiness, "ollama_models", lambda address: None)

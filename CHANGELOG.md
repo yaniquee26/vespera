@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Changed: `vespera doctor` says what is ready to run `vespera test` in this folder and ends with
+  `Ready: yes/no. Next: <one command>`. It checks Vespera, Python and Studio; `vespera.yaml` and
+  its target (an HTTP bot or a server on this computer: a TCP connection, nothing sent; a cloud
+  model: its key variable is set, the value never shown and the API never called; Ollama: running
+  and the model pulled); the scenario and prompt files (and the CANARY line); the saved runs (the
+  latest unchecked or stopped). With no project it lists which known key variables are set and
+  whether Ollama runs. Exit code 1 only when `vespera test` could not run.
 - Changed: `vespera test` and `vespera check` print a short summary. Progress is one line,
   redrawn in a terminal (every tenth of the run in CI or a file); a failed attempt still gets a
   line of its own, now with its error. Violations are grouped by scenario and check, the most

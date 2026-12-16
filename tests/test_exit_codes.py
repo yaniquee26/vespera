@@ -9,9 +9,9 @@ import typer
 from typer.testing import CliRunner
 
 from vespera import cli
-from vespera.doctor import CheckStatus
+from vespera.doctor import check_python
 from vespera.providers import MockProvider
-from vespera.services import targets
+from vespera.services import readiness, targets
 
 app = cli.app
 runner = CliRunner()
@@ -142,12 +142,10 @@ def test_a_fail_line_exits_with_1(args: list[str]) -> None:
 
 
 def test_doctor_with_a_failed_required_check_exits_with_1(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        cli, "run_all", lambda: [CheckStatus("python", False, "3.11 is too old", True)]
-    )
+    monkeypatch.setattr(readiness, "check_python", lambda: check_python((3, 11)))
     result = runner.invoke(app, ["doctor"])
     assert result.exit_code == 1
-    assert "[FAIL] python: 3.11 is too old" in result.output
+    assert "Python 3.11 (need 3.12+)" in result.output
 
 
 # ---------------------------------------------------------------- the gate: 0, 2, 3

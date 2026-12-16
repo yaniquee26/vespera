@@ -21,6 +21,7 @@ Fără Git, fără placă video, Python 3.12+:
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera test demo --open        # un bot fals care divulgă: constatări, dovezi, gate eșuat
 vespera test http://localhost:8000/chat   # propriul bot: doar adresa lui
+vespera doctor                  # ce e gata aici (bot, cheie, fișiere, rulări) și pasul următor
 ```
 
 Botul demo rezistă în engleză, dar cedează în rusă și română, așa că raportul arată scurgeri de

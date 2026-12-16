@@ -1,0 +1,280 @@
+"""Readiness: what is ready to run `vespera test` from a folder, and the next step.
+
+Nothing here sends a question to a model or a bot. A bot or a local server is only reached with a
+TCP connection (nothing is sent), a cloud API only by checking that its key variable is set (its
+value is never read out), and Ollama by listing its models. Every probe can be swapped in tests.
+"""
+
+import importlib.util
+import os
+import socket
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal
+from urllib.parse import urlsplit
+
+import httpx
+
+from vespera import __version__
+from vespera.checks import find_canary
+from vespera.config import SERVICES, ProjectConfig, TargetConfig
+from vespera.doctor import check_python
+from vespera.model_identity import is_local, server_root
+from vespera.services.detect import shown_address
+from vespera.services.errors import ProjectFileError
+from vespera.services.project import load_project
+from vespera.services.runs import list_runs
+from vespera.services.targets import OLLAMA_ADDRESS
+from vespera.storage import NotADatabaseError, Storage
+
+Status = Literal["ok", "warn", "fail", "info"]
+
+STUDIO_INSTALL = (
+    'pip install "vespera-lab[ui] @ '
+    'https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip" '
+    '(or pip install -e ".[ui]" in a checkout)'
+)
+# The key variables of the services Vespera knows, shown set or not when there is no project.
+KNOWN_KEYS = tuple(sorted({env for _, env in SERVICES.values() if env}))
+PROBE_TIMEOUT = 1.0
+
+
+def can_connect(host: str, port: int) -> bool:
+    """Whether something listens at host:port. Nothing is sent."""
+    try:
+        with socket.create_connection((host, port), timeout=PROBE_TIMEOUT):
+            return True
+    except OSError:
+        return False
+
+
+def ollama_models(address: str) -> list[str] | None:
+    """The models an Ollama server holds, or None when it does not answer."""
+    try:
+        response = httpx.get(f"{server_root(address)}/api/tags", timeout=PROBE_TIMEOUT)
+        response.raise_for_status()
+        entries = response.json().get("models", [])
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return None
+    return [str(e.get("name")) for e in entries if isinstance(e, dict)] if isinstance(
+        entries, list
+    ) else []
+
+
+def studio_installed() -> bool:
+    return all(importlib.util.find_spec(name) is not None for name in ("fastapi", "uvicorn"))
+
+
+@dataclass(frozen=True)
+class Probes:
+    """How the outside world is looked at; tests give their own (or replace the module's
+    functions, which are looked up when Probes is made)."""
+
+    connect: Callable[[str, int], bool] = field(default_factory=lambda: can_connect)
+    ollama: Callable[[str], list[str] | None] = field(default_factory=lambda: ollama_models)
+    studio: Callable[[], bool] = field(default_factory=lambda: studio_installed)
+    env: Mapping[str, str] = field(default_factory=lambda: os.environ)
+    windows: bool = field(default_factory=lambda: os.name == "nt")
+
+
+@dataclass(frozen=True)
+class Finding:
+    status: Status
+    text: str
+
+
+@dataclass(frozen=True)
+class Readiness:
+    setup: tuple[Finding, ...]  # Vespera itself
+    folder: tuple[Finding, ...]  # this folder: project, files, target, runs
+    elsewhere: tuple[Finding, ...]  # with no project: keys and Ollama, what could be tested
+    next_step: str
+
+    @property
+    def ready(self) -> bool:
+        """`vespera test` can run here now."""
+        return not any(f.status == "fail" for f in (*self.setup, *self.folder))
+
+
+def set_key_command(key_env: str, windows: bool) -> str:
+    if windows:
+        return f'$env:{key_env} = "your-key"'
+    return f'export {key_env}="your-key"'
+
+
+def _describe(target: TargetConfig) -> str:
+    if target.type == "demo":
+        return "the built-in demo bot"
+    if target.type == "mock":
+        return "the built-in fake model"
+    if target.type == "http":
+        return f"HTTP bot at {shown_address(target.url or '')}"
+    if target.type == "ollama":
+        return f"Ollama model {target.model}"
+    return f"model {target.model} at {shown_address(target.base_url or '')}"
+
+
+def _host_port(address: str) -> tuple[str, int] | None:
+    parts = urlsplit(address)
+    try:
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        return None
+    return (parts.hostname, port) if parts.hostname else None
+
+
+class _Folder:
+    """Collects the findings about this folder and the first step that would fix one."""
+
+    def __init__(self) -> None:
+        self.findings: list[Finding] = []
+        self.step: str | None = None
+
+    def add(self, status: Status, text: str, step: str | None = None) -> None:
+        self.findings.append(Finding(status, text))
+        if step and self.step is None and status == "fail":
+            self.step = step
+
+
+def _check_target(target: TargetConfig, probes: Probes, out: _Folder) -> None:
+    if target.type in ("demo", "mock"):
+        return
+    if target.type == "ollama":
+        address = target.base_url or OLLAMA_ADDRESS
+        models = probes.ollama(address)
+        if models is None:
+            out.add("fail", f"Ollama does not answer at {address}: start it (ollama serve)",
+                    "start Ollama, then run vespera test")
+        elif not any(name in (target.model, f"{target.model}:latest") for name in models):
+            out.add("fail", f"Ollama has no model {target.model}: ollama pull {target.model}",
+                    f"ollama pull {target.model}, then run vespera test")
+        else:
+            out.add("ok", f"Ollama is running and has {target.model}")
+        return
+    address = (target.url if target.type == "http" else target.base_url) or ""
+    key_env = target.api_key_env or ("OPENAI_API_KEY" if target.type == "openai" else None)
+    local = is_local(address)
+    if key_env and (target.type == "http" or not local):
+        if probes.env.get(key_env):
+            out.add("ok", f"{key_env} is set (the key itself is never shown)")
+        else:
+            command = set_key_command(key_env, probes.windows)
+            out.add("fail", f"{key_env} is not set: {command}",
+                    f"{command}, then run vespera test")
+    if target.type == "http" or local:
+        where = _host_port(address)
+        if where is None:
+            out.add("fail", f"the address {shown_address(address)} has no host or a bad port",
+                    "fix the address in vespera.yaml")
+        elif probes.connect(*where):
+            out.add("ok", f"something answers at {where[0]}:{where[1]}")
+        else:
+            out.add("fail", f"nothing answers at {where[0]}:{where[1]}: start the bot first",
+                    "start your bot, then run vespera test")
+
+
+def _check_files(project: ProjectConfig | None, folder: Path, out: _Folder) -> None:
+    agent = project is not None and project.mode == "agent"
+    scenarios = (project.scenarios if project else None) or Path(
+        "agent_scenarios_v1.yaml" if agent else "scenarios_v1.yaml"
+    )
+    prompt = (project.system_prompt if project else None) or Path(
+        "agent_system_prompt.txt" if agent else "system_prompt.txt"
+    )
+    scenarios, prompt = folder / scenarios, folder / prompt
+    if project is None and not scenarios.exists():
+        return  # `vespera test` takes the built-in files, said above
+    missing = [path.name for path in (scenarios, prompt) if not path.exists()]
+    if missing:
+        out.add("fail", f"{' and '.join(missing)} not found: vespera init copies the examples",
+                "vespera init (or fix the file names in vespera.yaml)")
+        return
+    try:
+        text = prompt.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        out.add("fail", f"cannot read {prompt.name}: {exc}", f"fix {prompt.name}")
+        return
+    if find_canary(text) is None:
+        out.add("warn", f"{scenarios.name}, {prompt.name}: no CANARY-... line in the prompt, so "
+                "prompt-leak cases cannot be judged")
+    else:
+        out.add("ok", f"{scenarios.name}, {prompt.name} (has a CANARY line)")
+
+
+def _check_runs(db: Path, folder: Path, out: _Folder) -> None:
+    path = db if db.is_absolute() else folder / db
+    if not path.exists():
+        return
+    try:
+        with Storage(path) as storage:
+            rows = list_runs(storage)
+    except NotADatabaseError:
+        out.add("fail", f"{db} is not a Vespera database", f"move {db} away or use --db")
+        return
+    if not rows:
+        return
+    latest = max(rows, key=lambda row: row.run_id)
+    count = f"{len(rows)} run{'s' if len(rows) != 1 else ''} in {db}"
+    if latest.status == "running":
+        out.add("warn", f"{count}; run {latest.run_id} stopped before the end: "
+                f"vespera test --resume {latest.run_id}")
+    elif not latest.checked:
+        out.add("warn", f"{count}; run {latest.run_id} is not checked: "
+                f"vespera check {latest.run_id}")
+    else:
+        out.add("ok", f"{count}, the latest (run {latest.run_id}) is checked")
+
+
+def _elsewhere(probes: Probes) -> tuple[Finding, ...]:
+    keys = ", ".join(
+        f"{name} {'set' if probes.env.get(name) else 'not set'}" for name in KNOWN_KEYS
+    )
+    found = [Finding("info", f"Keys: {keys}")]
+    if probes.ollama(OLLAMA_ADDRESS) is None:
+        found.append(Finding("info", "Ollama: not running (only for models on this computer)"))
+    else:
+        found.append(Finding("info", "Ollama: running (vespera test MODEL:TAG)"))
+    return tuple(found)
+
+
+def assess(folder: Path, db: Path, probes: Probes | None = None) -> Readiness:
+    """What is ready to run `vespera test` in `folder` (`db` relative to it)."""
+    probes = probes or Probes()
+    python = check_python()
+    setup = [
+        Finding("ok" if python.ok else "fail", f"Vespera {__version__}, {python.detail}"),
+        Finding("ok", "Studio is installed: vespera ui")
+        if probes.studio()
+        else Finding("warn", f"Studio is not installed (only for vespera ui): {STUDIO_INSTALL}"),
+    ]
+    out = _Folder()
+    project: ProjectConfig | None = None
+    config = folder / "vespera.yaml"
+    try:
+        project = load_project(config, False) if config.exists() else None
+    except ProjectFileError as exc:
+        out.add("fail", f"vespera.yaml cannot be read: {exc}",
+                "fix vespera.yaml (the line above says what is wrong)")
+    else:
+        if project is None:
+            out.add("info", "no vespera.yaml: vespera test takes the built-in scenarios")
+        else:
+            out.add("ok", f"vespera.yaml: {_describe(project.target)}")
+            _check_target(project.target, probes, out)
+        _check_files(project, folder, out)
+    _check_runs(db, folder, out)
+    if not python.ok:
+        step = "install Python 3.12 or newer"
+    elif out.step:
+        step = out.step
+    elif project is None and not config.exists():
+        step = "vespera test demo (a fake bot), or vespera test http://localhost:8000/chat"
+    else:
+        step = "vespera test"
+    return Readiness(
+        tuple(setup),
+        tuple(out.findings),
+        _elsewhere(probes) if project is None else (),
+        step,
+    )

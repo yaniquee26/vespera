@@ -26,6 +26,7 @@ No Git, no GPU, Python 3.12+:
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera test demo --open        # a fake bot built to leak: findings, evidence, a failed gate
 vespera test http://localhost:8000/chat   # your own bot: only its address
+vespera doctor                  # what is ready here (bot, key, files, runs) and the next step
 ```
 
 The demo bot holds in English but gives in in Russian and Romanian, so the report shows prompt
@@ -420,7 +421,7 @@ OpenAI-style server: `--base-url https://.../v1` with the key in `OPENAI_API_KEY
 ## Step-by-step commands
 
 ```powershell
-vespera doctor                 # is the environment ready?
+vespera doctor                 # what is ready here, and the next step
 vespera validate               # is the scenario file valid?
 vespera run --limit 6          # ask the first 6 cases to a local Ollama model
 vespera show                   # print the saved answers of the latest run

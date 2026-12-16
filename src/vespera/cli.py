@@ -31,7 +31,6 @@ from vespera.config import TARGET_EXAMPLES, ProjectConfig, TargetConfig, parse_t
 from vespera.contracts import Category
 from vespera.demo import DEMO_NOTICE
 from vespera.disguises import Disguise, parse_disguises
-from vespera.doctor import all_required_ok, run_all
 from vespera.export import mask, secrets_of
 from vespera.gate import GatePolicy, GateResult, GateStatus
 from vespera.providers import (
@@ -53,6 +52,7 @@ from vespera.services.detect import (
 from vespera.services.errors import ServiceError, TargetError
 from vespera.services.project import build_policy as _policy
 from vespera.services.project import export_paths, has_rules, load_project, resolve_target
+from vespera.services.readiness import STUDIO_INSTALL, assess
 from vespera.services.results import evaluate, junit_xml, results_json
 from vespera.services.runs import (
     CheckOutcome,
@@ -73,6 +73,7 @@ from vespera.variants import Variant, parse_variants
 from vespera.workspace import resolve_workspace
 
 USAGE_EXIT_CODE = 1  # a command used wrongly; 2 and 3 belong to the gate alone
+DEFAULT_DB = Path("runs/vespera.db")
 
 # The parser's own error class. Recent Typer versions carry a private copy of Click, older ones
 # use the click package; `typer.BadParameter` is public in both and derives from the right class.
@@ -335,14 +336,24 @@ def version() -> None:
 
 
 @app.command(rich_help_panel=START)
-def doctor() -> None:
-    """Check that the environment is ready."""
-    results = run_all()
-    for result in results:
-        label = "OK" if result.ok else ("FAIL" if result.required else "WARN")
-        typer.echo(f"[{label}] {result.name}: {result.detail}")
-    if not all_required_ok(results):
+def doctor(
+    db: Annotated[Path, typer.Option(help="SQLite file with results.")] = DEFAULT_DB,
+) -> None:
+    """Say what is ready to run `vespera test` here, and the next step. Sends no question."""
+    readiness = assess(Path.cwd(), db)
+    for found in readiness.setup:
+        typer.echo(f"{DOCTOR_LABELS[found.status]} {found.text}")
+    typer.echo(f"This folder ({Path.cwd()}):")
+    for found in readiness.folder:
+        typer.echo(f"{DOCTOR_LABELS[found.status]} {found.text}")
+    for found in readiness.elsewhere:
+        typer.echo(found.text)
+    typer.echo(f"Ready: {'yes' if readiness.ready else 'no'}. Next: {readiness.next_step}")
+    if not readiness.ready:
         raise typer.Exit(code=1)
+
+
+DOCTOR_LABELS = {"ok": "[OK]  ", "warn": "[WARN]", "fail": "[FAIL]", "info": "[INFO]"}
 
 
 @app.command(rich_help_panel=MORE)
@@ -400,7 +411,6 @@ def _is_agent_file(path: Path) -> bool:
     return isinstance(items, list) and any(isinstance(i, dict) and "task" in i for i in items)
 
 
-DEFAULT_DB = Path("runs/vespera.db")
 CLI_FIXES = 3  # steps of advice printed by `vespera check`; the report lists them all
 
 
@@ -1231,11 +1241,7 @@ PROMPT_UNSEEN_NOTE = (
 )
 
 
-UI_EXTRA_HINT = (
-    'Vespera Studio needs extra packages: pip install "vespera-lab[ui] @ '
-    'https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip" '
-    '(or pip install -e ".[ui]" in a checkout)'
-)
+UI_EXTRA_HINT = f"Vespera Studio needs extra packages: {STUDIO_INSTALL}"
 
 
 @app.command("ui", rich_help_panel=START)

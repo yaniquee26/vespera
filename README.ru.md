@@ -21,6 +21,7 @@
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera test demo --open        # фейковый бот, который протекает: находки, доказательства, гейт
 vespera test http://localhost:8000/chat   # свой бот: нужен только его адрес
+vespera doctor                  # что здесь готово (бот, ключ, файлы, прогоны) и следующий шаг
 ```
 
 Демо-бот по-английски держится, а по-русски и по-румынски сдаётся, поэтому в отчёте видны утечка
