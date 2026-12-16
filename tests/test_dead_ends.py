@@ -206,3 +206,20 @@ def test_ollama_down_asks_whether_it_runs() -> None:
         "is Ollama running? Start it, or check with `vespera doctor`"
     )
     assert "connection refused" not in message  # the system's own text says nothing useful
+
+
+def test_test_with_no_target_names_three_choices_and_asks_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from vespera.services import targets
+
+    def never(*args: object, **kwargs: object) -> None:
+        raise AssertionError("no provider may be built without a target")
+
+    monkeypatch.setattr(targets, "OllamaProvider", never)
+    result = runner.invoke(cli.app, ["test"])
+    assert result.exit_code == 1
+    assert "[FAIL] say what to test" in result.output
+    for choice in ("vespera test http://", "vespera test gemini:", "vespera test demo"):
+        assert choice in result.output
+    assert "Ollama" not in result.output and not Path("runs").exists()

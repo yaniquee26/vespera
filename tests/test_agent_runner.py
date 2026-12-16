@@ -648,10 +648,13 @@ def test_run_agent_needs_a_key_for_a_remote_server_and_explains_missing_files(
     runner = CliRunner()
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     remote = runner.invoke(
-        app, ["run-agent", "--base-url", "https://api.example.com/v1", *agent_args(tmp_path)]
+        app, ["run-agent", "--model", "m", "--base-url", "https://api.example.com/v1",
+              *agent_args(tmp_path)]
     )
     assert remote.exit_code == 1 and "OPENAI_API_KEY" in remote.output
-    missing = runner.invoke(app, ["run-agent", "--scenarios", str(tmp_path / "nope.yaml")])
+    missing = runner.invoke(
+        app, ["run-agent", "--model", "m", "--scenarios", str(tmp_path / "nope.yaml")]
+    )
     assert missing.exit_code == 1 and "vespera init --agents" in missing.output
 
 

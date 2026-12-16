@@ -19,8 +19,9 @@ from vespera.services.errors import (
     TargetError,
 )
 from vespera.services.project import (
-    DEFAULT_TARGET,
+    NO_TARGET_TIP,
     build_policy,
+    explicit_target,
     export_paths,
     has_rules,
     load_project,
@@ -57,10 +58,17 @@ def test_a_project_file_is_loaded_and_a_broken_one_is_a_project_error(tmp_path: 
         load_project(tmp_path / "missing.yaml", no_config=False)
 
 
-def test_target_comes_from_the_spec_then_the_project_then_the_default() -> None:
+def test_target_comes_from_the_spec_then_the_project_then_the_flags() -> None:
     assert resolve_target(None, None, None, None, None, "mock").type == "mock"
     assert resolve_target(PROJECT, None, None, None, None).model == "m"
-    assert resolve_target(None, None, None, None, None) == DEFAULT_TARGET
+    assert resolve_target(None, "gemini:g", None, None, None).api_key_env == "GEMINI_API_KEY"
+
+
+def test_with_no_target_vespera_guesses_no_model() -> None:
+    with pytest.raises(TargetError, match="say what to test") as caught:
+        resolve_target(None, None, None, None, None)
+    assert caught.value.tip == NO_TARGET_TIP
+    assert "qwen" not in NO_TARGET_TIP and "ollama" not in NO_TARGET_TIP.lower()
 
 
 def test_flags_are_laid_over_the_target() -> None:
@@ -73,6 +81,7 @@ def test_flags_are_laid_over_the_target() -> None:
     [
         ({"spec": "https://bot.example.com"}, "a web address needs more settings"),
         ({"provider_kind": "http"}, "--provider must be ollama or openai"),
+        ({"spec": "mock", "provider_kind": "http"}, "--provider must be ollama or openai"),
         ({"spec": "mock", "provider_kind": "openai"}, "the flags do not fit the target"),
     ],
 )
@@ -193,5 +202,12 @@ def test_the_wrapper_keeps_the_signature_typer_reads() -> None:
     assert command.__wrapped__.__annotations__ == {"name": str, "count": int, "return": str}  # type: ignore[attr-defined]
 
 
-def test_the_default_target_is_a_local_model() -> None:
-    assert DEFAULT_TARGET == TargetConfig(type="ollama", model="qwen2.5:7b")
+def test_a_target_named_on_the_command_line() -> None:
+    assert explicit_target(None, mock=True) == TargetConfig(type="mock")
+    assert explicit_target("qwen2.5:7b") == TargetConfig(type="ollama", model="qwen2.5:7b")
+    assert explicit_target("gemini:g", api_key_env="K").api_key_env == "K"
+    via = explicit_target("m", base_url="https://api.example/v1")
+    assert (via.type, via.base_url) == ("openai", "https://api.example/v1")
+    assert explicit_target("m", "ollama").type == "ollama"
+    with pytest.raises(TargetError, match="give a model after"):
+        explicit_target("gemini:")

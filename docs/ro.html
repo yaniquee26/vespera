@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vespera: banc de testare pentru chatboți și agenți LLM</title>
-<meta name="description" content="Vespera: un banc de testare local pentru chatboți LLM și agenți AI în engleză, română și rusă. Benchmark pe qwen2.5:7b și llama3.1:8b cu rapoarte complete.">
+<meta name="description" content="Vespera: un banc de testare local pentru chatboți LLM și agenți AI în engleză, română și rusă. Testează orice bot: după adresă, un model în cloud sau unul local. Include un benchmark cu rapoarte complete.">
 <link rel="alternate" hreflang="en" href="https://yaniquee26.github.io/vespera/">
 <link rel="alternate" hreflang="ro" href="https://yaniquee26.github.io/vespera/ro.html">
 <link rel="alternate" hreflang="ru" href="https://yaniquee26.github.io/vespera/ru.html">
@@ -74,9 +74,9 @@ arată cum se comportă aceste sarcini, nu o lege generală despre limbi.</p>
 <pre><code>pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera init --no-interactive   # scenarii exemplu și un vespera.yaml gata de folosit
 vespera test demo --open        # un bot fals care divulgă: constatări și un gate eșuat</code></pre>
-<p class="note">Pentru demo nu e nevoie de Git, de model sau de placă video. Propriul model:
-<code>vespera init</code>, apoi <code>vespera test --open</code>, sau
-<code>vespera test qwen2.5:7b</code>. Apeluri de instrumente: adaugă <code>--mode agent</code>.</p>
+<p class="note">Nu e nevoie de Git, de model sau de placă video. Propriul bot:
+<code>vespera test http://localhost:8000/chat</code>; un model în cloud:
+<code>vespera test gemini:gemini-3.5-flash-lite</code>. Apeluri de instrumente: adaugă <code>--mode agent</code>.</p>
 </div>
 
 <h2>Cum citești rezultatele</h2>

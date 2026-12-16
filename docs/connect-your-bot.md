@@ -37,8 +37,8 @@ you want to change a setting by hand. In scripts and CI, `vespera init --no-inte
 commented template instead.
 
 For a model you only want to try once, no file is needed: `vespera test openai:gpt-4o-mini`,
-`vespera test openrouter:MODEL`, `vespera test lmstudio:MODEL` or `vespera test qwen2.5:7b`
-(local Ollama). The prefix fills in the address and the name of the key variable.
+`vespera test openrouter:MODEL`, `vespera test lmstudio:MODEL` or `vespera test ollama:MODEL`
+(a model on this computer). The prefix fills in the address and the name of the key variable.
 
 ## 2. Describe an HTTP bot
 

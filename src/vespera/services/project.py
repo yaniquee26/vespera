@@ -11,7 +11,46 @@ from vespera.config import ConfigError, ProjectConfig, TargetConfig, load_config
 from vespera.gate import GatePolicy
 from vespera.services.errors import ProjectFileError, TargetError
 
-DEFAULT_TARGET = TargetConfig(type="ollama", model="qwen2.5:7b")
+NO_TARGET = "say what to test: no target was given and there is no vespera.yaml here"
+NO_TARGET_TIP = (
+    "Tip: one of these:\n"
+    "  vespera test http://localhost:8000/chat      your own bot, by its address\n"
+    "  vespera test gemini:gemini-3.5-flash-lite     a cloud model (key in GEMINI_API_KEY)\n"
+    "  vespera test demo                             a fake bot, to try Vespera\n"
+    "`vespera init` saves the choice in vespera.yaml; `vespera doctor` says what is ready."
+)
+
+
+def explicit_target(
+    model: str | None,
+    provider_kind: str | None = None,
+    base_url: str | None = None,
+    api_key_env: str | None = None,
+    mock: bool = False,
+) -> TargetConfig:
+    """The target named on the command line, never a default model.
+
+    `model` is read like the TARGET word of `vespera test` (gemini:MODEL, a local Ollama name,
+    mock, demo), unless --provider or --base-url says where it runs.
+    """
+    if provider_kind is not None and provider_kind not in ("ollama", "openai"):
+        raise TargetError("--provider must be ollama or openai")
+    if model is None:
+        if mock:
+            return TargetConfig(type="mock")
+        raise TargetError(NO_TARGET, tip=NO_TARGET_TIP)
+    try:
+        if provider_kind is not None or base_url is not None:
+            return TargetConfig(
+                type=provider_kind or "openai",  # type: ignore[arg-type]
+                model=model, base_url=base_url, api_key_env=api_key_env,
+            )
+        target = parse_target(model)
+        if api_key_env is not None:
+            target = target.model_copy(update={"api_key_env": api_key_env})
+        return target
+    except ConfigError as exc:
+        raise TargetError(str(exc)) from exc
 
 
 def load_project(config: Path | None, no_config: bool) -> ProjectConfig | None:
@@ -35,14 +74,19 @@ def resolve_target(
     api_key_env: str | None,
     spec: str | None = None,
 ) -> TargetConfig:
-    """The target from a one-word spec, else vespera.yaml, else the default; flags on top."""
+    """The target from a one-word spec, else vespera.yaml, else the flags alone; flags on top.
+
+    With none of them there is no target: Vespera does not guess a model to test.
+    """
     if spec is not None:
         try:
             target = parse_target(spec)
         except ConfigError as exc:
             raise TargetError(str(exc)) from exc
+    elif project is not None:
+        target = project.target
     else:
-        target = project.target if project else DEFAULT_TARGET
+        return explicit_target(model, provider_kind, base_url, api_key_env)
     updates: dict[str, str] = {}
     if provider_kind is not None:
         if provider_kind not in ("ollama", "openai"):

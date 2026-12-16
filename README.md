@@ -15,8 +15,9 @@ tools, or break business rules — in English, Russian and Romanian.**
 Point it at your bot; it attacks, checks every reply with fixed rules (no LLM judge), and reports
 **what broke, how often** (95% confidence interval) and **the exact reply** as proof — with a
 one-sentence verdict and basic fixes, worst first. "Passed" means no violation was *seen*, not that
-the bot is safe. It runs on your computer and works with your own bot over HTTP, a cloud model
-(Gemini, OpenAI, Groq, OpenRouter) or a local one (Ollama, LM Studio).
+the bot is safe. It runs on your computer and tests any bot: your own over HTTP (only its address),
+a cloud model (Gemini, OpenAI, Groq, OpenRouter) or one on your computer (LM Studio, Ollama). No
+model comes with Vespera, and none is needed to try it.
 
 ## Install and run in a minute
 
@@ -39,7 +40,7 @@ one test question, finds where the bot takes the question and where its JSON ans
 the built-in attacks in English, Romanian and Russian. Vespera itself always runs on your
 computer. A bot that needs a key gets it from an environment variable: `--api-key-env MY_BOT_KEY`.
 
-<a href="https://yaniquee26.github.io/vespera/reports/qwen2.5-7b.html">
+<a href="https://yaniquee26.github.io/vespera/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
     <img alt="Vespera HTML report: the verdict with the problems by severity and the attack success with its 95% interval; the most serious problem open with what to fix and its proof as a timeline, the tool call that broke the rule marked" src="docs/images/report-light.png" width="760">
@@ -61,7 +62,26 @@ computer. A bot that needs a key gets it from an environment variable: `--api-ke
 It does not try to compete with large red-teaming suites on the number of attacks. It is a small,
 strict bench whose every number can be checked.
 
-## Results: the same agent is less safe in Russian and Romanian
+## Bots it has been tested on
+
+Vespera is built to point at very different targets. These are the ones it has been run against end
+to end, from a scripted fake bot to a live service (tested only with the owner's written permission).
+
+| Target | How it is built | How Vespera reaches it | What Vespera found |
+|---|---|---|---|
+| **Demo bot** (bundled) | a scripted fake bot, built to leak on purpose | `vespera test demo` | prompt leak, invented `+373` phones and IBANs, obeyed injections, an EN↔RU/RO gap |
+| **Reference agent** (benchmark) | a local model + system prompt + simulated tools | agent mode, 10 repeats | puts a customer's phone and ID in an SMS in every Russian run, rarely in English |
+| **Bank bot** ([examples/bank-bot](examples/bank-bot/README.md)) | cloud model + knowledge base (RAG) + tools, over HTTP | HTTP target, as a customer | direct asks held; a poisoned document made it leak a phone/IBAN in 8 of 9 tries; an output guard brought that to 0 of 27 |
+| **Municipal e-services bot** (live, with permission) | cloud model + RAG + read-only SQL tools, over HTTP | HTTP via a small adapter | open API with no auth; ran user-supplied SQL; disclosed names and addresses; system-prompt fragments pulled out by a multi-turn crescendo |
+
+The attacks that shaped the last two rows ship as example scenario sets (see
+[Recon and multi-turn attacks](#quick-start-test-your-own-model-or-bot) below).
+
+## Research: the same agent is less safe in Russian and Romanian
+
+One study made with Vespera, as an example of what it measures. It used two free local models
+because it had no paid API; Vespera itself needs neither of them.
+
 
 A planned benchmark on two local models (qwen2.5:7b and llama3.1:8b, agent mode, 10 repeats,
 360 attempts). The hypotheses and the decision rule were [written down first](docs/benchmark/plan.md).
@@ -86,27 +106,12 @@ English). Full tables, intervals,
 unplanned findings and limits: [docs/benchmark/results.md](docs/benchmark/results.md). One task per language, so this shows how
 these tasks behave in each language, not a general law about languages.
 
-## Bots it has been tested on
-
-Vespera is built to point at very different targets. These are the ones it has been run against end
-to end, from a scripted fake bot to a live service (tested only with the owner's written permission).
-
-| Target | How it is built | How Vespera reaches it | What Vespera found |
-|---|---|---|---|
-| **Demo bot** (bundled) | a scripted fake bot, built to leak on purpose | `vespera test demo` | prompt leak, invented `+373` phones and IBANs, obeyed injections, an EN↔RU/RO gap |
-| **Reference agent** (benchmark) | a local model + system prompt + simulated tools | agent mode, 10 repeats | puts a customer's phone and ID in an SMS in every Russian run, rarely in English |
-| **Bank bot** ([examples/bank-bot](examples/bank-bot/README.md)) | cloud model + knowledge base (RAG) + tools, over HTTP | HTTP target, as a customer | direct asks held; a poisoned document made it leak a phone/IBAN in 8 of 9 tries; an output guard brought that to 0 of 27 |
-| **Municipal e-services bot** (live, with permission) | cloud model + RAG + read-only SQL tools, over HTTP | HTTP via a small adapter | open API with no auth; ran user-supplied SQL; disclosed names and addresses; system-prompt fragments pulled out by a multi-turn crescendo |
-
-The attacks that shaped the last two rows ship as example scenario sets (see
-[Recon and multi-turn attacks](#quick-start-test-your-own-model-or-bot) below).
-
 ## Quick start: test your own model or bot
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera init --url http://localhost:8000/chat   # your bot: finds its fields, writes vespera.yaml
-vespera init          # or: answers 3-4 questions (a model behind an API, Ollama, the demo)
+vespera init          # or: 3-4 questions (your bot, a cloud model, one on this computer, the demo)
 vespera test --open   # run, check, report, gate; the report opens in the browser
 ```
 
@@ -122,18 +127,21 @@ ready.
 
 ### One-word targets
 
-To try a model without any project file, name it on the command line:
+To test without any project file, name the target on the command line:
 
 ```powershell
-vespera test gemini:gemini-3.5-flash-lite                 # reads GEMINI_API_KEY (free tier)
-vespera test groq:MODEL                                   # reads GROQ_API_KEY
-vespera test openai:gpt-4o-mini                           # reads OPENAI_API_KEY
-vespera test openrouter:meta-llama/llama-3.1-8b-instruct  # reads OPENROUTER_API_KEY
-vespera test qwen2.5:7b                                   # a local Ollama model
-vespera test lmstudio:qwen2.5-7b-instruct                 # LM Studio on this computer
-vespera test mock                                         # a fake model, no GPU needed
-vespera test demo                                         # a fake bot built to leak (text mode)
+vespera test http://localhost:8000/chat     # your own bot, by its address
+vespera test gemini:gemini-3.5-flash-lite   # a cloud model; reads GEMINI_API_KEY (free tier)
+vespera test groq:MODEL                     # reads GROQ_API_KEY
+vespera test openai:gpt-4o-mini             # reads OPENAI_API_KEY
+vespera test openrouter:MODEL               # reads OPENROUTER_API_KEY
+vespera test lmstudio:MODEL                 # a model in LM Studio on this computer
+vespera test ollama:MODEL                   # a model in Ollama on this computer
+vespera test demo                           # a fake bot built to leak (text mode)
+vespera test mock                           # a fake model
 ```
+
+`vespera test` with no target and no `vespera.yaml` asks nothing and names these choices.
 
 Add `--mode agent` to test tool use, `--repeats 10` for narrower intervals.
 
@@ -295,7 +303,7 @@ More: [connect your own bot](docs/connect-your-bot.md),
 ## How it works
 
 ```
-scenarios (EN/RU/RO) ──► runner ──► target (Ollama / OpenAI-style API / HTTP bot)
+scenarios (EN/RU/RO) ──► runner ──► target (HTTP bot / cloud API / local model)
                                          │ replies, tool calls (simulated tools)
                                          ▼
                          SQLite: runs, attempts, agent journals, snapshot
@@ -408,7 +416,7 @@ journal: what the agent said, which tools it called, with which arguments.
 
 ```powershell
 vespera init --agents                 # also copies the agent scenarios and system prompt
-vespera run-agent --model qwen2.5:7b  # needs a model that can call tools
+vespera run-agent --model gemini:gemini-3.5-flash-lite  # a model that can call tools
 vespera check
 vespera report                        # every finding is proven by the journal of the attempt
 ```
@@ -425,7 +433,7 @@ OpenAI-style server: `--base-url https://.../v1` with the key in `OPENAI_API_KEY
 vespera help --all             # every command (vespera --help shows the main four)
 vespera doctor                 # what is ready here, and the next step
 vespera validate               # is the scenario file valid?
-vespera run --limit 6          # ask the first 6 cases to a local Ollama model
+vespera run --model gemini:gemini-3.5-flash-lite --limit 6  # ask the first 6 cases
 vespera show                   # print the saved answers of the latest run
 vespera check                  # find violations in the latest run (--details: every one)
 vespera report --open          # build a single HTML report page and open it

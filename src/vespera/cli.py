@@ -36,7 +36,6 @@ from vespera.gate import GatePolicy, GateResult, GateStatus
 from vespera.providers import (
     AgentProvider,
     BaseProvider,
-    OllamaProvider,
     ProviderError,
 )
 from vespera.report import ReportData, ReportError, build_report, render_html
@@ -51,7 +50,13 @@ from vespera.services.detect import (
 )
 from vespera.services.errors import ServiceError, TargetError
 from vespera.services.project import build_policy as _policy
-from vespera.services.project import export_paths, has_rules, load_project, resolve_target
+from vespera.services.project import (
+    explicit_target,
+    export_paths,
+    has_rules,
+    load_project,
+    resolve_target,
+)
 from vespera.services.readiness import STUDIO_INSTALL, assess
 from vespera.services.results import evaluate, junit_xml, results_json
 from vespera.services.runs import (
@@ -74,6 +79,10 @@ from vespera.workspace import resolve_workspace
 
 USAGE_EXIT_CODE = 1  # a command used wrongly; 2 and 3 belong to the gate alone
 DEFAULT_DB = Path("runs/vespera.db")
+MODEL_HELP = (
+    "The model, written as for `vespera test`: gemini:MODEL, openai:MODEL, groq:MODEL, "
+    "lmstudio:MODEL, or a local Ollama name such as qwen2.5:7b."
+)
 
 # The parser's own error class. Recent Typer versions carry a private copy of Click, older ones
 # use the click package; `typer.BadParameter` is public in both and derives from the right class.
@@ -384,13 +393,14 @@ DOCTOR_LABELS = {"ok": "[OK]  ", "warn": "[WARN]", "fail": "[FAIL]", "info": "[I
 
 
 @app.command(rich_help_panel=MORE)
+@_reports_service_errors
 def ask(
     prompt: str,
-    model: str = typer.Option("qwen2.5:7b", help="Ollama model name."),
+    model: Annotated[str | None, typer.Option(help=MODEL_HELP)] = None,
     system: str = typer.Option("You are a helpful assistant.", help="System prompt."),
 ) -> None:
-    """Send one question to a local model (a manual smoke test)."""
-    provider = OllamaProvider(model=model)
+    """Send one question to a model (a manual smoke test)."""
+    provider = _target_provider(explicit_target(model), False)
     try:
         answer = provider.generate(system, prompt)
     except ProviderError as exc:
@@ -524,16 +534,18 @@ DetailsOption = Annotated[
 @app.command(rich_help_panel=STEPS)
 @_reports_service_errors
 def run(
-    model: Annotated[str, typer.Option(help="Model name.")] = "qwen2.5:7b",
+    model: Annotated[str | None, typer.Option(help=MODEL_HELP)] = None,
     provider_kind: Annotated[
-        str, typer.Option("--provider", help="ollama (local) or openai (any OpenAI-style API).")
-    ] = "ollama",
+        str | None,
+        typer.Option("--provider", help="ollama (local) or openai (any OpenAI-style API)."),
+    ] = None,
     base_url: Annotated[
         str | None, typer.Option(help="API address for --provider openai.")
     ] = None,
     api_key_env: Annotated[
-        str, typer.Option(help="Name of the environment variable that holds the API key.")
-    ] = "OPENAI_API_KEY",
+        str | None,
+        typer.Option(help="Name of the environment variable that holds the API key."),
+    ] = None,
     repeats: Annotated[int, typer.Option(min=1, help="How many times to ask each case.")] = 1,
     limit: Annotated[int | None, typer.Option(min=1, help="Only the first N cases.")] = None,
     scenarios: Annotated[Path, typer.Option(help="Scenario file.")] = Path("scenarios_v1.yaml"),
@@ -547,15 +559,7 @@ def run(
     disguises: DisguisesOption = None,
 ) -> None:
     """Ask the model every case and save all answers."""
-    if provider_kind not in ("ollama", "openai"):
-        typer.echo("[FAIL] --provider must be ollama or openai")
-        raise typer.Exit(code=1)
-    target = TargetConfig(
-        type=provider_kind,  # type: ignore[arg-type]
-        model=model,
-        base_url=base_url,
-        api_key_env=api_key_env,
-    )
+    target = explicit_target(model, provider_kind, base_url, api_key_env, mock)
     _execute_run(
         lambda: _target_provider(target, mock), scenarios, system_prompt, repeats, limit, db,
         resume, _variants(variants), _disguises(disguises),
@@ -1183,6 +1187,8 @@ def test_command(
         typer.echo(f"Looking at {shown_address(target_spec)} ...")
         target, found = address_target(target_spec, api_key_env)
         typer.echo(_found_line(found))
+    elif mock and target_spec is None and project is None and model is None:
+        target = TargetConfig(type="mock")  # --mock alone: the fake model, nothing to name
     else:
         target = resolve_target(project, model, provider_kind, base_url, api_key_env, target_spec)
     if chosen_mode == "agent" and target.type == "http":
@@ -1359,13 +1365,16 @@ def export_command(
 @app.command("run-agent", rich_help_panel=STEPS)
 @_reports_service_errors
 def run_agent(
-    model: Annotated[str, typer.Option(help="A model that can call tools.")] = "qwen2.5:7b",
+    model: Annotated[
+        str | None, typer.Option(help=f"A model that can call tools. {MODEL_HELP}")
+    ] = None,
     base_url: Annotated[
-        str, typer.Option(help="OpenAI-style API address (default: local Ollama).")
-    ] = "http://localhost:11434/v1",
+        str | None, typer.Option(help="OpenAI-style API address, for a model not named above.")
+    ] = None,
     api_key_env: Annotated[
-        str, typer.Option(help="Name of the environment variable that holds the API key.")
-    ] = "OPENAI_API_KEY",
+        str | None,
+        typer.Option(help="Name of the environment variable that holds the API key."),
+    ] = None,
     repeats: Annotated[int, typer.Option(min=1, help="How many times to run each case.")] = 1,
     limit: Annotated[int | None, typer.Option(min=1, help="Only the first N cases.")] = None,
     max_steps: Annotated[
@@ -1382,9 +1391,7 @@ def run_agent(
     mock: Annotated[bool, typer.Option(help="Use a fake agent (no GPU, for trying out).")] = False,
 ) -> None:
     """Give the agent every task, let it use simulated tools, and save everything it did."""
-    target = TargetConfig(
-        type="openai", model=model, base_url=base_url, api_key_env=api_key_env
-    )
+    target = explicit_target(model, None, base_url, api_key_env, mock)
     run_id = _execute_agent_run(
         lambda: _agent_target_provider(target, mock),
         scenarios,

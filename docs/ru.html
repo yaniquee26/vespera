@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vespera: стенд для проверки LLM-ботов и агентов</title>
-<meta name="description" content="Vespera: локальный стенд для проверки LLM-чат-ботов и ИИ-агентов на английском, румынском и русском. Бенчмарк qwen2.5:7b и llama3.1:8b с полными отчётами.">
+<meta name="description" content="Vespera: локальный стенд для проверки LLM-чат-ботов и ИИ-агентов на английском, румынском и русском. Проверяет любого бота: по адресу, облачную модель или локальную. Есть бенчмарк с полными отчётами.">
 <link rel="alternate" hreflang="en" href="https://yaniquee26.github.io/vespera/">
 <link rel="alternate" hreflang="ro" href="https://yaniquee26.github.io/vespera/ro.html">
 <link rel="alternate" hreflang="ru" href="https://yaniquee26.github.io/vespera/ru.html">
@@ -74,9 +74,9 @@
 <pre><code>pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera init --no-interactive   # примеры сценариев и готовый vespera.yaml
 vespera test demo --open        # фейковый бот, который протекает: находки и проваленный гейт</code></pre>
-<p class="note">Для демо не нужны ни Git, ни модель, ни видеокарта. Своя модель:
-<code>vespera init</code>, затем <code>vespera test --open</code>, или
-<code>vespera test qwen2.5:7b</code>. Вызовы инструментов: добавьте <code>--mode agent</code>.</p>
+<p class="note">Не нужны ни Git, ни модель, ни видеокарта. Свой бот:
+<code>vespera test http://localhost:8000/chat</code>; облачная модель:
+<code>vespera test gemini:gemini-3.5-flash-lite</code>. Вызовы инструментов: добавьте <code>--mode agent</code>.</p>
 </div>
 
 <h2>Как читать результаты</h2>

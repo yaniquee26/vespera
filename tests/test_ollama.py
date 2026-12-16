@@ -5,9 +5,9 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
-from vespera import cli
 from vespera.cli import app
 from vespera.providers import BaseProvider, OllamaProvider, ProviderError
+from vespera.services import targets
 
 
 def make_provider(handler: httpx.MockTransport) -> OllamaProvider:
@@ -75,7 +75,7 @@ def test_non_text_content_becomes_provider_error() -> None:
 
 
 class FakeProvider:
-    def __init__(self, model: str) -> None:
+    def __init__(self, model: str, **settings: object) -> None:
         self.model = model
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:
@@ -83,7 +83,7 @@ class FakeProvider:
 
 
 class BrokenProvider:
-    def __init__(self, model: str) -> None:
+    def __init__(self, model: str, **settings: object) -> None:
         pass
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:
@@ -91,17 +91,23 @@ class BrokenProvider:
 
 
 def test_ask_prints_the_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli, "OllamaProvider", FakeProvider)
-    result = CliRunner().invoke(app, ["ask", "hello"])
+    monkeypatch.setattr(targets, "OllamaProvider", FakeProvider)
+    result = CliRunner().invoke(app, ["ask", "hello", "--model", "qwen2.5:7b"])
     assert result.exit_code == 0
     assert "echo: hello" in result.output
 
 
 def test_ask_reports_failure_with_exit_code_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli, "OllamaProvider", BrokenProvider)
-    result = CliRunner().invoke(app, ["ask", "hello"])
+    monkeypatch.setattr(targets, "OllamaProvider", BrokenProvider)
+    result = CliRunner().invoke(app, ["ask", "hello", "--model", "qwen2.5:7b"])
     assert result.exit_code == 1
     assert "[FAIL] server down" in result.output
+
+
+def test_ask_needs_a_model_and_guesses_none() -> None:
+    result = CliRunner().invoke(app, ["ask", "hello"])
+    assert result.exit_code == 1
+    assert "[FAIL] say what to test" in result.output
 
 
 # ------------------------------------------------ OpenAI-compatible provider
@@ -174,7 +180,8 @@ def test_run_with_openai_needs_a_key_unless_local(monkeypatch, tmp_path) -> None
     result = CliRunner().invoke(
         app,
         [
-            "run", "--provider", "openai", "--limit", "1", "--db", str(tmp_path / "x.db"),
+            "run", "--provider", "openai", "--model", "gpt-x", "--limit", "1",
+            "--db", str(tmp_path / "x.db"),
             "--scenarios", str(examples / "scenarios_v1.yaml"),
             "--system-prompt", str(examples / "system_prompt.txt"),
         ],

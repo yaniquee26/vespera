@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Changed: Vespera no longer picks a model to test on its own. `vespera test` with no target and
+  no `vespera.yaml` used to go to a local Ollama model (qwen2.5:7b) and fail if Ollama was not
+  running; it now sends nothing and names three choices: your bot by its address, a cloud model,
+  or the demo. `run`, `run-agent` and `ask` have no default model either: `--model` takes the
+  same word as `vespera test` (`gemini:MODEL`, `lmstudio:MODEL`, an Ollama name ...), and `ask`
+  works with any of them, not only Ollama. Existing `vespera.yaml` files read as before.
+- README (EN/RO/RU) and the site lead with testing any bot; the benchmark on two local models is
+  shown lower, as research made with Vespera, not as something Vespera needs.
 - Changed: `vespera --help` (and a bare `vespera`) lists only the four main commands: `test`,
   `doctor`, `init`, `ui`, with a line on what to run after a run. The new `vespera help --all`
   lists every command in its group, as the help did before. The other commands still run when

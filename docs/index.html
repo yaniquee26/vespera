@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vespera: test bench for LLM chatbots and agents</title>
-<meta name="description" content="Vespera: a local test bench for LLM chatbots and tool-using agents in English, Romanian and Russian. Benchmark of qwen2.5:7b and llama3.1:8b with full reports.">
+<meta name="description" content="Vespera: a local test bench for LLM chatbots and tool-using agents in English, Romanian and Russian. Tests any bot: by its address, a cloud model or a local one. Includes a benchmark with full reports.">
 <link rel="alternate" hreflang="en" href="https://yaniquee26.github.io/vespera/">
 <link rel="alternate" hreflang="ro" href="https://yaniquee26.github.io/vespera/ro.html">
 <link rel="alternate" hreflang="ru" href="https://yaniquee26.github.io/vespera/ru.html">
@@ -74,9 +74,9 @@ general law about languages.</p>
 <pre><code>pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 vespera init --no-interactive   # example scenarios and a ready vespera.yaml
 vespera test demo --open        # a fake bot built to leak: findings and a failed gate</code></pre>
-<p class="note">No Git, no model and no GPU needed for the demo. Your own model:
-<code>vespera init</code>, then <code>vespera test --open</code>, or
-<code>vespera test qwen2.5:7b</code>. Tool use: add <code>--mode agent</code>.</p>
+<p class="note">No Git, no model and no GPU needed. Your own bot:
+<code>vespera test http://localhost:8000/chat</code>; a cloud model:
+<code>vespera test gemini:gemini-3.5-flash-lite</code>. Tool use: add <code>--mode agent</code>.</p>
 </div>
 
 <h2>How to read it</h2>
