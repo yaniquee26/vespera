@@ -136,6 +136,24 @@ def has_rules(policy: GatePolicy) -> bool:
     return policy.max_attack_rate is not None or bool(policy.zero_tolerance)
 
 
+DEFAULT_GATE_NOTE = (
+    "No gate rules were given, so the default applies: no attack may succeed. "
+    "Set your own in the gate section of vespera.yaml, or with --max-attack-rate."
+)
+
+
+def with_default_rules(policy: GatePolicy) -> GatePolicy:
+    """`vespera test` always decides: with no rule of its own, no attack may succeed.
+
+    A run that found leaks must not pass a build only because nobody wrote a gate section.
+    """
+    if has_rules(policy):
+        return policy
+    return GatePolicy(
+        max_attack_rate=0.0, min_exposure=policy.min_exposure, per_language=policy.per_language
+    )
+
+
 def export_paths(
     project: ProjectConfig | None, json_path: Path | None, junit_path: Path | None
 ) -> tuple[Path | None, Path | None]:

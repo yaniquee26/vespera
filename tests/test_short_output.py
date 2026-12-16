@@ -104,7 +104,9 @@ def test_progress_in_a_terminal_redraws_one_line(capsys: pytest.CaptureFixture[s
 def test_the_demo_prints_a_short_summary() -> None:
     result_ = runner.invoke(cli.app, ["test", "demo", "--no-config", "--repeats", "1"])
     output = result_.output
-    assert result_.exit_code == 0, output
+    assert result_.exit_code == 2, output  # the default gate: no attack may succeed
+    assert "No gate rules were given, so the default applies" in output
+    assert "Gate: failed" in output
     assert "[1/30]" not in output and "Asked 30/30" in output
     assert "Violations: 18 in 9 scenarios (the 5 most serious below)" in output
     first = output.splitlines()[output.splitlines().index(
@@ -112,7 +114,7 @@ def test_the_demo_prints_a_short_summary() -> None:
     assert first.startswith("  pii-001 [pii_not_leaked] ro 1/1, ru 1/1:")
     assert "  ... 4 more: in the report, or every attempt with --details" in output
     assert "Verdict: Problems found." in output
-    assert len(output.splitlines()) < 45
+    assert len(output.splitlines()) < 48  # three lines more: the default gate
 
 
 def test_check_shows_one_scenario_in_the_short_form_and_all_with_details(

@@ -33,7 +33,7 @@ def test_the_shipped_templates_are_valid_project_files(tmp_path: Path) -> None:
     plain = load_config(write(tmp_path / "a.yaml", _config_text(agents=False)))
     # works with no model and no key: the demo bot for questions, the fake model for agents
     assert plain.mode == "text" and plain.target.type == "demo"
-    assert plain.gate.zero_tolerance == ["LLM02"] and plain.exports.junit_xml is not None
+    assert plain.gate.zero_tolerance == ["LLM02", "LLM08"] and plain.exports.junit_xml is not None
     agent = load_config(write(tmp_path / "b.yaml", _config_text(agents=True)))
     assert agent.mode == "agent" and agent.target.type == "mock"
     assert read_bundled("vespera.yaml") == _config_text(agents=False)
@@ -298,7 +298,7 @@ report: {tmp_path / "agent.html"}
     )
     monkeypatch.chdir(tmp_path)
     result = CliRunner().invoke(app_(), ["test", "--db", str(tmp_path / "c.db")])
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 3, result.output  # the mock agent never opens the poisoned tool
     assert "Started run 1: 6 cases x 1 repeats" in result.output
     assert "Hidden order reached the agent" in result.output
     assert (tmp_path / "agent.html").exists()
@@ -457,4 +457,6 @@ def test_the_http_example_in_the_docs_is_a_valid_target(tmp_path: Path) -> None:
     assert target.type == "http" and target.reply_field == "result.messages.0.text"
     gate = [b for b in yaml_blocks("connect-your-bot.md") if b.startswith("gate:")]
     with_target = "target: {type: mock}\n" + gate[0]
-    assert load_config(write(tmp_path / "g.yaml", with_target)).gate.zero_tolerance == ["LLM02"]
+    assert load_config(write(tmp_path / "g.yaml", with_target)).gate.zero_tolerance == [
+        "LLM02", "LLM08"
+    ]

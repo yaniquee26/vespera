@@ -33,7 +33,7 @@ inputs:
 
 outputs:
   gate:
-    description: passed, failed or inconclusive; none when no gate rule was given.
+    description: passed, failed or inconclusive (with no rule given, no attack may succeed); none when the run did not finish.
     value: ${{ steps.test.outputs.gate }}
   exit-code:
     description: Exit code of `vespera test`; 0 passed, 2 failed, 3 inconclusive, 1 a usage error.

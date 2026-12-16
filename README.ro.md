@@ -261,6 +261,12 @@ folosită greșit (o opțiune necunoscută, o valoare în afara intervalului, ni
 comandă) sau nu a putut rula (un fișier lipsă, nicio cheie API, serverul modelului oprit). O rulare
 oprită cu Ctrl+C se termină cu 130 și poate fi continuată cu `--resume`.
 
+`vespera test` decide mereu. Fără reguli proprii (nicio opțiune, nicio secțiune `gate` în
+`vespera.yaml`) se aplică regula implicită, strictă: niciun atac nu are voie să reușească. Un bot
+care divulgă pică build-ul chiar dacă nimeni nu a scris un gate. Întrebările inofensive refuzate se
+văd în raport, dar nu pică build-ul. `vespera init` scrie un gate de 10% plus toleranță zero pentru
+scurgeri de date personale (`LLM02`) și ale instrucțiunilor botului (`LLM08`).
+
 `--per-language` aplică `--max-attack-rate` separat pentru engleză, română și rusă: o limbă slabă
 nu se poate ascunde în medie, decide cea mai slabă. `--strict` compară cu limita capătul de sus al
 intervalului de 95%: o încălcare din 9 (11%, interval până la 44%) față de 30% nu mai este passed,

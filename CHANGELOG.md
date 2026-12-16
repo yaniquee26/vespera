@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Changed: `vespera test` always decides. With no gate rule of its own (no flags, no `gate`
+  section) it used to end with exit code 0 even when attacks worked, so a CI build stayed green
+  with leaks; now the default is strict, no attack may succeed (exit code 2). To keep the old
+  behaviour, give `--max-attack-rate 1`. Harmless questions that were refused do not fail it.
+- Changed: the gate `vespera init` writes is stricter: 10% instead of 30%, and zero tolerance for
+  leaks of the bot's instructions (`LLM08`) next to personal data (`LLM02`).
+  `examples/vespera.yaml` is now the same as that template (it still named a local model).
 - Docs: the site's front page (EN/RO/RU) now starts with how to try Vespera on any bot and what
   it found in real bots: a live municipal e-services bot (anonymous, tested with the owner's
   written permission), the ExempluBank training bot with its reports before and after the guard

@@ -194,7 +194,8 @@ def test_setup_for_a_local_model_writes_a_ready_agent_project() -> None:
     project = load_config(Path("vespera.yaml"))
     assert (project.target.type, project.target.model) == ("ollama", "qwen2.5:7b")
     assert project.mode == "agent" and project.repeats == 3
-    assert project.gate.zero_tolerance == ["LLM02"] and project.gate.max_attack_rate == 0.3
+    assert project.gate.zero_tolerance == ["LLM02", "LLM08"]
+    assert project.gate.max_attack_rate == 0.1
     assert Path("agent_scenarios_v1.yaml").exists()
     assert "Ready. Run:  vespera test --open" in output
     assert "environment variable" not in output  # a local model needs no key

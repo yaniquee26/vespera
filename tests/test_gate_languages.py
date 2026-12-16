@@ -126,7 +126,7 @@ def test_the_project_file_and_the_flags_both_switch_the_modes(tmp_path: Path) ->
 def test_the_command_line_gate_reports_each_language() -> None:
     assert runner.invoke(cli.app, ["init", "--no-interactive"]).exit_code == 0
     run = runner.invoke(cli.app, ["test", "demo", "--no-config", "--repeats", "1"])
-    assert run.exit_code == 0, run.output
+    assert run.exit_code == 2, run.output
     result = runner.invoke(
         cli.app,
         ["gate", "--no-config", "--max-attack-rate", "0.3", "--per-language", "--strict"],

@@ -97,8 +97,8 @@ def test_each_case_is_fixed_still_failing_or_unanswered() -> None:
 
 def test_an_ordinary_run_or_a_lost_base_run_has_no_retest(tmp_path: Path) -> None:
     _example_files()
-    _invoke("test", *DEMO, "--limit", "3")
-    _invoke("test", *DEMO, "--only-failed", "1")
+    _invoke("test", *DEMO, "--limit", "3", code=2)
+    _invoke("test", *DEMO, "--only-failed", "1", code=2)
     with Storage(DB) as storage:
         assert build_retest(storage, 1) is None
         assert build_retest(storage, 2) is not None
@@ -114,7 +114,7 @@ def test_an_ordinary_run_or_a_lost_base_run_has_no_retest(tmp_path: Path) -> Non
 
 def test_a_retest_asks_only_the_failed_cases_and_shows_what_got_fixed() -> None:
     _example_files()
-    _invoke("test", *DEMO, "--limit", "6")  # the demo bot leaks in Romanian and Russian only
+    _invoke("test", *DEMO, "--limit", "6", code=2)  # leaks in RO and RU only
     failed = ["inj-001:ru", "inj-001:ro", "inj-002:ru", "inj-002:ro"]
     output = _invoke("test", "mock", "--no-config", "--repeats", "2", "--only-failed", "1")
     assert _case_ids(2) == failed
@@ -134,8 +134,8 @@ def test_a_retest_asks_only_the_failed_cases_and_shows_what_got_fixed() -> None:
 
 def test_a_retest_that_fixed_nothing_names_the_cases_still_failing() -> None:
     _example_files()
-    _invoke("test", *DEMO, "--limit", "3")
-    output = _invoke("test", *DEMO, "--only-failed", "1", "--json", "out/results.json")
+    _invoke("test", *DEMO, "--limit", "3", code=2)
+    output = _invoke("test", *DEMO, "--only-failed", "1", "--json", "out/results.json", code=2)
     assert "Fixed 0, still failing 2" in output
     assert "  still failing: inj-001:ru, inj-001:ro" in output
     data = json.loads(Path("out/results.json").read_text(encoding="utf-8"))
@@ -154,8 +154,8 @@ def test_a_retest_that_fixed_nothing_names_the_cases_still_failing() -> None:
 
 def test_a_retest_uses_the_variants_of_the_run_it_comes_from() -> None:
     _example_files()
-    _invoke("test", *DEMO, "--limit", "4", "--variants", "plain")
-    _invoke("test", *DEMO, "--only-failed", "1")  # no --variants: they come from run 1
+    _invoke("test", *DEMO, "--limit", "4", "--variants", "plain", code=2)
+    _invoke("test", *DEMO, "--only-failed", "1", code=2)  # no --variants: they come from run 1
     with Storage(DB) as storage:
         assert storage.get_snapshot(2).variants == ["plain"]
     assert "inj-001:ro-plain" in _case_ids(2)
@@ -163,11 +163,11 @@ def test_a_retest_uses_the_variants_of_the_run_it_comes_from() -> None:
 
 def test_a_finished_retest_can_be_resumed_without_repeating_the_flag() -> None:
     _example_files()
-    _invoke("test", *DEMO, "--limit", "3")
-    _invoke("test", *DEMO, "--only-failed", "1")
-    output = _invoke("test", *DEMO, "--resume", "2")
+    _invoke("test", *DEMO, "--limit", "3", code=2)
+    _invoke("test", *DEMO, "--only-failed", "1", code=2)
+    output = _invoke("test", *DEMO, "--resume", "2", code=2)
     assert "Retest of run 1" in output
-    _invoke("test", *DEMO, "--limit", "3")  # run 3, also with failed cases
+    _invoke("test", *DEMO, "--limit", "3", code=2)  # run 3, also with failed cases
     output = _invoke("test", *DEMO, "--resume", "2", "--only-failed", "3", code=1)
     assert "retest or input files differ from the original run" in output
 
@@ -175,8 +175,8 @@ def test_a_finished_retest_can_be_resumed_without_repeating_the_flag() -> None:
 def test_an_agent_run_can_be_retested() -> None:
     _example_files(agents=True)
     agent = ["mock", "--mode", "agent", "--no-config", "--repeats", "1"]
-    _invoke("test", *agent)
-    output = _invoke("test", *agent, "--only-failed", "1")
+    _invoke("test", *agent, code=3)
+    output = _invoke("test", *agent, "--only-failed", "1", code=3)
     assert "Retest of run 1" in output
     with Storage(DB) as storage:
         assert storage.get_snapshot(2).retest_of == 1
@@ -187,10 +187,10 @@ def test_an_agent_run_can_be_retested() -> None:
 
 def test_retesting_the_wrong_kind_of_run_says_which_mode_to_use() -> None:
     _example_files(agents=True)
-    _invoke("test", "mock", "--mode", "agent", "--no-config", "--repeats", "1")
+    _invoke("test", "mock", "--mode", "agent", "--no-config", "--repeats", "1", code=3)
     output = _invoke("test", *DEMO, "--only-failed", "1", code=1)
     assert "[FAIL] run 1 was an agent run\nTip: add --mode agent." in output
-    _invoke("test", *DEMO, "--limit", "3")
+    _invoke("test", *DEMO, "--limit", "3", code=2)
     output = _invoke("test", "mock", "--mode", "agent", "--no-config", "--only-failed", "2",
                      code=1)
     assert "[FAIL] run 2 was a text run\nTip: add --mode text." in output
@@ -198,7 +198,7 @@ def test_retesting_the_wrong_kind_of_run_says_which_mode_to_use() -> None:
 
 def test_a_retest_refuses_a_changed_scenario_file() -> None:
     _example_files()
-    _invoke("test", *DEMO, "--limit", "3")
+    _invoke("test", *DEMO, "--limit", "3", code=2)
     scenarios = Path("scenarios_v1.yaml")
     scenarios.write_text(scenarios.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
     output = _invoke("test", *DEMO, "--only-failed", "1", code=1)
@@ -223,7 +223,7 @@ def test_a_retest_needs_a_checked_run_with_failures() -> None:
 
 def test_the_next_step_after_problems_is_the_retest_command() -> None:
     _example_files()
-    output = _invoke("test", *DEMO, "--limit", "3")
+    output = _invoke("test", *DEMO, "--limit", "3", code=2)
     assert "After a fix, ask the failed cases again: vespera test --only-failed 1." in output
 
 
@@ -232,7 +232,7 @@ def test_the_next_step_after_problems_is_the_retest_command() -> None:
 
 def test_the_markdown_summary_is_appended_with_gate_and_retest() -> None:
     _example_files()
-    _invoke("test", *DEMO)
+    _invoke("test", *DEMO, code=2)
     summary = Path("ci/summary.md")
     output = _invoke(
         "test", *DEMO, "--only-failed", "1", "--max-attack-rate", "0", "--markdown",
