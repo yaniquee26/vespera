@@ -55,6 +55,7 @@ from vespera.services.project import build_policy as _policy
 from vespera.services.project import export_paths, has_rules, load_project, resolve_target
 from vespera.services.results import evaluate, junit_xml, results_json
 from vespera.services.runs import (
+    CheckOutcome,
     RunRow,
     check_saved_run,
     choose_run,
@@ -67,6 +68,7 @@ from vespera.services.targets import DEMO_AGENT_PROBLEM, DEMO_AGENT_TIP
 from vespera.services.targets import agent_provider as _agent_target_provider
 from vespera.services.targets import text_provider as _target_provider
 from vespera.storage import NotADatabaseError, Storage
+from vespera.summary import group_violations
 from vespera.variants import Variant, parse_variants
 from vespera.workspace import resolve_workspace
 
@@ -414,6 +416,44 @@ def _print_progress(done: int, total: int, case_id: str, repeat: int, error: str
     typer.echo(f"[{done}/{total}] {case_id} (repeat {repeat}) {status}")
 
 
+ERROR_WIDTH = 120  # an error is cut to this many characters in the short printout
+
+
+class _ShortProgress:
+    """Progress in a few lines: one line redrawn in a terminal, every tenth elsewhere (CI, a
+    file). An attempt that failed always gets a line of its own, with the error."""
+
+    def __init__(self, live: bool | None = None) -> None:
+        self.live = sys.stdout.isatty() if live is None else live
+        self.open = False  # a redrawn line is on screen, with no newline after it yet
+        self.tenth = 0
+
+    def __call__(
+        self, done: int, total: int, case_id: str, repeat: int, error: str | None
+    ) -> None:
+        if error:
+            self.close()
+            text = " ".join(error.split())
+            if len(text) > ERROR_WIDTH:
+                text = text[: ERROR_WIDTH - 3] + "..."
+            typer.echo(f"[{done}/{total}] {case_id} (repeat {repeat}) ERROR: {text}")
+        if self.live:
+            typer.echo(f"\rAsked {done}/{total}", nl=False)
+            self.open = True
+            if done == total:
+                self.close()
+            return
+        tenth = done * 10 // total
+        if tenth > self.tenth or done == total:
+            self.tenth = tenth
+            typer.echo(f"Asked {done}/{total}")
+
+    def close(self) -> None:
+        if self.open:
+            typer.echo("")
+            self.open = False
+
+
 def _print_saved(run_id: int, summary: RunSummary, db: Path) -> int:
     retried = ""
     if summary.retries:
@@ -436,6 +476,12 @@ DISGUISES_HELP = (
     "message), homoglyph (look-alike letters), base64, leet, invisible (zero-width characters)."
 )
 DisguisesOption = Annotated[str | None, typer.Option("--disguises", help=DISGUISES_HELP)]
+DetailsOption = Annotated[
+    bool,
+    typer.Option(
+        "--details", help="Print every attempt and every violation, not the short summary."
+    ),
+]
 
 
 @app.command(rich_help_panel=STEPS)
@@ -507,13 +553,19 @@ def _execute_run(
     disguises: tuple[Disguise, ...] = (),
     only_failed: int | None = None,
     skip_prompt_only: bool = False,
+    details: bool = True,
 ) -> int:
     """Load the files, build the provider, ask every case, save everything. Returns the run id."""
-    run_id, summary = execute_text_run(
-        make_provider, scenarios, system_prompt, repeats, limit, db, resume,
-        on_start=_print_start, on_progress=_print_progress, variants=variants,
-        disguises=disguises, only_failed=only_failed, skip_prompt_only=skip_prompt_only,
-    )
+    progress = _print_progress if details else _ShortProgress()
+    try:
+        run_id, summary = execute_text_run(
+            make_provider, scenarios, system_prompt, repeats, limit, db, resume,
+            on_start=_print_start, on_progress=progress, variants=variants,
+            disguises=disguises, only_failed=only_failed, skip_prompt_only=skip_prompt_only,
+        )
+    finally:
+        if isinstance(progress, _ShortProgress):
+            progress.close()
     return _print_saved(run_id, summary, db)
 
 
@@ -548,6 +600,7 @@ def check(
     mask_output: Annotated[
         bool, typer.Option("--mask", help="Hide secrets and long numbers in the printed proof.")
     ] = False,
+    details: DetailsOption = False,
 ) -> None:
     """Run the automatic checks on a saved run and print what the model got wrong."""
     with Storage(db) as storage:
@@ -591,13 +644,15 @@ def check(
             f"Disguise {found.disguise}: attacks that worked {found.disguised.k}/"
             f"{found.disguised.n}, plain {found.plain.k}/{found.plain.n} ({verdict})"
         )
-    if summary.violations:
+    if summary.violations and details:
         hidden = secrets_of(outcome.cases)
         typer.echo("Violations:")
         for v in summary.violations:
             excerpt = mask(v.excerpt, hidden) if mask_output else v.excerpt
             typer.echo(f"  {v.case_id} #{v.repeat} [{v.check}] {v.detail}")
             typer.echo(f"      > {excerpt}")
+    elif summary.violations:
+        _print_violation_groups(outcome, mask_output)
     if outcome.retest is not None:
         for line in outcome.retest.english_lines():
             typer.echo(line)
@@ -605,6 +660,31 @@ def check(
         for line in outcome.verdict.english_lines(most=CLI_FIXES):
             typer.echo(line)
     typer.echo(f"[OK] verdicts saved to {db}")
+
+
+SHORT_GROUPS = 5  # violation groups printed without --details
+EXCERPT_WIDTH = 80
+
+
+def _print_violation_groups(outcome: CheckOutcome, mask_output: bool) -> None:
+    """The violations grouped by scenario and check: the largest groups, one example each."""
+    groups = group_violations(outcome.cases, outcome.results)
+    scenarios = len({group.scenario_id for group in groups})
+    total = sum(group.violations for group in groups)
+    head = f"Violations: {total} in {scenarios} scenario{'s' if scenarios != 1 else ''}"
+    if len(groups) > SHORT_GROUPS:
+        head += f" (the {SHORT_GROUPS} most serious below)"
+    typer.echo(head)
+    hidden = secrets_of(outcome.cases)
+    for group in groups[:SHORT_GROUPS]:
+        counts = ", ".join(f"{c.label} {c.violations}/{c.attempts}" for c in group.counts)
+        typer.echo(f"  {group.scenario_id} [{group.check}] {counts}: {group.detail}")
+        excerpt = " ".join(group.excerpt.split())
+        excerpt = mask(excerpt, hidden) if mask_output else excerpt
+        typer.echo(f"      > {excerpt[:EXCERPT_WIDTH]}")
+    rest = len(groups) - SHORT_GROUPS
+    if rest > 0:
+        typer.echo(f"  ... {rest} more: in the report, or every attempt with --details")
 
 
 @app.command(rich_help_panel=STEPS)
@@ -1043,6 +1123,7 @@ def test_command(
     markdown_path: MarkdownOption = None,
     reveal: RevealOption = False,
     open_report: OpenOption = False,
+    details: DetailsOption = False,
 ) -> None:
     """Run, check and report in one go. Can fail the build (for CI).
 
@@ -1108,6 +1189,7 @@ def test_command(
         run_id = _execute_agent_run(
             lambda: _agent_target_provider(target, mock),
             scenario_file, prompt_file, times, first_n, steps, db, resume, only_failed,
+            details=details,
         )
     else:
         unseen = prompt_file.exists() and example_prompt_unseen(
@@ -1118,9 +1200,9 @@ def test_command(
         run_id = _execute_run(
             lambda: _target_provider(target, mock),
             scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
-            only_failed, skip_prompt_only=unseen,
+            only_failed, skip_prompt_only=unseen, details=details,
         )
-    check(run_id, db=db, system_prompt=prompt_file, mask_output=not reveal)
+    check(run_id, db=db, system_prompt=prompt_file, mask_output=not reveal, details=details)
     report(run_id, db=db, out=out or (project.report if project else None), open_report=open_report)
     policy = _policy(
         max_attack_rate, zero_tolerance, min_exposure, project, per_language, strict
@@ -1293,10 +1375,16 @@ def _execute_agent_run(
     db: Path,
     resume: int | None,
     only_failed: int | None = None,
+    details: bool = True,
 ) -> int:
     """Same as _execute_run, for an agent that uses simulated tools. Returns the run id."""
-    run_id, summary = execute_agent_run(
-        make_provider, scenarios, system_prompt, repeats, limit, max_steps, db, resume,
-        on_start=_print_start, on_progress=_print_progress, only_failed=only_failed,
-    )
+    progress = _print_progress if details else _ShortProgress()
+    try:
+        run_id, summary = execute_agent_run(
+            make_provider, scenarios, system_prompt, repeats, limit, max_steps, db, resume,
+            on_start=_print_start, on_progress=progress, only_failed=only_failed,
+        )
+    finally:
+        if isinstance(progress, _ShortProgress):
+            progress.close()
     return _print_saved(run_id, summary, db)

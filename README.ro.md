@@ -25,7 +25,8 @@ vespera test http://localhost:8000/chat   # propriul bot: doar adresa lui
 
 Botul demo rezistă în engleză, dar cedează în rusă și română, așa că raportul arată scurgeri de
 prompt, telefoane `+373` și IBAN-uri inventate, injecții executate și o diferență între limbi —
-iar gate-ul eșuează. Propriul bot are nevoie doar de adresa lui, pe acest calculator (`localhost`) sau pe un server:
+iar gate-ul eșuează. În terminal apare un rezumat scurt: verdictul, cele mai grave constatări și
+ce trebuie reparat (`--details` afișează fiecare încercare). Propriul bot are nevoie doar de adresa lui, pe acest calculator (`localhost`) sau pe un server:
 Vespera trimite o întrebare de test, găsește unde botul primește întrebarea și unde este răspunsul
 în JSON-ul lui și rulează atacurile încorporate în engleză, română și rusă. Vespera rulează mereu
 pe calculatorul dumneavoastră. Un bot care cere o cheie o primește dintr-o variabilă de mediu:

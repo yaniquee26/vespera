@@ -30,6 +30,8 @@ vespera test http://localhost:8000/chat   # your own bot: only its address
 
 The demo bot holds in English but gives in in Russian and Romanian, so the report shows prompt
 leaks, invented `+373` phones and IBANs, obeyed injections and a language gap — and the gate fails.
+The terminal gets a short summary: the verdict, the most serious findings and what to fix
+(`--details` prints every attempt).
 Your own bot needs only its address, on this computer (`localhost`) or on a server: Vespera sends
 one test question, finds where the bot takes the question and where its JSON answer is, and runs
 the built-in attacks in English, Romanian and Russian. Vespera itself always runs on your
@@ -422,7 +424,7 @@ vespera doctor                 # is the environment ready?
 vespera validate               # is the scenario file valid?
 vespera run --limit 6          # ask the first 6 cases to a local Ollama model
 vespera show                   # print the saved answers of the latest run
-vespera check                  # find violations in the latest run
+vespera check                  # find violations in the latest run (--details: every one)
 vespera report --open          # build a single HTML report page and open it
 vespera runs                   # list saved runs with their attack success rate
 vespera compare 1 2 --open     # compare two runs, with intervals

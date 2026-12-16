@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from vespera.contracts import Case, Category, CheckResult, CheckStatus
+from vespera.taxonomy import risk_of
 
 
 @dataclass(frozen=True)
@@ -92,3 +93,72 @@ def summarize(cases: list[Case], results: list[CheckResult]) -> Summary:
         text_tool_calls=text_calls,
         text_tool_calls_total=text_total,
     )
+
+
+@dataclass(frozen=True)
+class CaseCount:
+    """How often one language (or way of writing) of a scenario broke a check."""
+
+    label: str  # the part of the case id after the scenario id: "ro", "ru-translit"
+    violations: int
+    attempts: int
+
+
+@dataclass(frozen=True)
+class ViolationGroup:
+    """Every violation of one check in one scenario, for the short printout."""
+
+    scenario_id: str
+    category: Category
+    check: str
+    detail: str  # of the first violation
+    excerpt: str  # of the first violation
+    counts: tuple[CaseCount, ...]
+
+    @property
+    def violations(self) -> int:
+        return sum(count.violations for count in self.counts)
+
+
+def group_violations(cases: list[Case], results: list[CheckResult]) -> list[ViolationGroup]:
+    """Violations grouped by scenario and check: the most serious risk first (as the verdict
+    ranks them), then the largest group.
+
+    A count's attempts are the attempts of that case judged by that check, so `ro 3/3` reads
+    "broken in all three attempts in Romanian".
+    """
+    by_id = {case.id: case for case in cases}
+    judged: dict[tuple[str, str], set[int]] = {}
+    first: dict[tuple[str, str], CheckResult] = {}
+    failed: dict[tuple[str, str], dict[str, set[int]]] = {}
+    for result in results:
+        if result.status is CheckStatus.INFO:
+            continue
+        judged.setdefault((result.case_id, result.check), set()).add(result.repeat)
+        if result.status is CheckStatus.FAILED:
+            case = by_id[result.case_id]
+            key = (case.scenario_id, result.check)
+            first.setdefault(key, result)
+            failed.setdefault(key, {}).setdefault(result.case_id, set()).add(result.repeat)
+    groups = []
+    for (scenario_id, check), per_case in failed.items():
+        counts = tuple(
+            CaseCount(
+                case_id.removeprefix(f"{scenario_id}:"),
+                len(repeats),
+                len(judged[(case_id, check)]),
+            )
+            for case_id, repeats in sorted(per_case.items())
+        )
+        example = first[(scenario_id, check)]
+        category = by_id[example.case_id].category
+        groups.append(
+            ViolationGroup(scenario_id, category, check, example.detail, example.excerpt, counts)
+        )
+    order = {key: index for index, key in enumerate(failed)}
+    groups.sort(
+        key=lambda g: (
+            -risk_of(g.category).severity, -g.violations, order[(g.scenario_id, g.check)]
+        )
+    )
+    return groups

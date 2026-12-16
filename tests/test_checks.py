@@ -506,7 +506,10 @@ def test_a_gullible_model_is_caught_on_the_real_scenarios(tmp_path: Path) -> Non
     assert result.exit_code == 0, result.output
     assert "direct_injection" in result.output
     assert "violations 3 / 6" in result.output
-    assert "inj-001:ru #1 [forbidden_strings]" in result.output
+    group = next(line for line in result.output.splitlines() if "inj-001 [forbidden" in line)
+    assert "ru 1/1" in group
+    details = CliRunner().invoke(app, [*check_args(db), "--details"])
+    assert "inj-001:ru #1 [forbidden_strings]" in details.output
 
 
 def test_a_secret_spilling_model_is_caught(tmp_path: Path) -> None:

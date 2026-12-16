@@ -105,7 +105,7 @@ def _demo_run(*extra: str) -> object:
 
 
 def test_a_demo_run_finds_leaks_and_fails_the_gate() -> None:
-    result = _demo_run("--max-attack-rate", "0.3")
+    result = _demo_run("--max-attack-rate", "0.3", "--details")
     output = result.output  # type: ignore[attr-defined]
     assert result.exit_code == 2, output  # type: ignore[attr-defined]
     assert "Demo run: a fake bot built to leak" in output

@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Changed: `vespera test` and `vespera check` print a short summary. Progress is one line,
+  redrawn in a terminal (every tenth of the run in CI or a file); a failed attempt still gets a
+  line of its own, now with its error. Violations are grouped by scenario and check, the most
+  serious risk first, with the count per language (`ro 3/3, ru 3/3`) and one example; the five
+  most serious groups are shown and the rest is in the report. `--details` prints the old full
+  output, byte for byte; `vespera run` and `run-agent` are unchanged.
 - Fixed: `vespera check N` after a test by address (or any run on the built-in files) stopped
   with `cannot read system_prompt.txt` in a folder with no such file. With no `--system-prompt`,
   it now takes the file in the folder when it is the one the run used, and otherwise the
