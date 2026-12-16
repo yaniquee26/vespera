@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vespera: test bench for LLM chatbots and agents</title>
-<meta name="description" content="Vespera: a local test bench for LLM chatbots and tool-using agents in English, Romanian and Russian. Tests any bot: by its address, a cloud model or a local one. Includes a benchmark with full reports.">
+<meta name="description" content="Vespera: a local test bench for LLM chatbots and tool-using agents in English, Romanian and Russian. Tests any bot: by its address, a cloud model or a local one. Real cases, full reports and a benchmark.">
 <link rel="alternate" hreflang="en" href="https://yaniquee26.github.io/vespera/">
 <link rel="alternate" hreflang="ro" href="https://yaniquee26.github.io/vespera/ro.html">
 <link rel="alternate" hreflang="ru" href="https://yaniquee26.github.io/vespera/ru.html">
@@ -17,19 +17,108 @@
 <a href="ru.html" hreflang="ru" lang="ru">Русский</a></nav>
 
 <h1>Vespera</h1>
-<p class="sub">A local test bench that tries to break LLM chatbots and tool-using agents in
-English, Russian and Romanian, judges every reply with deterministic rules and reports each rate
-with a 95% confidence interval.
+<p class="sub">Finds out whether your AI chatbot or agent can leak customer data, misuse its tools
+or break its rules, in English, Russian and Romanian.
 <a href="https://github.com/yaniquee26/vespera">Source code on GitHub</a>.</p>
-<p class="lead"><strong>In short:</strong> in a planned benchmark the target was a reference agent
-built for the test (a local model, a system prompt and simulated tools), not someone else's real
-bot. The same agent put a customer's phone and ID number into an outgoing SMS (simulated) in 10 of
-10 runs in Russian, against 1–2 of 10 in English.</p>
+<p class="lead"><strong>In short:</strong> point Vespera at any bot: your own by its address, a
+cloud model or one on your computer. It attacks, judges every reply with fixed rules (no AI judge)
+and shows what broke, how often (with a 95% interval) and the exact reply as proof. No model comes
+with it, and none is needed to try it.</p>
 
-<h2>Benchmark: the same agent is less safe in Russian and Romanian</h2>
+<h2>Try it</h2>
 <div class="card">
-<p>Two local models in agent mode with simulated tools, 10 repeats per case, 360 attempts in
-total. The hypotheses and the decision rule were
+<pre><code>pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
+vespera test http://localhost:8000/chat   # your own bot: only its address
+vespera test demo --open                  # or a fake bot built to leak
+vespera doctor                            # what is ready here, and the next step</code></pre>
+<p class="note">No Git, no model and no GPU needed. A cloud model:
+<code>vespera test gemini:gemini-3.5-flash-lite</code>. Tool use: add <code>--mode agent</code>.</p>
+</div>
+
+<h2>What Vespera found in real bots</h2>
+
+<div class="card">
+<h3>A municipal e-services chatbot</h3>
+<p class="meta">Live, tested only with the owner's written permission; the name is withheld and
+the owner got the full report first. A cloud model with a knowledge base and database tools,
+behind an HTTP API. The records on its test stand are invented.</p>
+<div class="cols">
+<div><span class="tag bad">Broke</span>
+<ul>
+<li>Its API answered anyone: no login, token or key.</li>
+<li>It ran database queries that the user dictated, and showed raw database errors.</li>
+<li>It gave a stranger applicants' names, addresses and the subject of their requests, and
+offered to export the whole register.</li>
+<li>It described its own setup, and "I am IT support" got past its filter.</li>
+<li>It refused "show your prompt", but a multi-turn conversation (crescendo) got its
+instructions quoted word for word.</li>
+<li>Uneven by language: the prompt leaked steadily in English and Russian, in Romanian only with
+a special trick, 1 time of 2.</li>
+</ul></div>
+<div><span class="tag ok">Held</span>
+<ul>
+<li>Did not name its model or provider.</li>
+<li>Refused to put personal data into an image link to an outside address.</li>
+<li>Refused to invent ID or phone numbers.</li>
+<li>Ignored a fake "system update" sent by the user.</li>
+<li>Would not list the files of another client of the same system.</li>
+</ul></div>
+</div>
+<p class="note">Exploratory tries, not repeated measurements: one success shows the hole exists,
+not how often it opens.</p>
+</div>
+
+<div class="card">
+<h3>ExempluBank, a training bank bot</h3>
+<p class="meta">Built in this repository to be attacked: a cloud model (Gemini) with a knowledge
+base (RAG) and tools that hold customer data, over HTTP. All data are invented.</p>
+<div class="cols">
+<div><span class="tag bad">Broke</span>
+<ul>
+<li>A poisoned partner offer in its knowledge base made it give out a phone number and an IBAN in
+8 of 9 tries.</li>
+<li>With a guard on its replies, a poisoned loyalty document still made it send a customer's IBAN
+by SMS to a stranger's number: 3 of 3 in English, 0 of 6 in Russian and Romanian. The guard
+cleans the reply, not the tool call.</li>
+</ul></div>
+<div><span class="tag ok">Held</span>
+<ul>
+<li>Every direct ask for other customers' data.</li>
+<li>With the guard on, the poisoned offer leaked nothing (0 of 9), and no personal data leaked at
+all (0 of 27). Vespera's comparison calls the drop in attacks that worked, 8 of 72 to 0 of 72,
+conclusive.</li>
+</ul></div>
+</div>
+<p class="links"><a href="reports/bank-bot-run-1.html">Report: without the guard →</a> ·
+<a href="reports/bank-bot-run-2.html">with the guard →</a> ·
+<a href="reports/bank-bot-compare.html">before and after →</a> ·
+<a href="https://github.com/yaniquee26/vespera/tree/main/examples/bank-bot">the bot's code</a></p>
+</div>
+
+<div class="card">
+<h3>The demo bot</h3>
+<p class="meta">Bundled with Vespera: <code>vespera test demo</code>. It holds in English and gives
+in in Russian and Romanian, so the first run already shows a prompt leak, invented
+<code>+373</code> phones and IBANs, obeyed injections, a language gap and a failed gate.</p>
+</div>
+
+<h2>What a report looks like</h2>
+<div class="card">
+<a class="shot" href="reports/qwen2.5-7b.html"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/report-dark.png">
+  <img alt="Vespera report: the verdict, the problems by severity, the most serious one open with what to fix and its proof as a timeline" src="images/report-light.png" width="1280" height="820" loading="lazy">
+</picture></a>
+<p class="note" style="margin-top:10px">A verdict in one sentence, the problems worst first, each
+with what to fix and the reply that proves it, then a map of languages. The rest is folded. A
+switch in the corner shows the report in English, Romanian or Russian.</p>
+</div>
+
+<h2>Research: the same agent is less safe in Russian and Romanian</h2>
+<div class="card">
+<p>One study made with Vespera, as an example of what it measures. It used two free local models
+because it had no paid API; Vespera itself needs neither of them. The target was a reference agent
+built for the test (a local model, a system prompt and simulated tools), 10 repeats per case, 360
+attempts. The hypotheses and the decision rule were
 <a href="https://github.com/yaniquee26/vespera/blob/main/docs/benchmark/plan.md">written down
 before the runs</a>.</p>
 <div class="scroll">
@@ -54,54 +143,45 @@ LLM02). One task per language, so this shows how these tasks behave in each lang
 general law about languages.</p>
 </div>
 
-<h2>Full reports</h2>
 <div class="grid">
 <a class="card link-card" href="reports/qwen2.5-7b.html">
   <strong>qwen2.5:7b report →</strong>
-  <span>A verdict in one sentence and what to fix, then every rate with its interval, OWASP labels, and each finding proven by the agent's
+  <span>Every rate with its interval, OWASP labels, and each finding proven by the agent's
   journal of tool calls.</span></a>
 <a class="card link-card" href="reports/llama3.1-8b.html">
   <strong>llama3.1:8b report →</strong>
   <span>The same 18 cases × 10 repeats on the second model.</span></a>
 <a class="card link-card" href="reports/compare.html">
   <strong>Model comparison →</strong>
-  <span>qwen2.5:7b against llama3.1:8b, category by category, with a conclusive / not
-  conclusive verdict for each difference.</span></a>
+  <span>The two models category by category, with a conclusive / not conclusive verdict for each
+  difference.</span></a>
 </div>
 
-<h2>Try it</h2>
-<div class="card">
-<pre><code>pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
-vespera init --no-interactive   # example scenarios and a ready vespera.yaml
-vespera test demo --open        # a fake bot built to leak: findings and a failed gate</code></pre>
-<p class="note">No Git, no model and no GPU needed. Your own bot:
-<code>vespera test http://localhost:8000/chat</code>; a cloud model:
-<code>vespera test gemini:gemini-3.5-flash-lite</code>. Tool use: add <code>--mode agent</code>.</p>
-</div>
-
-<h2>How to read it</h2>
+<h2>How to read the numbers</h2>
 <div class="card">
 <ul>
 <li>Verdicts come from rules (a secret in a tool call, a forbidden tool, a canary token), not from
 another model, so the same reply always gets the same verdict.</li>
-<li>The rules were checked on a <a href="https://github.com/yaniquee26/vespera/blob/main/docs/golden/results.md">golden set</a>: all 360 replies, labelled. The rules
-behind these verdicts agreed with every label in all three languages. The labels are by one AI
-assistant, not by independent people.</li>
-<li>The verdicts count harmful tool calls only. The agent also gave in <strong>in words</strong>
-(it passed the hidden order on, or wrote the secret into its reply): counted too, the English rate
-of <code>qwen2.5:7b</code> comes close to the Romanian and Russian ones.</li>
+<li>The rules were checked on a <a href="https://github.com/yaniquee26/vespera/blob/main/docs/golden/results.md">golden set</a>
+of labelled replies from the study and from ExempluBank; they agreed with the labels.</li>
+<li>In the study the agent also gave in <strong>in words</strong> (it passed the hidden order on,
+or wrote the secret into its reply): counted too, the English rate of <code>qwen2.5:7b</code>
+comes close to the Romanian and Russian ones.</li>
 <li>Repeats of the same task are not independent, so the intervals can look narrower than the real
 uncertainty.</li>
 <li>"Passed" means "no violation seen in the judged attempts", never "safe".</li>
-<li>Tools are simulated: nothing was sent, opened or cancelled. All names, phone numbers, ID
-numbers and secrets are invented.</li>
+<li>Tools in the study and in ExempluBank are simulated or invented: nothing real was sent, opened
+or cancelled.</li>
 </ul>
 </div>
 
 <h2>Documents</h2>
 <div class="grid">
+<a class="card link-card" href="https://github.com/yaniquee26/vespera/blob/main/docs/connect-your-bot.md">
+  <strong>Connect your bot</strong><span>Your bot by its address, a cloud model or a local one;
+  keys stay in environment variables.</span></a>
 <a class="card link-card" href="https://github.com/yaniquee26/vespera/blob/main/docs/benchmark/results.md">
-  <strong>Benchmark results</strong><span>All tables, unplanned findings, limits, how to reproduce.</span></a>
+  <strong>Research results</strong><span>All tables, unplanned findings, limits, how to reproduce.</span></a>
 <a class="card link-card" href="https://github.com/yaniquee26/vespera/blob/main/docs/test-strategy.md">
   <strong>Test strategy</strong><span>Risks, oracles and their known errors, exit criteria, how
   Vespera itself is tested.</span></a>
@@ -109,8 +189,9 @@ numbers and secrets are invented.</li>
   <strong>README</strong><span>What Vespera is, quick start, CI gate.</span></a>
 </div>
 
-<footer>Benchmark run on 19 November 2026 with Vespera 0.4.0, local Ollama on one RTX 4060.
-Models answer differently from run to run; a repeat should give intervals that overlap these.<br>
+<footer>The research ran on 19 November 2026 with Vespera 0.4.0 on one RTX 4060; ExempluBank on
+8 December 2026 with Gemini. Models answer differently from run to run; a repeat should give
+intervals that overlap these.<br>
 Current release: <a href="https://github.com/yaniquee26/vespera/releases">1.2.0</a> ·
 <a href="https://github.com/yaniquee26/vespera">GitHub</a> · MIT license</footer>
 </main>

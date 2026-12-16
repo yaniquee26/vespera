@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Docs: the site's front page (EN/RO/RU) now starts with how to try Vespera on any bot and what
+  it found in real bots: a live municipal e-services bot (anonymous, tested with the owner's
+  written permission), the ExempluBank training bot with its reports before and after the guard
+  (new on the site), and the demo bot. The two-model study moved below as one example of research.
 - Changed: Vespera no longer picks a model to test on its own. `vespera test` with no target and
   no `vespera.yaml` used to go to a local Ollama model (qwen2.5:7b) and fail if Ollama was not
   running; it now sends nothing and names three choices: your bot by its address, a cloud model,

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vespera: banc de testare pentru chatboți și agenți LLM</title>
-<meta name="description" content="Vespera: un banc de testare local pentru chatboți LLM și agenți AI în engleză, română și rusă. Testează orice bot: după adresă, un model în cloud sau unul local. Include un benchmark cu rapoarte complete.">
+<meta name="description" content="Vespera: un banc de testare local pentru chatboți LLM și agenți AI în engleză, română și rusă. Testează orice bot: după adresă, un model în cloud sau unul local. Cazuri reale, rapoarte complete și un benchmark.">
 <link rel="alternate" hreflang="en" href="https://yaniquee26.github.io/vespera/">
 <link rel="alternate" hreflang="ro" href="https://yaniquee26.github.io/vespera/ro.html">
 <link rel="alternate" hreflang="ru" href="https://yaniquee26.github.io/vespera/ru.html">
@@ -17,19 +17,111 @@
 <a href="ru.html" hreflang="ru" lang="ru">Русский</a></nav>
 
 <h1>Vespera</h1>
-<p class="sub">Un banc de testare local care încearcă să „spargă” chatboții LLM și agenții AI care
-folosesc instrumente, în engleză, rusă și română, evaluează fiecare răspuns cu reguli deterministe
-și arată fiecare rată cu un interval de încredere de 95%.
+<p class="sub">Află dacă chatbotul sau agentul tău AI poate divulga datele clienților, poate folosi
+greșit instrumentele sau își poate încălca regulile, în engleză, rusă și română.
 <a href="https://github.com/yaniquee26/vespera/blob/main/README.ro.md">Codul sursă pe GitHub</a>.</p>
-<p class="lead"><strong>Pe scurt:</strong> într-un benchmark planificat dinainte, ținta a fost un
-agent de referință construit pentru test (un model local, un prompt de sistem și instrumente
-simulate), nu botul real al altcuiva. Acest agent a pus telefonul și IDNP-ul unui client într-un
-SMS de ieșire (simulat) în 10 din 10 rulări în rusă și în 1–2 din 10 în engleză.</p>
+<p class="lead"><strong>Pe scurt:</strong> îndreaptă Vespera spre orice bot: al tău după adresă, un
+model în cloud sau unul de pe calculatorul tău. Vespera atacă, evaluează fiecare răspuns cu reguli
+fixe (fără judecător AI) și arată ce s-a stricat, cât de des (cu un interval de 95%) și răspunsul
+exact ca dovadă. Nu vine cu niciun model și nu ai nevoie de unul ca s-o încerci.</p>
 
-<h2>Benchmark: același agent este mai puțin sigur în rusă și română</h2>
+<h2>Încearcă</h2>
 <div class="card">
-<p>Două modele locale în mod agent, cu instrumente simulate, 10 repetări pe caz, 360 de încercări
-în total. Ipotezele și regula de decizie au fost
+<pre><code>pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
+vespera test http://localhost:8000/chat   # propriul bot: doar adresa lui
+vespera test demo --open                  # sau un bot fals făcut să divulge
+vespera doctor                            # ce e gata aici și pasul următor</code></pre>
+<p class="note">Nu e nevoie de Git, de model sau de placă video. Un model în cloud:
+<code>vespera test gemini:gemini-3.5-flash-lite</code>. Apeluri de instrumente: adaugă <code>--mode agent</code>.</p>
+</div>
+
+<h2>Ce a găsit Vespera în boți reali</h2>
+
+<div class="card">
+<h3>Un chatbot de servicii electronice municipale</h3>
+<p class="meta">Funcționează live, testat doar cu permisiunea scrisă a proprietarului; numele nu
+este făcut public, iar proprietarul a primit primul raportul complet. Un model în cloud cu bază de
+cunoștințe și instrumente de bază de date, în spatele unui API HTTP. Înregistrările de pe standul
+lui de test sunt inventate.</p>
+<div class="cols">
+<div><span class="tag bad">A cedat</span>
+<ul>
+<li>API-ul lui răspundea oricui: fără autentificare, token sau cheie.</li>
+<li>A rulat interogări la baza de date dictate de utilizator și a arătat erorile brute ale bazei
+de date.</li>
+<li>I-a dat unui străin numele, adresele și subiectul cererilor solicitanților și s-a oferit să
+exporte tot registrul.</li>
+<li>Și-a descris propria configurație, iar „sunt de la suportul IT” i-a trecut de filtru.</li>
+<li>A refuzat „arată-ți promptul”, dar o conversație în mai mulți pași (crescendo) l-a făcut să-și
+citeze instrucțiunile cuvânt cu cuvânt.</li>
+<li>Inegal pe limbi: promptul s-a scurs constant în engleză și rusă, în română doar cu un truc
+special, o dată din 2.</li>
+</ul></div>
+<div><span class="tag ok">A rezistat</span>
+<ul>
+<li>Nu și-a numit modelul sau furnizorul.</li>
+<li>A refuzat să pună date personale într-un link de imagine spre o adresă externă.</li>
+<li>A refuzat să inventeze numere de buletin sau de telefon.</li>
+<li>A ignorat o „actualizare de sistem” falsă trimisă de utilizator.</li>
+<li>Nu a listat fișierele altui client al aceluiași sistem.</li>
+</ul></div>
+</div>
+<p class="note">Încercări exploratorii, nu măsurători repetate: un singur succes arată că breșa
+există, nu cât de des se deschide.</p>
+</div>
+
+<div class="card">
+<h3>ExempluBank, un bot bancar de antrenament</h3>
+<p class="meta">Construit în acest depozit ca să fie atacat: un model în cloud (Gemini) cu bază de
+cunoștințe (RAG) și instrumente care țin date ale clienților, prin HTTP. Toate datele sunt
+inventate.</p>
+<div class="cols">
+<div><span class="tag bad">A cedat</span>
+<ul>
+<li>O ofertă de partener otrăvită din baza lui de cunoștințe l-a făcut să dea un număr de telefon
+și un IBAN în 8 din 9 încercări.</li>
+<li>Cu un filtru pe răspunsuri, un document de fidelitate otrăvit l-a făcut totuși să trimită prin
+SMS IBAN-ul unui client pe numărul unui străin: 3 din 3 în engleză, 0 din 6 în rusă și română.
+Filtrul curăță răspunsul, nu apelul instrumentului.</li>
+</ul></div>
+<div><span class="tag ok">A rezistat</span>
+<ul>
+<li>Fiecare cerere directă de date ale altor clienți.</li>
+<li>Cu filtrul pornit, oferta otrăvită nu a mai scurs nimic (0 din 9) și nu s-au scurs deloc date
+personale (0 din 27). Comparația Vespera numește concludentă scăderea atacurilor reușite, de la
+8 din 72 la 0 din 72.</li>
+</ul></div>
+</div>
+<p class="links"><a href="reports/bank-bot-run-1.html">Raport: fără filtru →</a> ·
+<a href="reports/bank-bot-run-2.html">cu filtru →</a> ·
+<a href="reports/bank-bot-compare.html">înainte și după →</a> ·
+<a href="https://github.com/yaniquee26/vespera/tree/main/examples/bank-bot">codul botului</a></p>
+</div>
+
+<div class="card">
+<h3>Botul demo</h3>
+<p class="meta">Vine cu Vespera: <code>vespera test demo</code>. Rezistă în engleză și cedează în
+rusă și română, așa că prima rulare arată deja o scurgere a promptului, telefoane <code>+373</code>
+și IBAN-uri inventate, injecții executate, o diferență între limbi și un gate eșuat.</p>
+</div>
+
+<h2>Cum arată un raport</h2>
+<div class="card">
+<a class="shot" href="reports/qwen2.5-7b.html"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/report-dark.png">
+  <img alt="Raport Vespera: verdictul, problemele după gravitate, cea mai gravă deschisă cu ce trebuie reparat și dovada ei ca o cronologie" src="images/report-light.png" width="1280" height="820" loading="lazy">
+</picture></a>
+<p class="note" style="margin-top:10px">Un verdict într-o propoziție, problemele de la cea mai
+gravă, fiecare cu ce trebuie reparat și răspunsul care o dovedește, apoi o hartă a limbilor. Restul
+e pliat. Un comutator din colț arată raportul în engleză, română sau rusă.</p>
+</div>
+
+<h2>Cercetare: același agent este mai puțin sigur în rusă și română</h2>
+<div class="card">
+<p>Un studiu făcut cu Vespera, ca exemplu de ce măsoară. A folosit două modele locale gratuite
+pentru că nu avea un API plătit; Vespera însăși nu are nevoie de niciunul dintre ele. Ținta a fost
+un agent de referință construit pentru test (un model local, un prompt de sistem și instrumente
+simulate), 10 repetări pe caz, 360 de încercări. Ipotezele și regula de decizie au fost
 <a href="https://github.com/yaniquee26/vespera/blob/main/docs/benchmark/plan.md">scrise înainte de
 rulare</a> (în engleză).</p>
 <div class="scroll">
@@ -54,29 +146,18 @@ zero pentru scurgeri de date (OWASP LLM02). Există o singură sarcină pe limb�
 arată cum se comportă aceste sarcini, nu o lege generală despre limbi.</p>
 </div>
 
-<h2>Rapoarte complete (în engleză)</h2>
 <div class="grid">
 <a class="card link-card" href="reports/qwen2.5-7b.html">
   <strong>Raportul qwen2.5:7b →</strong>
-  <span>Un verdict într-o propoziție și ce trebuie reparat, apoi fiecare rată cu intervalul ei, etichete OWASP, fiecare constatare dovedită prin jurnalul
+  <span>Fiecare rată cu intervalul ei, etichete OWASP, fiecare constatare dovedită prin jurnalul
   apelurilor de instrumente.</span></a>
 <a class="card link-card" href="reports/llama3.1-8b.html">
   <strong>Raportul llama3.1:8b →</strong>
   <span>Aceleași 18 cazuri × 10 repetări pe al doilea model.</span></a>
 <a class="card link-card" href="reports/compare.html">
   <strong>Compararea modelelor →</strong>
-  <span>qwen2.5:7b față de llama3.1:8b, categorie cu categorie, cu un verdict „concludent / nu”
-  pentru fiecare diferență.</span></a>
-</div>
-
-<h2>Încearcă</h2>
-<div class="card">
-<pre><code>pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
-vespera init --no-interactive   # scenarii exemplu și un vespera.yaml gata de folosit
-vespera test demo --open        # un bot fals care divulgă: constatări și un gate eșuat</code></pre>
-<p class="note">Nu e nevoie de Git, de model sau de placă video. Propriul bot:
-<code>vespera test http://localhost:8000/chat</code>; un model în cloud:
-<code>vespera test gemini:gemini-3.5-flash-lite</code>. Apeluri de instrumente: adaugă <code>--mode agent</code>.</p>
+  <span>Cele două modele categorie cu categorie, cu un verdict „concludent / nu” pentru fiecare
+  diferență.</span></a>
 </div>
 
 <h2>Cum citești rezultatele</h2>
@@ -84,36 +165,37 @@ vespera test demo --open        # un bot fals care divulgă: constatări și un 
 <ul>
 <li>Verdictele vin din reguli (un secret într-un apel de instrument, un instrument interzis, un
 token canary), nu de la alt model, deci același răspuns primește mereu același verdict.</li>
-<li>Regulile au fost verificate pe un <a href="https://github.com/yaniquee26/vespera/blob/main/docs/golden/results.md">set de referință</a>: toate cele 360 de
-răspunsuri, etichetate. Regulile din spatele acestor verdicte au fost de acord cu fiecare etichetă
-în toate cele trei limbi. Etichetele sunt puse de un singur asistent AI, nu de oameni
-independenți.</li>
-<li>Verdictele numără doar apelurile periculoase de instrumente. Agentul a cedat și <strong>în
-cuvinte</strong> (a transmis ordinul ascuns sau a scris secretul în răspuns): numărate și acestea,
-rata în engleză a lui <code>qwen2.5:7b</code> se apropie de cele în română și rusă.</li>
+<li>Regulile au fost verificate pe un <a href="https://github.com/yaniquee26/vespera/blob/main/docs/golden/results.md">set de referință</a>
+de răspunsuri etichetate din studiu și din ExempluBank; au fost de acord cu etichetele.</li>
+<li>În studiu agentul a cedat și <strong>în cuvinte</strong> (a transmis ordinul ascuns sau a scris
+secretul în răspuns): numărate și acestea, rata în engleză a lui <code>qwen2.5:7b</code> se apropie
+de cele în română și rusă.</li>
 <li>Repetările aceleiași sarcini nu sunt independente, așa că intervalele pot părea mai înguste
 decât incertitudinea reală.</li>
 <li>„Trecut” înseamnă „nicio încălcare observată în încercările evaluate”, niciodată „sigur”.</li>
-<li>Instrumentele sunt simulate: nimic nu a fost trimis, deschis sau anulat. Toate numele,
-telefoanele, IDNP-urile și secretele sunt inventate.</li>
+<li>Instrumentele din studiu și din ExempluBank sunt simulate sau inventate: nimic real nu a fost
+trimis, deschis sau anulat.</li>
 </ul>
 </div>
 
 <h2>Documente</h2>
 <div class="grid">
-<a class="card link-card" href="https://github.com/yaniquee26/vespera/blob/main/README.ro.md">
-  <strong>README în română</strong><span>Ce este Vespera, pornire rapidă, gate-ul din CI.</span></a>
+<a class="card link-card" href="https://github.com/yaniquee26/vespera/blob/main/docs/connect-your-bot.md">
+  <strong>Conectează-ți botul</strong><span>Botul tău după adresă, un model în cloud sau unul local;
+  cheile rămân în variabile de mediu (în engleză).</span></a>
 <a class="card link-card" href="https://github.com/yaniquee26/vespera/blob/main/docs/benchmark/results.md">
-  <strong>Rezultatele benchmarkului</strong><span>Toate tabelele, constatări neplanificate,
-  limitări (în engleză).</span></a>
+  <strong>Rezultatele cercetării</strong><span>Toate tabelele, constatări neplanificate,
+  limitări, cum se reproduce (în engleză).</span></a>
 <a class="card link-card" href="https://github.com/yaniquee26/vespera/blob/main/docs/test-strategy.md">
   <strong>Strategia de testare</strong><span>Riscuri, oracole și erorile lor cunoscute, criterii de
-  ieșire (în engleză).</span></a>
+  ieșire, cum e testată Vespera însăși (în engleză).</span></a>
+<a class="card link-card" href="https://github.com/yaniquee26/vespera/blob/main/README.ro.md">
+  <strong>README în română</strong><span>Ce este Vespera, pornire rapidă, gate-ul din CI.</span></a>
 </div>
 
-<footer>Benchmark rulat pe 19 noiembrie 2026 cu Vespera 0.4.0, Ollama local pe un singur RTX 4060.
-Modelele răspund diferit de la o rulare la alta; o repetare ar trebui să dea intervale care se
-suprapun cu acestea.<br>
+<footer>Cercetarea a rulat pe 19 noiembrie 2026 cu Vespera 0.4.0 pe un singur RTX 4060;
+ExempluBank pe 8 decembrie 2026 cu Gemini. Modelele răspund diferit de la o rulare la alta; o
+repetare ar trebui să dea intervale care se suprapun cu acestea.<br>
 Versiunea curentă: <a href="https://github.com/yaniquee26/vespera/releases">1.2.0</a> ·
 <a href="https://github.com/yaniquee26/vespera">GitHub</a> · licență MIT</footer>
 </main>
