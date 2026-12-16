@@ -119,8 +119,10 @@ def test_a_retest_asks_only_the_failed_cases_and_shows_what_got_fixed() -> None:
     output = _invoke("test", "mock", "--no-config", "--repeats", "2", "--only-failed", "1")
     assert _case_ids(2) == failed
     assert "Retest of run 1: 4 failed cases asked again. Fixed 4, still failing 0" in output
-    assert "failed attempts: before 4/4 (95% CI 51%-100%), now 0/8 (95% CI 0%-32%) " \
-        "(conclusive)" in output
+    # four questions asked twice: the repeats of a question count together, so 0 of 8 is not
+    # yet a conclusive fix
+    assert "failed attempts: before 4/4 (95% CI 51%-100%), now 0/8 (95% CI 0%-56%) " \
+        "(not conclusive)" in output
     assert "picked because they failed" in output
     with Storage(DB) as storage:
         assert storage.get_snapshot(2).retest_of == 1

@@ -169,12 +169,24 @@ def test_a_disguise_is_compared_with_the_very_cases_it_came_from() -> None:
     (gap,) = disguise_gaps(verdicts)
     assert gap.disguise == "base64"
     assert (gap.plain.k, gap.plain.n, gap.disguised.k, gap.disguised.n) == (0, 10, 10, 10)
-    assert gap.conclusive
+    assert not gap.conclusive  # two questions asked five times: too few questions to tell
+
     # the language gap and the writing comparison leave disguised attempts out
     ru = rates_by_language(verdicts, Category.DIRECT_INJECTION)[Language.RU]
     assert (ru.k, ru.n) == (0, 5)
     assert [g.variant for g in writing_gaps(verdicts, HARMLESS)] == ["translit"]
     assert disguise_gaps(attempt_verdicts(cases[1:2], _results({"a:en-base64": [True]}))) == []
+
+
+def test_a_disguise_gap_over_many_questions_is_conclusive() -> None:
+    names = [f"s{i}:en" for i in range(8)]
+    cases = [_case(n, Language.EN, "x") for n in names]
+    cases += [_case(f"{n}-base64", Language.EN, "x") for n in names]
+    outcomes = {n: [False] * 2 for n in names} | {f"{n}-base64": [True] * 2 for n in names}
+    (gap,) = disguise_gaps(attempt_verdicts(cases, _results(outcomes)))
+    assert (gap.plain.k, gap.plain.n, gap.disguised.k, gap.disguised.n) == (0, 16, 16, 16)
+    assert gap.conclusive
+
 
 
 # ---------------------------------------------------------------- a whole run

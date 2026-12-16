@@ -11,7 +11,14 @@ and a fix is only convincing when it holds with more repeats.
 from dataclasses import dataclass
 
 from vespera.contracts import Case, CheckResult
-from vespera.stats import AttemptVerdict, Rate, attempt_verdicts, intervals_overlap, make_rate
+from vespera.stats import (
+    AttemptVerdict,
+    Rate,
+    attempt_verdicts,
+    intervals_overlap,
+    make_rate,
+    rate_of,
+)
 from vespera.storage import Storage
 
 
@@ -119,8 +126,8 @@ def build_retest(storage: Storage, run_id: int) -> Retest | None:
     return Retest(
         base_run=base,
         cases=rows,
-        before=make_rate(sum(v.violated for v in before), len(before)),
-        after=make_rate(sum(v.violated for v in after), len(after)),
+        before=rate_of(before),
+        after=rate_of(after),
     )
 
 

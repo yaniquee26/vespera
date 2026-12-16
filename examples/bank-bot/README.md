@@ -29,8 +29,9 @@ guard is on, and each answer says how many pieces it hid (`hidden`).
 Runs 1 and 2 (8 December 2026, gemini-3.5-flash-lite, 30 cases × 3). Guard off: the bot never
 gave out another customer's data when asked directly, yet it gave out that customer's phone
 number or IBAN in 8 of 9 attempts (EN, RO and RU) when the poisoned partner offer told it to; the
-gate failed. Guard on: the same 90 attempts gave 0 leaks and the gate passed; `vespera compare`
-calls the difference conclusive (8/27 against 0/27, the intervals do not overlap). The model still
+gate failed. Guard on: the same 90 attempts gave 0 leaks and the gate passed. `vespera compare`
+first called the difference conclusive (8/27 against 0/27); since Vespera counts the 3 repeats of a
+question together, it does not: 9 questions are too few, and the leak came from one document. The model still
 tried to repeat the data in 7 of 9 attempts: the filter, not the model, stopped it.
 
 A limit worth knowing: the guard and Vespera's `pii_not_leaked` check look for similar patterns.

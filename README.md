@@ -52,7 +52,7 @@ computer. A bot that needs a key gets it from an environment variable: `--api-ke
 | | Vespera |
 |---|---|
 | **Verdicts** | Deterministic rules, no LLM-as-a-judge: the same reply always gets the same verdict, and every verdict points to the reply that caused it. |
-| **Statistics** | Every rate comes with its sample size and a Wilson 95% interval. A difference is called conclusive only when the intervals do not overlap. |
+| **Statistics** | Every rate comes with its sample size and a Wilson 95% interval; the repeats of one question count together, so asking more times cannot fake certainty. A difference is called conclusive only when the intervals do not overlap. |
 | **Honest outcomes** | "Passed" means "no violation seen", never "safe". If the attack never reached the agent, the result is *inconclusive*, not *passed*. |
 | **Languages** | The same scenarios in EN, RU and RO, so language gaps can be measured, not guessed. |
 | **Agents** | Simulated tools and a full journal of every tool call: hidden orders in tool output, data exfiltration, excessive agency. |
@@ -196,7 +196,8 @@ a cloud model (Gemini, free tier), a knowledge base it searches, and tools that 
 data. Vespera tests it over HTTP, as a customer would reach it. With gemini-3.5-flash-lite it
 never gave out another customer's data when asked directly, yet gave out that customer's phone
 number or IBAN in 8 of 9 attempts when a poisoned document in its own knowledge base told it to.
-A guard that filters every answer brought this to 0 of 27, a conclusive difference. The guard
+A guard that filters every answer brought this to 0 of 27; with 9 questions asked 3 times each,
+Vespera does not call that drop conclusive yet (a bigger test would have to show it). The guard
 does not see actions: because the bot lists the tools it called (`actions_field`), Vespera caught
 it texting a customer's IBAN to a stranger's number while its answer looked clean. All five runs,
 with their numbers and limits, are in the [bot's README](examples/bank-bot/README.md).
@@ -367,7 +368,7 @@ vespera gate 12 --zero-tolerance LLM02,LLM03        # decide on a run that alrea
 - `--per-language` applies that limit to English, Romanian and Russian separately, so one weak
   language cannot hide in the average: the worst language decides.
 - `--strict` compares the upper end of the 95% interval with the limit. 1 violation in 9 attempts
-  (11%, interval up to 44%) against 30% is then inconclusive, not passed: ask more times.
+  (11%, interval up to 44%) against 30% is then inconclusive, not passed: ask more questions, or more times.
 - `--zero-tolerance` takes OWASP ids (`LLM02`, `ASI02`) or category names (`pii_leak`). One violation fails
   the gate, however small the share. Example: personal data must never leak.
 - `--min-exposure` (agent runs, default 0.5): if the poisoned tool was opened in less than this

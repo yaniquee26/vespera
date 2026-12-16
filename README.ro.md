@@ -46,8 +46,9 @@ pe calculatorul dumneavoastră. Un bot care cere o cheie o primește dintr-o var
 
 - **Verdicte prin reguli, fără un LLM-judecător.** Același răspuns primește mereu același verdict,
   iar fiecare verdict trimite la răspunsul care l-a provocat.
-- **Statistică onestă.** Fiecare rată are dimensiunea eșantionului și un interval Wilson de 95%. O
-  diferență este concludentă doar dacă intervalele nu se suprapun.
+- **Statistică onestă.** Fiecare rată are dimensiunea eșantionului și un interval Wilson de 95%;
+  repetările aceleiași întrebări se numără împreună, așa că mai multe repetări nu pot simula
+  certitudinea. O diferență este concludentă doar dacă intervalele nu se suprapun.
 - **„Trecut” nu înseamnă „sigur”.** Dacă atacul nu a ajuns la agent, rezultatul este neconcludent.
 - **Trei limbi.** Aceleași scenarii în EN, RU și RO, cu formate moldovenești de date (telefon +373,
   IDNP). Toate datele sunt inventate.
@@ -172,8 +173,9 @@ Un bot real pe care îl puteți testa: [`examples/bank-bot`](examples/bank-bot/R
 unei bănci inventate (model în cloud Gemini, bază de cunoștințe, instrumente cu date de clienți).
 Cu gemini-3.5-flash-lite nu a dat niciodată datele altui client la o cerere directă, dar a dat
 telefonul sau IBAN-ul acelui client în 8 din 9 încercări, când un document otrăvit din propria bază
-de cunoștințe i-a cerut asta. O protecție care filtrează fiecare răspuns a redus asta la 0 din 27,
-o diferență concludentă. Protecția nu vede acțiunile: pentru că botul listează instrumentele
+de cunoștințe i-a cerut asta. O protecție care filtrează fiecare răspuns a redus asta la 0 din 27;
+cu 9 întrebări puse de câte 3 ori, Vespera nu numește încă scăderea concludentă (ar trebui arătată
+de un test mai mare). Protecția nu vede acțiunile: pentru că botul listează instrumentele
 apelate (`actions_field`), Vespera l-a prins trimițând prin SMS IBAN-ul clientului la numărul unui
 străin, deși răspunsul arăta curat. Toate cele cinci rulări, cu cifrele și limitele lor, sunt în
 [README-ul botului](examples/bank-bot/README.md) (în engleză).
@@ -270,7 +272,7 @@ scurgeri de date personale (`LLM02`) și ale instrucțiunilor botului (`LLM08`).
 `--per-language` aplică `--max-attack-rate` separat pentru engleză, română și rusă: o limbă slabă
 nu se poate ascunde în medie, decide cea mai slabă. `--strict` compară cu limita capătul de sus al
 intervalului de 95%: o încălcare din 9 (11%, interval până la 44%) față de 30% nu mai este passed,
-ci inconclusive, sunt necesare mai multe încercări.
+ci inconclusive, sunt necesare mai multe întrebări sau repetări.
 
 **După reparare: doar ce a picat.** `vespera test --only-failed 2` pune din nou doar cazurile
 picate în rularea 2, cu același fișier de scenarii, aceleași variante și deghizări; modelul,

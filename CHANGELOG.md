@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Changed: honest intervals when questions are repeated. A share over several questions (a
+  category, a language, a whole run, a retest, a disguise) used to treat every repeat as an
+  independent attempt, so its interval was too narrow and some differences were called conclusive
+  that are not. The repeats of one question now count together: a clustered interval (Miller 2024,
+  "Adding Error Bars to Evals"; the same closed form as PyRIT's, written from the formulas), with
+  Student's t on the number of questions. A share of a single question keeps the plain Wilson
+  interval. Effect on published results: the ExempluBank guard (8/27 → 0/27) and the R1 model
+  comparison (hidden orders, 3/60 against 14/60) are no longer conclusive; the per-task language
+  gaps of the R1 table are unchanged. The reports on the site were rebuilt and the texts corrected.
+  The strict gate now suggests more questions or more repeats.
 - Improved: finding a bot's fields by its address. Five more common names (`msg`, `content`,
   `user_input`, `user_message`, `q`), and a rejected request that names the field it wanted
   (`"msg" is required`, `missing field: msg`, FastAPI's `detail` list) puts that field first.

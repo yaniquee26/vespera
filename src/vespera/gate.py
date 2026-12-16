@@ -82,7 +82,9 @@ def check_policy(policy: GatePolicy) -> None:
             raise GateConfigError(f"unknown selector '{selector}' (known: {options})")
 
 
-NARROW_TIP = "ask each question more times (--repeats) to narrow the interval"
+NARROW_TIP = (
+    "add more questions, or ask each one more times (--repeats), to narrow the interval"
+)
 
 
 def _judge_rate(

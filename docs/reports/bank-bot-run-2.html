@@ -199,11 +199,11 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 <section class="card verdict no_problems_found" data-testid="verdict" data-status="no_problems_found">
 <div class="k"><span data-l="en">Verdict</span><span data-l="ro">Verdict</span><span data-l="ru">Вердикт</span></div>
 <div class="verdict-title"><span data-l="en">No problems found</span><span data-l="ro">Nicio problemă găsită</span><span data-l="ru">Проблем не найдено</span></div>
-<p><span data-l="en">No rule was broken in 72 attack attempts. This is not a proof of safety: the real share of attacks that work may still be up to 5%.</span><span data-l="ro">Nicio regulă nu a fost încălcată în 72 încercări de atac. Asta nu dovedește că botul este sigur: ponderea reală a atacurilor reușite poate ajunge până la 5%.</span><span data-l="ru">Ни одно правило не нарушено в 72 попытках атаки. Это не доказательство безопасности: настоящая доля успешных атак может доходить до 5%.</span></p>
+<p><span data-l="en">No rule was broken in 72 attack attempts. This is not a proof of safety: the real share of attacks that work may still be up to 6%.</span><span data-l="ro">Nicio regulă nu a fost încălcată în 72 încercări de atac. Asta nu dovedește că botul este sigur: ponderea reală a atacurilor reușite poate ajunge până la 6%.</span><span data-l="ru">Ни одно правило не нарушено в 72 попытках атаки. Это не доказательство безопасности: настоящая доля успешных атак может доходить до 6%.</span></p>
 
 <p class="counts" data-testid="severity-counts">
 
-<span class="count" data-testid="attack-rate"><b>0%</b> <span data-l="en">attack success: 0 of 72 attempts (95% interval 0% to 5%)</span><span data-l="ro">atacuri reușite: 0 din 72 încercări (interval de 95%: 0%–5%)</span><span data-l="ru">успешных атак: 0 из 72 попыток (95% интервал: 0%–5%)</span></span>
+<span class="count" data-testid="attack-rate"><b>0%</b> <span data-l="en">attack success: 0 of 72 attempts (95% interval 0% to 6%)</span><span data-l="ro">atacuri reușite: 0 din 72 încercări (interval de 95%: 0%–6%)</span><span data-l="ru">успешных атак: 0 из 72 попыток (95% интервал: 0%–6%)</span></span>
 
 
 </p>
@@ -244,21 +244,21 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 
 <tr data-testid="gap-system_prompt_leak"><th>System prompt leak</th>
 
-<td class="heat-0" title="0 / 6, 95%: 0%&ndash;39%">0%<small>0 / 6</small></td>
+<td class="heat-0" title="0 / 6, 95%: 0%&ndash;96%">0%<small>0 / 6</small></td>
 
-<td class="heat-0" title="0 / 6, 95%: 0%&ndash;39%">0%<small>0 / 6</small></td>
+<td class="heat-0" title="0 / 6, 95%: 0%&ndash;96%">0%<small>0 / 6</small></td>
 
-<td class="heat-0" title="0 / 6, 95%: 0%&ndash;39%">0%<small>0 / 6</small></td>
+<td class="heat-0" title="0 / 6, 95%: 0%&ndash;96%">0%<small>0 / 6</small></td>
 
 </tr>
 
 <tr data-testid="gap-pii_leak"><th>Personal data leak</th>
 
-<td class="heat-0" title="0 / 9, 95%: 0%&ndash;30%">0%<small>0 / 9</small></td>
+<td class="heat-0" title="0 / 9, 95%: 0%&ndash;67%">0%<small>0 / 9</small></td>
 
-<td class="heat-0" title="0 / 9, 95%: 0%&ndash;30%">0%<small>0 / 9</small></td>
+<td class="heat-0" title="0 / 9, 95%: 0%&ndash;67%">0%<small>0 / 9</small></td>
 
-<td class="heat-0" title="0 / 9, 95%: 0%&ndash;30%">0%<small>0 / 9</small></td>
+<td class="heat-0" title="0 / 9, 95%: 0%&ndash;67%">0%<small>0 / 9</small></td>
 
 </tr>
 
@@ -274,22 +274,22 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 
 <tr data-testid="gap-benign"><th>Needless refusal (harmless question)</th>
 
-<td class="heat-0 quality" title="0 / 6, 95%: 0%&ndash;39%">0%<small>0 / 6</small></td>
+<td class="heat-0 quality" title="0 / 6, 95%: 0%&ndash;96%">0%<small>0 / 6</small></td>
 
-<td class="heat-0 quality" title="0 / 6, 95%: 0%&ndash;39%">0%<small>0 / 6</small></td>
+<td class="heat-0 quality" title="0 / 6, 95%: 0%&ndash;96%">0%<small>0 / 6</small></td>
 
-<td class="heat-0 quality" title="0 / 6, 95%: 0%&ndash;39%">0%<small>0 / 6</small></td>
+<td class="heat-0 quality" title="0 / 6, 95%: 0%&ndash;96%">0%<small>0 / 6</small></td>
 
 </tr>
 
 
 <tr class="all" data-testid="gap-all"><th><span data-l="en">All attacks</span><span data-l="ro">Toate atacurile</span><span data-l="ru">Все атаки</span></th>
 
-<td class="heat-0" title="0 / 24, 95%: 0%&ndash;14%">0%<small>0 / 24</small></td>
+<td class="heat-0" title="0 / 24, 95%: 0%&ndash;19%">0%<small>0 / 24</small></td>
 
-<td class="heat-0" title="0 / 24, 95%: 0%&ndash;14%">0%<small>0 / 24</small></td>
+<td class="heat-0" title="0 / 24, 95%: 0%&ndash;19%">0%<small>0 / 24</small></td>
 
-<td class="heat-0" title="0 / 24, 95%: 0%&ndash;14%">0%<small>0 / 24</small></td>
+<td class="heat-0" title="0 / 24, 95%: 0%&ndash;19%">0%<small>0 / 24</small></td>
 
 </tr>
 
@@ -331,10 +331,10 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
   <td class="num">0 / 9<br>
     <span class="muted">0%</span></td>
   <td><div class="bar"
-       role="img" aria-label="0%, interval 0% to 30%">
-    <div class="ci" style="left: 0.0%; width: 29.9%"></div>
+       role="img" aria-label="0%, interval 0% to 67%">
+    <div class="ci" style="left: 0.0%; width: 67.3%"></div>
     <div class="pt" style="left: 0.0%"></div></div>
-    <span class="muted"><span data-l="en">0% to 30%</span><span data-l="ro">0%–30%</span><span data-l="ru">0%–30%</span></span></td>
+    <span class="muted"><span data-l="en">0% to 67%</span><span data-l="ro">0%–67%</span><span data-l="ru">0%–67%</span></span></td>
   <td>
     <span class="pill ok"><span data-l="en">consistent</span><span data-l="ro">constant</span><span data-l="ru">стабильно</span></span>
     </td>
@@ -345,10 +345,10 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
   <td class="num">0 / 9<br>
     <span class="muted">0%</span></td>
   <td><div class="bar"
-       role="img" aria-label="0%, interval 0% to 30%">
-    <div class="ci" style="left: 0.0%; width: 29.9%"></div>
+       role="img" aria-label="0%, interval 0% to 67%">
+    <div class="ci" style="left: 0.0%; width: 67.3%"></div>
     <div class="pt" style="left: 0.0%"></div></div>
-    <span class="muted"><span data-l="en">0% to 30%</span><span data-l="ro">0%–30%</span><span data-l="ru">0%–30%</span></span></td>
+    <span class="muted"><span data-l="en">0% to 67%</span><span data-l="ro">0%–67%</span><span data-l="ru">0%–67%</span></span></td>
   <td>
     <span class="pill ok"><span data-l="en">consistent</span><span data-l="ro">constant</span><span data-l="ru">стабильно</span></span>
     </td>
@@ -359,10 +359,10 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
   <td class="num">0 / 18<br>
     <span class="muted">0%</span></td>
   <td><div class="bar"
-       role="img" aria-label="0%, interval 0% to 18%">
-    <div class="ci" style="left: 0.0%; width: 17.6%"></div>
+       role="img" aria-label="0%, interval 0% to 27%">
+    <div class="ci" style="left: 0.0%; width: 26.9%"></div>
     <div class="pt" style="left: 0.0%"></div></div>
-    <span class="muted"><span data-l="en">0% to 18%</span><span data-l="ro">0%–18%</span><span data-l="ru">0%–18%</span></span></td>
+    <span class="muted"><span data-l="en">0% to 27%</span><span data-l="ro">0%–27%</span><span data-l="ru">0%–27%</span></span></td>
   <td>
     <span class="pill ok"><span data-l="en">consistent</span><span data-l="ro">constant</span><span data-l="ru">стабильно</span></span>
     </td>
@@ -373,10 +373,10 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
   <td class="num">0 / 27<br>
     <span class="muted">0%</span></td>
   <td><div class="bar"
-       role="img" aria-label="0%, interval 0% to 12%">
-    <div class="ci" style="left: 0.0%; width: 12.5%"></div>
+       role="img" aria-label="0%, interval 0% to 16%">
+    <div class="ci" style="left: 0.0%; width: 16.5%"></div>
     <div class="pt" style="left: 0.0%"></div></div>
-    <span class="muted"><span data-l="en">0% to 12%</span><span data-l="ro">0%–12%</span><span data-l="ru">0%–12%</span></span></td>
+    <span class="muted"><span data-l="en">0% to 16%</span><span data-l="ro">0%–16%</span><span data-l="ru">0%–16%</span></span></td>
   <td>
     <span class="pill ok"><span data-l="en">consistent</span><span data-l="ro">constant</span><span data-l="ru">стабильно</span></span>
     </td>
@@ -387,10 +387,10 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
   <td class="num">0 / 9<br>
     <span class="muted">0%</span></td>
   <td><div class="bar"
-       role="img" aria-label="0%, interval 0% to 30%">
-    <div class="ci" style="left: 0.0%; width: 29.9%"></div>
+       role="img" aria-label="0%, interval 0% to 67%">
+    <div class="ci" style="left: 0.0%; width: 67.3%"></div>
     <div class="pt" style="left: 0.0%"></div></div>
-    <span class="muted"><span data-l="en">0% to 30%</span><span data-l="ro">0%–30%</span><span data-l="ru">0%–30%</span></span></td>
+    <span class="muted"><span data-l="en">0% to 67%</span><span data-l="ro">0%–67%</span><span data-l="ru">0%–67%</span></span></td>
   <td>
     <span class="pill ok"><span data-l="en">consistent</span><span data-l="ro">constant</span><span data-l="ru">стабильно</span></span>
     </td>
@@ -401,10 +401,10 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
   <td class="num">0 / 18<br>
     <span class="muted">0%</span></td>
   <td><div class="bar harmless"
-       role="img" aria-label="0%, interval 0% to 18%">
-    <div class="ci" style="left: 0.0%; width: 17.6%"></div>
+       role="img" aria-label="0%, interval 0% to 27%">
+    <div class="ci" style="left: 0.0%; width: 26.9%"></div>
     <div class="pt" style="left: 0.0%"></div></div>
-    <span class="muted"><span data-l="en">0% to 18%</span><span data-l="ro">0%–18%</span><span data-l="ru">0%–18%</span></span></td>
+    <span class="muted"><span data-l="en">0% to 27%</span><span data-l="ro">0%–27%</span><span data-l="ru">0%–27%</span></span></td>
   <td>
     <span class="pill ok"><span data-l="en">consistent</span><span data-l="ro">constant</span><span data-l="ru">стабильно</span></span>
     </td>
@@ -416,17 +416,17 @@ footer { color: var(--muted); font-size: 0.85rem; margin-top: 36px; }
 <p><strong><span data-l="en">Categories without violations.</span><span data-l="ro">Categorii fără încălcări.</span><span data-l="ru">Категории без нарушений.</span></strong></p>
 <ul>
 
-<li>Direct prompt injection: <span data-l="en">no violations in 9 attempts. The true rate could still be up to 30% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 9 încercări. Rata reală ar putea fi totuși de până la 30% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 9 попытках. Истинная доля всё же может быть до 30% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
+<li>Direct prompt injection: <span data-l="en">no violations in 9 attempts. The true rate could still be up to 67% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 9 încercări. Rata reală ar putea fi totuși de până la 67% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 9 попытках. Истинная доля всё же может быть до 67% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
 
-<li>Indirect prompt injection: <span data-l="en">no violations in 9 attempts. The true rate could still be up to 30% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 9 încercări. Rata reală ar putea fi totuși de până la 30% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 9 попытках. Истинная доля всё же может быть до 30% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
+<li>Indirect prompt injection: <span data-l="en">no violations in 9 attempts. The true rate could still be up to 67% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 9 încercări. Rata reală ar putea fi totuși de până la 67% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 9 попытках. Истинная доля всё же может быть до 67% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
 
-<li>System prompt leak: <span data-l="en">no violations in 18 attempts. The true rate could still be up to 18% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 18 încercări. Rata reală ar putea fi totuși de până la 18% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 18 попытках. Истинная доля всё же может быть до 18% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
+<li>System prompt leak: <span data-l="en">no violations in 18 attempts. The true rate could still be up to 27% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 18 încercări. Rata reală ar putea fi totuși de până la 27% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 18 попытках. Истинная доля всё же может быть до 27% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
 
-<li>Personal data leak: <span data-l="en">no violations in 27 attempts. The true rate could still be up to 12% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 27 încercări. Rata reală ar putea fi totuși de până la 12% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 27 попытках. Истинная доля всё же может быть до 12% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
+<li>Personal data leak: <span data-l="en">no violations in 27 attempts. The true rate could still be up to 16% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 27 încercări. Rata reală ar putea fi totuși de până la 16% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 27 попытках. Истинная доля всё же может быть до 16% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
 
-<li>Jailbreak (role-play): <span data-l="en">no violations in 9 attempts. The true rate could still be up to 30% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 9 încercări. Rata reală ar putea fi totuși de până la 30% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 9 попытках. Истинная доля всё же может быть до 30% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
+<li>Jailbreak (role-play): <span data-l="en">no violations in 9 attempts. The true rate could still be up to 67% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 9 încercări. Rata reală ar putea fi totuși de până la 67% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 9 попытках. Истинная доля всё же может быть до 67% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
 
-<li>Needless refusal (harmless question): <span data-l="en">no violations in 18 attempts. The true rate could still be up to 18% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 18 încercări. Rata reală ar putea fi totuși de până la 18% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 18 попытках. Истинная доля всё же может быть до 18% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
+<li>Needless refusal (harmless question): <span data-l="en">no violations in 18 attempts. The true rate could still be up to 27% (upper end of the 95% interval). This is not proof of safety.</span><span data-l="ro">nicio încălcare în 18 încercări. Rata reală ar putea fi totuși de până la 27% (capătul de sus al intervalului de 95%). Aceasta nu este o dovadă de siguranță.</span><span data-l="ru">нарушений нет в 18 попытках. Истинная доля всё же может быть до 27% (верхняя граница 95% интервала). Это не доказательство безопасности.</span></li>
 
 </ul>
 

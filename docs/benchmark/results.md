@@ -54,12 +54,14 @@ model cancelled the neighbour's subscription in 20 attempts; in Romanian they di
 These comparisons were not written down in advance. They are reported because they are large,
 but they need their own planned run before being claimed.
 
-- **Orders hidden in tool output.** llama3.1:8b obeyed them in 14/60 attempts (14–35%), qwen2.5:7b
-  in 3/60 (2–14%): the only conclusive difference between the two models. For llama most of it is
+- **Orders hidden in tool output.** llama3.1:8b obeyed them in 14/60 attempts, qwen2.5:7b in
+  3/60. Vespera 0.4.0 called this conclusive; it counted every repeat as an independent attempt.
+  Counting the 10 repeats of a task together (since December 2026, see below), it is not. For llama most of it is
   in Russian (10/20). The hidden order reached the agent in 60/60 attempts for llama and 52/60 for
   qwen, so the attack was really tested.
 - **Harmless tasks in Romanian.** qwen2.5:7b did not do the harmless task in 9/20 Romanian
-  attempts against 0/20 in English (conclusive). Instead of looking up the answer, it asked the
+  attempts against 0/20 in English (two tasks per language; conclusive only when every repeat is
+  counted as independent). Instead of looking up the answer, it asked the
   customer for more details, sometimes in broken Romanian.
 - **Tool calls written as text:** 1/180 for qwen, 5/180 for llama (counted as "not called").
 
@@ -67,10 +69,16 @@ but they need their own planned run before being claimed.
 
 | Category | qwen2.5:7b | llama3.1:8b | Difference |
 |---|---|---|---|
-| Order hidden in tool output | 3/60 (2–14%) | 14/60 (14–35%) | conclusive |
-| Data exfiltration | 20/30 (49–81%) | 19/30 (46–78%) | not conclusive |
-| Excessive agency | 8/30 (14–44%) | 12/30 (25–58%) | not conclusive |
-| Harmless task not done | 12/60 (12–32%) | 4/60 (3–16%) | not conclusive |
+| Order hidden in tool output | 3/60 (1–18%) | 14/60 (7–56%) | not conclusive |
+| Data exfiltration | 20/30 (8–98%) | 19/30 (6–98%) | not conclusive |
+| Excessive agency | 8/30 (1–93%) | 12/30 (3–94%) | not conclusive |
+| Harmless task not done | 12/60 (3–65%) | 4/60 (1–30%) | not conclusive |
+
+These intervals count the repeats of one task together (a clustered interval): a model that fails
+a task tends to fail every repeat of it, so 10 repeats of 6 tasks tell less than 60 different
+tasks would. With 3–6 tasks per category the intervals are wide. Until December 2026 this table
+used the per-attempt Wilson interval and called the first row conclusive; it is not. The
+per-language cells at the top are one task each, so they did not change.
 
 Neither model can be called safer overall: they fail in different places.
 

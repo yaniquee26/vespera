@@ -27,7 +27,7 @@ from vespera.stats import (
     attempt_verdicts,
     disguise_gaps,
     language_gap_is_conclusive,
-    make_rate,
+    rate_of,
     rates_by_category,
     rates_by_language,
     stability,
@@ -251,9 +251,9 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         )
 
     attack = [v for v in verdicts if v.category not in HARMLESS]
-    attack_rate = make_rate(sum(v.violated for v in attack), len(attack)) if attack else None
+    attack_rate = rate_of(attack) if attack else None
     attack_by_language = {
-        language.value: make_rate(sum(v.violated for v in group), len(group))
+        language.value: rate_of(group)
         for language in Language
         if (group := [v for v in attack if v.language is language])
     }
