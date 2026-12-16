@@ -87,9 +87,17 @@ START = "Start here"
 STEPS = "Step by step (what `vespera test` does in one go)"
 MORE = "Results and tools"
 COMMAND_ORDER = (
-    "init", "test", "ui", "doctor",
+    "test", "doctor", "init", "ui",
     "run", "run-agent", "check", "report", "gate", "export",
-    "runs", "show", "compare", "validate", "ask", "version",
+    "runs", "show", "compare", "validate", "ask", "version", "help",
+)
+# `vespera --help` lists only these; `vespera help --all` lists every command. The others still
+# run when typed, and each keeps its own --help.
+MAIN_COMMANDS = frozenset({"test", "doctor", "init", "ui"})
+ALL_COMMANDS = "vespera.all_commands"  # key in the context's meta: list every command
+HELP_EPILOG = (
+    "After a run: vespera runs, vespera compare 1 2, vespera check N\n\n"
+    "All commands: vespera help --all"
 )
 
 
@@ -105,7 +113,10 @@ class _VesperaGroup(typer.core.TyperGroup):
     def list_commands(self, ctx: Any) -> list[str]:
         names = super().list_commands(ctx)
         known = [name for name in COMMAND_ORDER if name in names]
-        return known + [name for name in names if name not in COMMAND_ORDER]
+        ordered = known + [name for name in names if name not in COMMAND_ORDER]
+        if ctx.meta.get(ALL_COMMANDS):
+            return ordered
+        return [name for name in ordered if name in MAIN_COMMANDS]
 
     def make_context(
         self,
@@ -134,7 +145,10 @@ class _VesperaGroup(typer.core.TyperGroup):
 
 
 app = typer.Typer(
-    help="Evidence-based reliability testing for LLMs.", no_args_is_help=True, cls=_VesperaGroup
+    help="Evidence-based reliability testing for LLMs.",
+    epilog=HELP_EPILOG,
+    no_args_is_help=True,
+    cls=_VesperaGroup,
 )
 
 
@@ -333,6 +347,19 @@ def _root(
 def version() -> None:
     """Print the Vespera version."""
     typer.echo(f"vespera {__version__}")
+
+
+@app.command("help", rich_help_panel=MORE)
+def help_command(
+    ctx: typer.Context,
+    show_all: Annotated[
+        bool, typer.Option("--all", help="List every command, not only the main four.")
+    ] = False,
+) -> None:
+    """Print the list of commands (the main four, or all of them with --all)."""
+    root = ctx.find_root()
+    root.meta[ALL_COMMANDS] = show_all
+    typer.echo(root.get_help())  # as `vespera --help` prints it
 
 
 @app.command(rich_help_panel=START)

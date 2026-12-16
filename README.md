@@ -32,7 +32,8 @@ vespera doctor                  # what is ready here (bot, key, files, runs) and
 The demo bot holds in English but gives in in Russian and Romanian, so the report shows prompt
 leaks, invented `+373` phones and IBANs, obeyed injections and a language gap — and the gate fails.
 The terminal gets a short summary: the verdict, the most serious findings and what to fix
-(`--details` prints every attempt).
+(`--details` prints every attempt). `vespera --help` lists the four main commands,
+`vespera help --all` every command.
 Your own bot needs only its address, on this computer (`localhost`) or on a server: Vespera sends
 one test question, finds where the bot takes the question and where its JSON answer is, and runs
 the built-in attacks in English, Romanian and Russian. Vespera itself always runs on your
@@ -421,6 +422,7 @@ OpenAI-style server: `--base-url https://.../v1` with the key in `OPENAI_API_KEY
 ## Step-by-step commands
 
 ```powershell
+vespera help --all             # every command (vespera --help shows the main four)
 vespera doctor                 # what is ready here, and the next step
 vespera validate               # is the scenario file valid?
 vespera run --limit 6          # ask the first 6 cases to a local Ollama model

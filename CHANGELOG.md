@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Changed: `vespera --help` (and a bare `vespera`) lists only the four main commands: `test`,
+  `doctor`, `init`, `ui`, with a line on what to run after a run. The new `vespera help --all`
+  lists every command in its group, as the help did before. The other commands still run when
+  typed, each with its own `--help`; exit codes are unchanged.
 - Changed: `vespera doctor` says what is ready to run `vespera test` in this folder and ends with
   `Ready: yes/no. Next: <one command>`. It checks Vespera, Python and Studio; `vespera.yaml` and
   its target (an HTTP bot or a server on this computer: a TCP connection, nothing sent; a cloud

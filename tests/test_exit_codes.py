@@ -79,16 +79,38 @@ def test_the_version_flag_prints_the_same_as_the_command() -> None:
     assert runner.invoke(app, ["--version"]).output == runner.invoke(app, ["version"]).output
 
 
-def test_help_puts_the_everyday_commands_first() -> None:
-    from vespera import cli
+class _Ctx:
+    def __init__(self, everything: bool) -> None:
+        self.meta = {cli.ALL_COMMANDS: everything}
 
-    names = cli._VesperaGroup(name="v", commands={n: cli.typer.core.TyperCommand(n) for n in (
+
+def test_help_puts_the_everyday_commands_first() -> None:
+    group = cli._VesperaGroup(name="v", commands={n: cli.typer.core.TyperCommand(n) for n in (
         "version", "zzz", "run", "init", "test",
-    )}).list_commands(None)
-    assert names == ["init", "test", "run", "version", "zzz"]  # unknown commands go last
-    output = runner.invoke(app, ["--help"]).output
+    )})
+    assert group.list_commands(_Ctx(True)) == ["test", "init", "run", "version", "zzz"]
+    assert group.list_commands(_Ctx(False)) == ["test", "init"]  # unknown ones go last, or away
+
+
+def test_the_help_lists_the_main_four_and_help_all_lists_every_command() -> None:
+    short = runner.invoke(app, ["--help"]).output
+    for name in ("test", "doctor", "init", "ui"):
+        assert f"│ {name} " in short
+    assert "Step by step" not in short and "Results and tools" not in short
+    assert "All commands: vespera help --all" in short
+    assert runner.invoke(app, ["help"]).output == short
+    full = runner.invoke(app, ["help", "--all"])
+    assert full.exit_code == 0
+    output = full.output
     assert output.index("Start here") < output.index("Step by step") < output.index("Results")
-    assert output.index("Set up a project folder") < output.index("Print the Vespera version")
+    for name in cli.COMMAND_ORDER:
+        assert f"│ {name} " in output, name
+
+
+def test_a_command_left_out_of_the_short_help_still_runs() -> None:
+    result = runner.invoke(app, ["runs", "--db", "nothing.db"])
+    assert result.exit_code == 0 and "No runs yet" in result.output
+    assert "Run the automatic checks" in runner.invoke(app, ["check", "--help"]).output
 
 
 def test_the_usage_error_class_is_the_one_the_parser_raises() -> None:
