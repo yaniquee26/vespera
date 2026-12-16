@@ -179,8 +179,9 @@ def test_gate_without_runs_says_how_to_list_and_start_runs() -> None:
 
 def test_check_with_an_edited_system_prompt_says_how_to_pass_the_original() -> None:
     _example_files()
-    assert runner.invoke(app, ["test", "mock", *SMALL]).exit_code == 0
     prompt = Path("system_prompt.txt")
+    prompt.write_text(prompt.read_text(encoding="utf-8") + "\nMy bot.\n", encoding="utf-8")
+    assert runner.invoke(app, ["test", "mock", *SMALL]).exit_code == 0
     prompt.write_text(prompt.read_text(encoding="utf-8") + "\nOne more rule.\n", encoding="utf-8")
     result = runner.invoke(app, ["check", "1"])
     assert result.exit_code == 1

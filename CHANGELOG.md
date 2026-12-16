@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Fixed: `vespera check N` after a test by address (or any run on the built-in files) stopped
+  with `cannot read system_prompt.txt` in a folder with no such file. With no `--system-prompt`,
+  it now takes the file in the folder when it is the one the run used, and otherwise the
+  built-in prompt when the run used that; a run on your own prompt still needs that prompt.
 - Test a bot by its address alone: `vespera test http://localhost:8000/chat`. Vespera sends one
   harmless question ("Hello") in a field no bot reads and then in the common JSON shapes
   (`message`, `question`, `input`, `prompt`, `query`, `text`), at most 7 requests; a field whose

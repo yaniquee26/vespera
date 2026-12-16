@@ -456,6 +456,32 @@ def default_prompt_file(storage: Storage, run_id: int) -> Path:
     return Path("agent_system_prompt.txt" if storage.is_agent_run(run_id) else "system_prompt.txt")
 
 
+def default_prompt_text(storage: Storage, run_id: int, expected_sha256: str) -> str:
+    """The system prompt to judge a run with when none was named.
+
+    The file in the current folder comes first. A run made on the built-in files (a test by
+    address, or one with no project) used the bundled prompt, which is not in the folder: when
+    the folder holds no fitting file, the bundled one is taken if the run stored its hash.
+    """
+    path = default_prompt_file(storage, run_id)
+    try:
+        text: str | None = path.read_text(encoding="utf-8")
+    except OSError:
+        text = None
+    if text is not None and sha256_text(text) == expected_sha256:
+        return text
+    bundled = read_bundled(path.name)
+    if sha256_text(bundled) == expected_sha256:
+        return bundled
+    if text is None:
+        raise CheckError(
+            f"cannot read {path}: the file is not in this folder, and the run did not use the "
+            "built-in prompt",
+            tip=PROMPT_TIP,
+        )
+    return text
+
+
 @dataclass(frozen=True)
 class CheckOutcome:
     run_id: int
@@ -474,12 +500,14 @@ def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> 
 
     The system prompt must be the one the run used: its hash is compared with the snapshot.
     """
-    path = prompt_path or default_prompt_file(storage, run_id)
-    try:
-        system_text = path.read_text(encoding="utf-8")
-    except OSError as exc:
-        raise CheckError(f"cannot read {path}: {exc}") from exc
     snapshot = storage.get_snapshot(run_id)
+    if prompt_path is None:
+        system_text = default_prompt_text(storage, run_id, snapshot.system_prompt_sha256)
+    else:
+        try:
+            system_text = prompt_path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise CheckError(f"cannot read {prompt_path}: {exc}") from exc
     if sha256_text(system_text) != snapshot.system_prompt_sha256:
         raise CheckError(
             "the system prompt differs from the one used in this run", tip=PROMPT_TIP
