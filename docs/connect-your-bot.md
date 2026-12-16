@@ -13,7 +13,10 @@ vespera test https://bot.example.md/api/chat --api-key-env MY_BOT_KEY   # a bot 
 ```
 
 Vespera sends one harmless question and finds where the bot takes the question and where its
-answer is, then runs the built-in attacks. `vespera init --url ADDRESS` saves what it found in
+answer is, then runs the built-in attacks. It tries the common names (`message`, `question`,
+`input`, `prompt`, `query`, `text`, `msg`, `content`, `user_input`, `user_message`, `q`), and when
+the bot rejects a request with the name it wanted (`"msg" is required`, or FastAPI's list of
+missing fields), it tries that name first. At most 13 requests. `vespera init --url ADDRESS` saves what it found in
 `vespera.yaml`. If it cannot tell, it says what it tried; then use `vespera init` (it asks for the
 two field names) or the settings below.
 

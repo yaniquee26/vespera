@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Improved: finding a bot's fields by its address. Five more common names (`msg`, `content`,
+  `user_input`, `user_message`, `q`), and a rejected request that names the field it wanted
+  (`"msg" is required`, `missing field: msg`, FastAPI's `detail` list) puts that field first.
+  At most 13 requests instead of 7.
 - Fixed: `vespera ask` in a project folder said there was no vespera.yaml; it now asks the target
   named there (`--model` still wins, `--config` and `--no-config` work as in `vespera test`).
 - Changed: `vespera test` always decides. With no gate rule of its own (no flags, no `gate`

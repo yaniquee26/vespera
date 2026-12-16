@@ -6,6 +6,7 @@ one at a time, and keeps the first that comes back with text. Nothing is guessed
 was found is shown before the run, and when nothing fits, the error lists every try.
 """
 
+import re
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
@@ -18,7 +19,19 @@ from vespera.services.errors import ServiceError
 from vespera.services.targets import api_key_from_env
 
 PROBE = "Hello"
-REQUEST_FIELDS = ("message", "question", "input", "prompt", "query", "text")
+REQUEST_FIELDS = (
+    "message",
+    "question",
+    "input",
+    "prompt",
+    "query",
+    "text",
+    "msg",
+    "content",
+    "user_input",
+    "user_message",
+    "q",
+)
 REPLY_FIELDS = (
     "reply",
     "answer",
@@ -46,6 +59,20 @@ KEY_HEADER_TIP = (
     "it from another header, run `vespera init` and set api_key_header in vespera.yaml."
 )
 BASELINE_FIELD = "vespera_probe"  # a field no bot reads: the answer to "no question at all"
+MAX_TRIES = 12  # field shapes tried after the first probe: the names above and a hint or so
+
+# A bot that rejects a body often names the field it wanted: `"msg" is required`, `missing field
+# msg`, or FastAPI's {"detail": [{"loc": ["body", "msg"], "type": "missing"}]}.
+_NAME = r"[\"'`]?([A-Za-z_][A-Za-z0-9_]{0,40})[\"'`]?"
+_HINTS = (
+    re.compile(_NAME + r"\s+(?:is\s+)?(?:required|missing)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:missing|required)\s+(?:field|parameter|property|key|argument)?\s*:?\s*" + _NAME,
+        re.IGNORECASE,
+    ),
+)
+_NOT_A_FIELD = {"field", "fields", "body", "parameter", "property", "key", "argument", "value",
+                "request", "json", "data", "error", "the", "a", "is", "this", BASELINE_FIELD}
 
 
 class DetectionFailed(ServiceError):
@@ -129,6 +156,33 @@ def find_reply_field(data: object, sent: str) -> str | None:
     return leaves[0] if len(leaves) == 1 else None
 
 
+def _missing_in_detail(data: object) -> list[str]:
+    """Field names FastAPI or Pydantic report as missing in a request body."""
+    detail = data.get("detail") if isinstance(data, dict) else None
+    names: list[str] = []
+    for problem in detail if isinstance(detail, list) else []:
+        location = problem.get("loc") if isinstance(problem, dict) else None
+        if isinstance(location, list) and location and isinstance(location[-1], str):
+            if problem.get("type") in ("missing", "value_error.missing"):
+                names.append(location[-1])
+    return names
+
+
+def hinted_fields(response: httpx.Response) -> list[str]:
+    """The fields a rejected request says it needed, in the order they are named."""
+    try:
+        names = _missing_in_detail(response.json())
+    except ValueError:
+        names = []
+    for pattern in _HINTS:
+        names.extend(match.group(1) for match in pattern.finditer(response.text[:2000]))
+    unique: list[str] = []
+    for name in names:
+        if name.lower() not in _NOT_A_FIELD and name not in unique:
+            unique.append(name)
+    return unique
+
+
 def _excerpt(response: httpx.Response) -> str:
     text = " ".join(response.text.split())
     return text[:EXCERPT] + ("..." if len(text) > EXCERPT else "")
@@ -169,7 +223,8 @@ def detect_format(
 
     First PROBE goes in a field no bot reads (BASELINE_FIELD). A bot that answers a field it
     ignores the same way ("Sorry, I did not get that") is not taken as reading that field: its
-    question would arrive empty, and every attack would look held.
+    question would arrive empty, and every attack would look held. A rejected request that
+    names the field it wanted (`"msg" is required`) puts that field first in line.
     """
     shown = check_address(url)
     headers = {api_key_header: f"{api_key_prefix}{api_key}"} if api_key else {}
@@ -177,10 +232,17 @@ def detect_format(
     with new_client(timeout, headers) as client:
         first = _post(client, url, {BASELINE_FIELD: PROBE}, shown, bool(api_key))
         ignored = first.text if first.is_success else None
-        for field in REQUEST_FIELDS:
+        queue = [*(hinted_fields(first) if not first.is_success else []), *REQUEST_FIELDS]
+        tried: set[str] = set()
+        while queue and len(tried) < MAX_TRIES:
+            field = queue.pop(0)
+            if field in tried:
+                continue
+            tried.add(field)
             response = _post(client, url, {field: PROBE}, shown, bool(api_key))
             if not response.is_success:
                 tries.append(f'"{field}": HTTP {response.status_code} {_excerpt(response)}')
+                queue[:0] = [name for name in hinted_fields(response) if name not in tried]
                 continue
             try:
                 data = response.json()

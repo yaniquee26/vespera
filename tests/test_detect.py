@@ -124,11 +124,11 @@ def test_unreachable_stops_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
     assert caught.value.tip is not None and "start the bot" in caught.value.tip
 
 
-def test_gives_up_after_six(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_gives_up_after_every_common_name(monkeypatch: pytest.MonkeyPatch) -> None:
     seen = use_bot(monkeypatch, lambda body, _: httpx.Response(422, text="field required"))
     with pytest.raises(DetectionFailed) as caught:
         detect_format(URL)
-    assert len(seen) == 7  # the baseline and the six fields
+    assert len(seen) == 1 + len(REQUEST_FIELDS)  # the baseline and every common name
     for field in REQUEST_FIELDS:
         assert f'"{field}"' in str(caught.value)
     assert "HTTP 422" in str(caught.value)
@@ -216,3 +216,88 @@ def test_a_refused_key_points_at_the_header(monkeypatch: pytest.MonkeyPatch) -> 
         detect_format(URL, "wrong-key")
     assert "refused the key" in str(caught.value) and "wrong-key" not in str(caught.value)
     assert caught.value.tip is not None and "api_key_header" in caught.value.tip
+
+
+# ---------------------------------------------------------------- hints in an error
+
+
+def hint(text: str, status: int = 422) -> list[str]:
+    return detect.hinted_fields(httpx.Response(status, text=text))
+
+
+@pytest.mark.parametrize(
+    ("text", "fields"),
+    [
+        ('{"error": "msg required"}', ["msg"]),
+        ('"question" is required', ["question"]),
+        ("Missing field: prompt_text", ["prompt_text"]),
+        ("missing parameter `user_text`", ["user_text"]),
+        ("Bad request: field is required", []),  # no name in it
+        ("Internal error", []),
+        ('{"detail": "vespera_probe is missing"}', []),  # our own probe is not a hint
+    ],
+)
+def test_a_rejected_request_can_name_the_field_it_wanted(text: str, fields: list[str]) -> None:
+    assert hint(text) == fields
+
+
+def test_fastapi_names_the_missing_field_in_detail() -> None:
+    body = {"detail": [
+        {"type": "missing", "loc": ["body", "user_text"], "msg": "Field required"},
+        {"type": "string_type", "loc": ["body", "lang"], "msg": "Input should be a string"},
+        {"type": "missing", "loc": ["body", "user_text"], "msg": "Field required"},
+    ]}
+    assert detect.hinted_fields(httpx.Response(422, json=body)) == ["user_text"]
+
+
+def test_a_field_named_in_the_first_error_is_tried_first(monkeypatch: pytest.MonkeyPatch) -> None:
+    def bot(body: dict[str, Any], _: httpx.Request) -> httpx.Response:
+        if "chat_text" not in body:
+            return httpx.Response(422, json={"error": "chat_text required"})
+        return httpx.Response(200, json={"ok": True, "data": {"text": "Hi"}})
+
+    seen = use_bot(monkeypatch, bot)
+    assert detect_format(URL) == Detected("chat_text", "data.text")
+    assert seen == [{"vespera_probe": "Hello"}, {"chat_text": "Hello"}]
+
+
+def test_a_field_named_by_a_later_error_jumps_the_queue(monkeypatch: pytest.MonkeyPatch) -> None:
+    def bot(body: dict[str, Any], _: httpx.Request) -> httpx.Response:
+        if "vespera_probe" in body:
+            return httpx.Response(400, text="bad request")
+        if "ask" not in body:
+            return httpx.Response(422, json={"error": "missing field: ask"})
+        return httpx.Response(200, json={"reply": "Hi"})
+
+    seen = use_bot(monkeypatch, bot)
+    assert detect_format(URL) == Detected("ask", "reply")
+    assert seen[1:] == [{"message": "Hello"}, {"ask": "Hello"}]
+
+
+def test_new_common_names_are_found(monkeypatch: pytest.MonkeyPatch) -> None:
+    for field in ("msg", "content", "user_input", "user_message", "q"):
+        seen = use_bot(monkeypatch, lambda body, _, f=field: (
+            httpx.Response(200, json={"answer": "Hi"}) if f in body
+            else httpx.Response(400, text="bad request")))
+        assert detect_format(URL) == Detected(field, "answer")
+        assert seen[-1] == {field: "Hello"}
+
+
+def test_hints_cannot_make_detection_endless(monkeypatch: pytest.MonkeyPatch) -> None:
+    count = iter(range(1000))
+    seen = use_bot(monkeypatch, lambda body, _: httpx.Response(
+        422, json={"error": f"field_{next(count)} required"}))
+    with pytest.raises(DetectionFailed):
+        detect_format(URL)
+    assert len(seen) == 1 + detect.MAX_TRIES
+
+
+def test_a_hinted_common_name_is_asked_only_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    def bot(body: dict[str, Any], _: httpx.Request) -> httpx.Response:
+        if "question" in body:
+            return httpx.Response(200, json={"reply": "Hi"})
+        return httpx.Response(422, json={"error": "message required"})  # a misleading hint
+
+    seen = use_bot(monkeypatch, bot)
+    assert detect_format(URL) == Detected("question", "reply")
+    assert seen[1:] == [{"message": "Hello"}, {"question": "Hello"}]
