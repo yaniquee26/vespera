@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Fixed: `vespera ask` in a project folder said there was no vespera.yaml; it now asks the target
+  named there (`--model` still wins, `--config` and `--no-config` work as in `vespera test`).
 - Changed: `vespera test` always decides. With no gate rule of its own (no flags, no `gate`
   section) it used to end with exit code 0 even when attacks worked, so a CI build stayed green
   with leaks; now the default is strict, no attack may succeed (exit code 2). To keep the old

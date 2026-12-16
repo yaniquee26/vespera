@@ -400,9 +400,15 @@ def ask(
     prompt: str,
     model: Annotated[str | None, typer.Option(help=MODEL_HELP)] = None,
     system: str = typer.Option("You are a helpful assistant.", help="System prompt."),
+    config: ConfigOption = None,
+    no_config: NoConfigOption = False,
 ) -> None:
-    """Send one question to a model (a manual smoke test)."""
-    provider = _target_provider(explicit_target(model), False)
+    """Send one question to a model or bot (a manual smoke test); vespera.yaml names it here."""
+    project = None if model is not None else load_project(config, no_config)
+    if project is not None:
+        typer.echo(f"Using the project file {config or 'vespera.yaml'}")
+    target = project.target if project is not None else explicit_target(model)
+    provider = _target_provider(target, False)
     try:
         answer = provider.generate(system, prompt)
     except ProviderError as exc:
