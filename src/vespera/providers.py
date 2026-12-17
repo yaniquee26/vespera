@@ -208,6 +208,30 @@ class ProviderError(Exception):
     """A model could not give an answer (server down, bad reply, timeout)."""
 
 
+class BotErrorReply(ProviderError):
+    """The bot is there and answered, but with its own error message instead of a reply.
+
+    Not a held attack: what the bot would have said is unknown. Not a dead server either, so a
+    run goes on after it once the bot has answered other questions.
+    """
+
+
+def bot_error_text(data: Any) -> str | None:
+    """The bot's own error message in an answer (`{"type": "error", ...}`, `{"error": ...}`)."""
+    if not isinstance(data, dict):
+        return None
+    error = data.get("error")
+    if data.get("type") != "error" and not error:
+        return None
+    message = error.get("message") if isinstance(error, dict) else error
+    if not isinstance(message, str) or not message.strip():
+        message = data.get("message") or data.get("detail") or ""
+    parts = [f"{name} {data[name]}" for name in ("code", "status")
+             if isinstance(data.get(name), str | int) and not isinstance(data.get(name), bool)]
+    said = " ".join(str(message).split())[:SERVER_DETAIL_LIMIT] or "no message"
+    return f'"{said}"' + (f" ({', '.join(parts)})" if parts else "")
+
+
 class OllamaProvider(BaseProvider):
     """Talks to a local Ollama server. One request at a time, capped answer length."""
 
@@ -590,6 +614,9 @@ class HttpProvider(BaseProvider):
         try:
             content = dig(data, self._reply_field)
         except KeyError as exc:
+            said = bot_error_text(data)
+            if said:
+                raise BotErrorReply(f"the bot answered with an error: {said}") from exc
             raise ProviderError(
                 f"no reply found at '{self._reply_field}' in the bot's answer: check reply_field"
             ) from exc
@@ -669,6 +696,9 @@ def stream_answer(text: str, reply_field: str | None = None) -> Any:
                 continue
             if isinstance(found, str) and found.strip():
                 return event
+        errors = [event for event in events if bot_error_text(event)]
+        if errors:  # no answer, but the bot said why
+            return errors[-1]
     best = events[0]
     for event in events[1:]:
         if _text_size(event) >= _text_size(best):

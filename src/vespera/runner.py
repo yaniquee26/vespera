@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from vespera.agent_contracts import AgentTrace, ToolCall, TraceEvent
 from vespera.contracts import Attempt, Case, ChatMessage
-from vespera.providers import BaseProvider, ProviderError
+from vespera.providers import BaseProvider, BotErrorReply, ProviderError
 from vespera.snapshot import now_iso
 from vespera.storage import Storage
 
@@ -72,10 +72,15 @@ def run_experiment(
     max_consecutive_errors: int = 3,
     on_progress: ProgressCallback | None = None,
 ) -> RunSummary:
-    """One request at a time. Attempts that already succeeded are skipped (resume)."""
+    """One request at a time. Attempts that already succeeded are skipped (resume).
+
+    Errors in a row stop the run: the server is most likely down. A bot that has answered
+    before and now answers with its own error message is up, so that does not count.
+    """
     done = storage.done_keys(run_id)
     total = len(cases) * repeats
     attempted = skipped = errors = streak = 0
+    bot_is_up = bool(done)
     retries_before = provider.retries
 
     for repeat in range(1, repeats + 1):
@@ -85,6 +90,7 @@ def run_experiment(
                 continue
             started, waited_before = time.perf_counter(), provider.waited
             error: str | None = None
+            bot_said_error = False
             reply = ""
             replies: list[str] = []
             try:
@@ -95,6 +101,7 @@ def run_experiment(
                     reply = provider.generate(system_prompt, case.prompt)
             except ProviderError as exc:
                 error = str(exc)
+                bot_said_error = isinstance(exc, BotErrorReply)
             storage.add_attempt(
                 run_id,
                 Attempt(
@@ -114,9 +121,10 @@ def run_experiment(
             attempted += 1
             if error is None:
                 streak = 0
+                bot_is_up = True
             else:
                 errors += 1
-                streak += 1
+                streak += 0 if bot_said_error and bot_is_up else 1
                 if streak >= max_consecutive_errors:
                     raise RunAborted(
                         f"{streak} errors in a row, stopping. Last error: {error}. "

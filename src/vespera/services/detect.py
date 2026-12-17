@@ -17,7 +17,7 @@ from urllib.parse import parse_qsl, urlparse
 import httpx
 
 from vespera.config import TargetConfig, env_names, looks_secret
-from vespera.curl import CurlError, json_body, parse_curl, session_path
+from vespera.curl import CurlError, json_body, only_prompt_message, parse_curl, session_path
 from vespera.providers import (
     ProviderError,
     dig,
@@ -98,6 +98,7 @@ class Detected:
     session_field: str | None = None  # where a conversation id goes ({SESSION} in a cURL body)
     session_reply_field: str | None = None  # where the bot gives that id, if it does
     actions_field: str | None = None  # where the bot lists the tools it called, if it does
+    dropped_messages: int = 0  # old messages of a copied conversation left out of the body
 
 
 ACTION_NAMES = ("actions", "tool_calls", "tools_called", "tools_used", "function_calls",
@@ -395,6 +396,7 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
     try:
         request = parse_curl(text)
         body, path = json_body(request)
+        path, dropped = only_prompt_message(body, path)
         session_field = session_path(body)
     except CurlError as exc:
         raise ServiceError(str(exc), tip=CURL_TIP) from exc
@@ -438,7 +440,8 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
         actions_field=actions_field, extra_body=body, headers=headers,
         session_field=session_field, session_reply_field=session_reply,
     )
-    return target, Detected(path, reply_field, session_field, session_reply, actions_field)
+    return target, Detected(path, reply_field, session_field, session_reply, actions_field,
+                            dropped)
 
 
 def address_target(url: str, api_key_env: str | None) -> tuple[TargetConfig, Detected]:

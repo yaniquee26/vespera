@@ -201,6 +201,30 @@ def session_path(data: dict[str, Any]) -> str | None:
     return paths[0] if paths else None
 
 
+def only_prompt_message(body: dict[str, Any], path: str) -> tuple[str, int]:
+    """Drop the rest of a copied conversation around the {PROMPT} message, in place.
+
+    A chat widget sends the whole conversation (`"messages": [{"role": ...}, ...]`) and the bot
+    answers the last message. Copied from the second message on, the list still holds the old
+    ones: the question would sit where the bot does not answer it. The list keeps only the
+    message with {PROMPT}. Returns the new path and how many messages were dropped.
+    """
+    parts = path.split(".")
+    holder: Any = body
+    for depth, part in enumerate(parts):
+        if isinstance(holder, list):
+            index = int(part)
+            chat = all(isinstance(item, dict) and "role" in item for item in holder)
+            if chat and len(holder) > 1:
+                dropped = len(holder) - 1
+                holder[:] = [holder[index]]
+                return ".".join([*parts[:depth], "0", *parts[depth + 1 :]]), dropped
+            holder = holder[index]
+        else:
+            holder = holder[part]
+    return path, 0
+
+
 def json_body(request: CurlRequest) -> tuple[dict[str, Any], str]:
     """The JSON body of a POST request and the path of its {PROMPT} mark."""
     if request.method != "POST":

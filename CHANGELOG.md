@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Improved: a bot that answers with its own error (an `{"type": "error", ...}` event in a stream,
+  or `{"error": ...}`) is reported in its words: `the bot answered with an error: "..." (code ...,
+  status 504)`, not "no reply found". Once the bot has answered other questions in the run, such
+  errors no longer stop the run as "3 errors in a row": a widget that fails only on attacks is
+  tested to the end, and those attempts still count as unanswered, not as held.
+- Improved: a cURL request copied from the middle of a chat carries the whole conversation in
+  `"messages": [...]`, and the bot answers the last message. Vespera now keeps only the message
+  with `{PROMPT}` and says how many old messages it left out, so each question reaches the bot.
 - Fixed: a copied cURL request with an `Idempotency-Key` header was refused as if it held a key.
   One-time request ids (`Idempotency-Key`, `X-Request-Id`, `X-Correlation-Id`) are now left out:
   sent again, they could make a server repeat its first answer. An empty cURL file now says so.

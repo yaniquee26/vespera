@@ -1063,6 +1063,11 @@ def _found_line(found: Detected) -> str:
         f'  The question goes in "{found.request_field}", '
         f'the answer comes back in "{found.reply_field}".'
     )
+    if found.dropped_messages:
+        line += (
+            f"\n  The copied request held an earlier conversation: {found.dropped_messages} old "
+            "message(s) left out, so each question is asked on its own."
+        )
     if found.actions_field:
         line += (
             f'\n  The bot lists the tools it called in "{found.actions_field}": what it does is '
