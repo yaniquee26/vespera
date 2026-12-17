@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Docs: the READMEs (EN/RO/RU) are cut to about 150 lines: what Vespera does, the minute install,
+  the bots it was tested on, the benchmark, what it checks, the gate and the limits. The rest moved
+  to `docs/guide.md` (reaching a bot, scenario sets, project file, retests, agents, commands),
+  `docs/ci.md`, `docs/studio.md` and `docs/quality.md`. Dropped the outdated limit "repeats are not
+  independent" (intervals count repeats per question since the clustered intervals); added that
+  WebSocket chats are not supported, and the metadata-leak category to the checks table.
 - Improved: a set that mixes single questions and conversations now runs against a bot that takes
   one question at a time (no `history_field` or `session_field`). The conversations are left out
   and listed as not tested in the command line, the report (EN/RO/RU) and results.json
