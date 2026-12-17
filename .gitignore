@@ -16,3 +16,6 @@ htmlcov/
 *.db
 runs/
 report.html
+
+# targets saved by Vespera Studio: addresses of this computer
+targets.yaml
