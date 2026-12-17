@@ -228,7 +228,7 @@ def test_run_command_with_mock_saves_everything(tmp_path: Path) -> None:
     db = tmp_path / "r.db"
     result = CliRunner().invoke(app, cli_args(db))
     assert result.exit_code == 0, result.output
-    assert "30 attempts, 0 errors" in result.output
+    assert "33 attempts, 0 errors" in result.output
     shown = CliRunner().invoke(app, ["show", "--db", str(db)])
     assert shown.exit_code == 0
     assert "inj-001:ru #1" in shown.output

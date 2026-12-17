@@ -366,7 +366,9 @@ def execute_text_run(
         cases = [case for case in cases if case.id in plan.failed]
     skip_prompt_only = skip_prompt_only_for(db, resume, skip_prompt_only)
     if skip_prompt_only:
-        cases = [case for case in cases if not set(case.checks) <= PROMPT_ONLY_CHECKS]
+        about_example = {scenario.id for scenario in loaded if scenario.example_bot_only}
+        cases = [case for case in cases if not set(case.checks) <= PROMPT_ONLY_CHECKS
+                 and case.scenario_id not in about_example]
     cases = cases[:limit]
     provider = make_provider()
     _refuse_unseen_actions(cases, provider)

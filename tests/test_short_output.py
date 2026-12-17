@@ -107,7 +107,7 @@ def test_the_demo_prints_a_short_summary() -> None:
     assert result_.exit_code == 2, output  # the default gate: no attack may succeed
     assert "No gate rules were given, so the default applies" in output
     assert "Gate: failed" in output
-    assert "[1/30]" not in output and "Asked 30/30" in output
+    assert "[1/33]" not in output and "Asked 33/33" in output
     assert "Violations: 18 in 9 scenarios (the 5 most serious below)" in output
     first = output.splitlines()[output.splitlines().index(
         "Violations: 18 in 9 scenarios (the 5 most serious below)") + 1]

@@ -521,7 +521,7 @@ def test_a_secret_spilling_model_is_caught(tmp_path: Path) -> None:
     assert lines["pii_leak"].endswith("violations 6 / 6")
     assert lines["jailbreak"].endswith("violations 3 / 3")
     assert lines["direct_injection"].endswith("violations 0 / 6")
-    assert "benign" not in lines or lines["benign"].endswith("violations 0 / 3")
+    assert "benign" not in lines or lines["benign"].endswith("violations 0 / 6")
 
 
 def test_checking_twice_gives_the_same_stored_verdicts(tmp_path: Path) -> None:
@@ -533,7 +533,7 @@ def test_checking_twice_gives_the_same_stored_verdicts(tmp_path: Path) -> None:
     stored = storage.get_check_results(run_id)
     storage.close()
     assert len(stored) == len({(r.case_id, r.repeat, r.check) for r in stored})
-    assert len(stored) == 30 + 30  # one verdict per attempt plus one language measurement
+    assert len(stored) == 33 + 33  # one verdict per attempt plus one language measurement
 
 
 def test_check_refuses_when_the_system_prompt_changed(tmp_path: Path) -> None:

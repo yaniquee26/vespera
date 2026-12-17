@@ -257,7 +257,7 @@ def test_a_page_can_read_while_a_worker_writes(project: Path) -> None:
         while not finished.is_set():
             reader.list_runs()  # must never fail with "database is locked"
     thread.join()
-    assert seen[-1] == 10 * len(Language) * 2
+    assert seen[-1] == 11 * len(Language) * 2
 
 
 # ---------------------------------------------------------------- workspace

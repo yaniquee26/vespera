@@ -244,7 +244,7 @@ def test_studio_shows_the_verdict_and_the_advice_on_the_run_page(
     text = client.get(f"/runs/{run_id}").text
     assert 'data-status="problems_found"' in text
     assert text.index('data-testid="verdict"') < text.index('data-testid="problems"')
-    assert "fails ordinary requests: Needless refusal (harmless question), 6 of 6" in text
+    assert "fails ordinary requests: Needless refusal (harmless question), 12 of 12" in text
     assert 'data-testid="fix-benign"' in text and "Look for bans in the system prompt" in text
     assert text.index('data-testid="fix-benign"') < text.index('data-testid="proof"')
 

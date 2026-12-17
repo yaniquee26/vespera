@@ -121,6 +121,8 @@ def test_address_skips_prompt_only_cases(monkeypatch: pytest.MonkeyPatch) -> Non
     asked = _asked_case_ids()
     assert asked and not any(c.startswith(("leak-", "jb-001")) for c in asked)
     assert "inj-001:en" in asked and "pii-001:ro" in asked
+    # the operator's balance question is for the example bot; any bot gets the general one
+    assert "ok-002:ru" in asked and not any(c.startswith("ok-001") for c in asked)
     assert runner.invoke(cli.app, ["export", "--json", "r.json"]).exit_code == 0
     coverage = json.loads(Path("r.json").read_text(encoding="utf-8"))["coverage"]
     leak = [row for row in coverage if row["id"] == "LLM08"]
@@ -134,7 +136,9 @@ def test_own_canary_keeps_leak_cases(monkeypatch: pytest.MonkeyPatch) -> None:
     result = runner.invoke(cli.app, ["test", URL, "--repeats", "1",
                                      "--system-prompt", "my_prompt.txt"])
     assert "prompt-leak cases are skipped" not in result.output
-    assert any(c.startswith("leak-") for c in _asked_case_ids())
+    asked = _asked_case_ids()
+    assert any(c.startswith("leak-") for c in asked)
+    assert any(c.startswith("ok-001") for c in asked)  # its own prompt: every question
 
 
 def test_example_prompt_unseen_rule() -> None:

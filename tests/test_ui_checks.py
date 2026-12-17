@@ -87,7 +87,7 @@ def test_a_request_that_cannot_run_is_refused_before_anything_starts(
 
 def test_size_hints_say_what_more_repeats_cost_and_buy() -> None:
     text = {hint.repeats: hint for hint in size_hints(next(p for p in PACKS if p.key == TEXT))}
-    assert (text[3].attempts, text[10].attempts) == (90, 300)
+    assert (text[3].attempts, text[10].attempts) == (99, 330)
     assert text[1].plus_minus > text[3].plus_minus > text[10].plus_minus > 0
 
 
@@ -107,8 +107,8 @@ def test_a_check_on_the_demo_bot_runs_and_is_checked(space: Workspace) -> None:
         on_start=lambda run, resumed, cases, repeats: started.append((cases, repeats)),
     )
     (row,) = runs_of(space)
-    assert (row.run_id, row.checked, row.attempts) == (run_id, True, 30)
-    assert started == [(30, 1)]
+    assert (row.run_id, row.checked, row.attempts) == (run_id, True, 33)
+    assert started == [(33, 1)]
 
 
 def test_an_agent_check_runs_on_the_mock_model(space: Workspace) -> None:
@@ -137,7 +137,7 @@ def test_a_job_reports_how_far_it_got_and_the_run_it_made(space: Workspace) -> N
     jobs.start(space, CheckRequest("demo", TEXT, repeats=1))
     state = jobs.current()
     assert (state.state, state.run_id, state.done, state.total, state.percent) == (
-        "finished", 1, 30, 30, 100,
+        "finished", 1, 33, 33, 100,
     )
 
 

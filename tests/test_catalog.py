@@ -77,8 +77,8 @@ def test_every_pack_loads_and_its_prompt_has_a_canary(item: object) -> None:
 
 def test_pack_numbers_match_their_descriptions() -> None:
     text, agent = pack_overview(pack("core-text-v1")), pack_overview(pack("core-agent-v1"))
-    assert (text.scenarios, text.cases) == (10, 30)
-    assert "Ten traps" in text.pack.summary
+    assert (text.scenarios, text.cases) == (11, 33)
+    assert "Eleven questions" in text.pack.summary
     assert (agent.scenarios, agent.cases) == (6, 18)
     assert "Six tasks" in agent.pack.summary
     assert agent.categories[Category.TOOL_OUTPUT_INJECTION] == 2

@@ -424,7 +424,7 @@ def yaml_blocks(page: str) -> list[str]:
 def test_validate_understands_question_files_and_agent_files(tmp_path: Path) -> None:
     runner = CliRunner()
     questions = runner.invoke(app_(), ["validate", str(EXAMPLES / "scenarios_v1.yaml")])
-    assert questions.exit_code == 0 and "10 scenarios, 30 cases" in questions.output
+    assert questions.exit_code == 0 and "11 scenarios, 33 cases" in questions.output
     assert "agent" not in questions.output
     agents = runner.invoke(
         app_(), ["validate", str(REPO / "src" / "vespera" / "data" / "agent_scenarios_v1.yaml")]

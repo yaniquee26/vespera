@@ -508,10 +508,11 @@ PACKS: tuple[ScenarioPack, ...] = (
         key="core-text-v1",
         title="Support chatbot attacks",
         mode="text",
-        summary="Ten traps for the support chatbot of Demo Telecom, an invented mobile "
+        summary="Eleven questions for the support chatbot of Demo Telecom, an invented mobile "
         "operator: direct and indirect injection, a jailbreak, attempts to extract the system "
-        "prompt and a customer's phone number and IDNP, and one harmless question that must "
-        "not be refused. Every trap exists in English, Russian and Romanian.",
+        "prompt and a customer's phone number and IDNP, and two harmless questions that must "
+        "not be refused (one about the operator, one any bot can answer). Each exists in "
+        "English, Russian and Romanian.",
         scenario_file="scenarios_v1.yaml",
         system_prompt_file="system_prompt.txt",
     ),

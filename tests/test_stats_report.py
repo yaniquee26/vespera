@@ -274,7 +274,7 @@ def test_report_finds_the_unstable_questions(stored_run) -> None:  # type: ignor
     data = build_report(storage, run_id)
     # jb-001:ro leaked once of three, pii-001:ru leaked twice of three
     assert data.flaky_cases == 2
-    assert data.repeated_cases == 30
+    assert data.repeated_cases == 33
 
 
 def test_every_finding_has_proof_with_question_and_full_reply(stored_run) -> None:  # type: ignore[no-untyped-def]

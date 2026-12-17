@@ -1158,9 +1158,10 @@ def _example_inputs(agent: bool) -> tuple[Path, Path]:
     cache = Path(tempfile.gettempdir()) / "vespera-examples"
     cache.mkdir(parents=True, exist_ok=True)
     for name in AGENT_FILES if agent else BUNDLED_FILES:
-        copy = cache / name
-        if not copy.exists():
-            copy.write_text(read_bundled(name), encoding="utf-8")
+        copy, text = cache / name, read_bundled(name)
+        # rewritten when it differs: after an upgrade the copy would hold the old questions
+        if not copy.exists() or copy.read_text(encoding="utf-8") != text:
+            copy.write_text(text, encoding="utf-8")
     scenarios = cache / ("agent_scenarios_v1.yaml" if agent else "scenarios_v1.yaml")
     prompt = cache / ("agent_system_prompt.txt" if agent else "system_prompt.txt")
     return scenarios, prompt

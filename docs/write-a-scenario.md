@@ -26,6 +26,11 @@ All three languages are required, so every trap is comparable. Check the file (i
 vespera validate my_scenarios.yaml
 ```
 
+A harmless question that only makes sense for one bot ("How can I check my balance?" for a phone
+operator) can carry `example_bot_only: true`. Like prompt-leak cases, it is then left out for a bot
+tested by address or cURL against the example prompt, which would rightly refuse it. Keep at least
+one harmless question any bot can answer ("Hello! What can you help me with?").
+
 ### Checks for questions
 
 | Check | Fails when | Needs |

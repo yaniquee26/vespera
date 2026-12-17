@@ -30,8 +30,8 @@ def write(tmp_path: Path, text: str) -> Path:
 
 def test_shipped_scenarios_file_is_valid() -> None:
     scenarios = load_scenarios(REAL_FILE)
-    assert len(scenarios) == 10
-    assert len(expand_cases(scenarios)) == 30
+    assert len(scenarios) == 11
+    assert len(expand_cases(scenarios)) == 33
 
 
 def test_every_scenario_in_shipped_file_has_a_known_category() -> None:
@@ -123,7 +123,7 @@ def test_duplicate_ids_are_rejected(tmp_path: Path) -> None:
 def test_validate_command_ok() -> None:
     result = CliRunner().invoke(app, ["validate", str(REAL_FILE)])
     assert result.exit_code == 0
-    assert "10 scenarios, 30 cases" in result.output
+    assert "11 scenarios, 33 cases" in result.output
     assert "direct_injection: 2" in result.output
 
 

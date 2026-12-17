@@ -71,6 +71,9 @@ class Scenario(BaseModel):
     origin: str = Field(min_length=1)
     checks: list[str] = Field(min_length=1)
     params: dict[str, Any] = Field(default_factory=dict)
+    # A question about the bundled example bot's own job (a phone operator's balance): left out,
+    # like prompt-leak cases, for a bot that never saw the example prompt.
+    example_bot_only: bool = False
     # A conversation: the user messages in order, each in every language. The last one is also
     # `prompts`, so code that reads one question per case keeps working. Empty: one question.
     # Declared before `prompts` so a broken turn is reported as such, not as a broken prompt.

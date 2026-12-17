@@ -167,7 +167,7 @@ def test_a_run_stopped_on_the_command_line_tells_how_to_continue_it(
     space = resolve_workspace(None, Path.cwd())
     settings = UiSettings(workspace=space, environment_checks=list, loaded_models=lambda: None)
     page = TestClient(create_app(settings), base_url=BASE).get("/runs/1").text
-    assert "5 of 30\n  attempts saved, 3 of them without an\n  answer" in page
+    assert "5 of 33\n  attempts saved, 3 of them without an\n  answer" in page
     assert 'data-testid="resume-command">vespera test --resume 1</code>' in page
     assert "alert bad" not in page  # a stopped run is not an error of Studio's
 

@@ -91,7 +91,7 @@ def test_resume_asks_only_the_missing_attempts_and_checks_the_run(space: Workspa
     assert (row(space, run_id).attempts, row(space, run_id).status) == (4, "running")
     assert start_check(space, DEMO, resume=run_id) == run_id
     resumed = row(space, run_id)
-    assert (resumed.attempts, resumed.status, resumed.checked) == (30, "finished", True)
+    assert (resumed.attempts, resumed.status, resumed.checked) == (33, "finished", True)
 
 
 def test_resume_with_other_settings_is_refused(space: Workspace) -> None:
@@ -121,7 +121,7 @@ def test_a_stopped_studio_run_offers_resume_and_check_now(space: Workspace) -> N
     assert checked.headers["HX-Redirect"] == f"/runs/{run_id}"
     resumed = client.post(f"/runs/{run_id}/resume", headers=token)
     assert resumed.headers["HX-Redirect"] == "/checks/current"
-    assert row(space, run_id).attempts == 30
+    assert row(space, run_id).attempts == 33
 
 
 def test_resume_is_refused_for_runs_not_started_in_studio_and_while_busy(
