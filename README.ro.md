@@ -34,6 +34,9 @@ Vespera trimite o întrebare de test, găsește unde botul primește întrebarea
 în JSON-ul lui și rulează atacurile încorporate în engleză, română și rusă. Vespera rulează mereu
 pe calculatorul dumneavoastră. Un bot care cere o cheie o primește dintr-o variabilă de mediu:
 `--api-key-env MY_BOT_KEY`.
+Un bot care cere mai mult (un id de sesiune, un corp imbricat, antete proprii): copiați o cerere
+de chat din browser (DevTools > Network > Copy as cURL) într-un fișier, puneți `{PROMPT}` în locul
+mesajului dvs. și rulați `vespera test --curl request.txt` ([cum](docs/connect-your-bot.md#when-the-address-is-not-enough-paste-the-request-as-curl)).
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>
@@ -117,6 +120,7 @@ Linkul zip nu are nevoie de Git; cu Git, același lucru îl face
 `vespera test` merge imediat; schimbați ținta când sunteți gata.
 
 Fără fișier de proiect: `vespera test http://localhost:8000/chat` (propriul bot, după adresă),
+`vespera test --curl request.txt` (propriul bot, după o cerere copiată ca cURL),
 `vespera test gemini:gemini-3.5-flash-lite` (citește cheia din `GEMINI_API_KEY`, nivel gratuit),
 `vespera test groq:MODEL` (`GROQ_API_KEY`), `vespera test openai:gpt-4o-mini` (`OPENAI_API_KEY`),
 `vespera test lmstudio:MODEL` sau `vespera test ollama:MODEL` (model de pe acest calculator),

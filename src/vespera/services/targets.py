@@ -18,7 +18,7 @@ import yaml
 from pydantic import ValidationError
 
 from vespera.agent_contracts import AgentTurn
-from vespera.config import TargetConfig
+from vespera.config import TargetConfig, expand_env
 from vespera.demo import DemoProvider
 from vespera.providers import (
     AgentProvider,
@@ -31,6 +31,7 @@ from vespera.providers import (
     OpenAICompatibleProvider,
     ProviderError,
     RequestPolicy,
+    put,
 )
 from vespera.services.errors import MissingApiKey, TargetError
 from vespera.workspace import Workspace
@@ -67,6 +68,19 @@ def api_key_for(address: str, api_key_env: str) -> str | None:
     return key
 
 
+def with_env(text: str) -> str:
+    """A header value or address with its $NAME parts filled from the environment."""
+    try:
+        return expand_env(text, os.environ)
+    except KeyError as exc:
+        raise MissingApiKey(str(exc.args[0])) from exc
+
+
+def http_headers(target: TargetConfig) -> dict[str, str]:
+    """The extra headers of an http target, ready to send."""
+    return {name: with_env(value) for name, value in target.headers.items()}
+
+
 def env_var_is_set(name: str) -> bool:
     """Whether a variable has a value. Callers show only yes or no, never the value itself."""
     return bool(os.environ.get(name))
@@ -89,7 +103,7 @@ def text_provider(target: TargetConfig, mock: bool = False) -> BaseProvider:
     if target.type == "http":
         assert target.url is not None and target.reply_field is not None  # config validated
         return HttpProvider(
-            target.url,
+            with_env(target.url),
             reply_field=target.reply_field,
             actions_field=target.actions_field,
             request_field=target.request_field,
@@ -100,6 +114,7 @@ def text_provider(target: TargetConfig, mock: bool = False) -> BaseProvider:
             api_key=api_key_from_env(target.api_key_env),
             api_key_header=target.api_key_header,
             api_key_prefix=target.api_key_prefix,
+            headers=http_headers(target),
             timeout=target.timeout,
             policy=request_policy(target),
         )
@@ -290,8 +305,12 @@ def request_preview(target: TargetConfig, message: str, system_prompt: str) -> d
             "body": {"message": message},
         }
     if target.type == "http":
-        body: dict[str, Any] = dict(target.extra_body)
-        body[target.request_field] = message
+        headers.update(target.headers)  # as written: a key shows as its variable's $NAME
+        body: dict[str, Any] = json.loads(json.dumps(target.extra_body))
+        try:
+            put(body, target.request_field, message)
+        except ValueError:
+            body[target.request_field] = message
         if target.system_field:
             body[target.system_field] = system_prompt
         if target.history_field:

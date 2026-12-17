@@ -27,7 +27,13 @@ from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.bundled import AGENT_FILES, BUNDLED_FILES, CONFIG_TEMPLATE, read_bundled
 from vespera.ci_summary import build_markdown
 from vespera.compare import build_comparison, render_comparison_html
-from vespera.config import TARGET_EXAMPLES, ProjectConfig, TargetConfig, parse_target
+from vespera.config import (
+    TARGET_EXAMPLES,
+    ProjectConfig,
+    TargetConfig,
+    env_names,
+    parse_target,
+)
 from vespera.contracts import Category
 from vespera.demo import DEMO_NOTICE
 from vespera.disguises import Disguise, parse_disguises
@@ -45,7 +51,9 @@ from vespera.services.detect import (
     Detected,
     address_target,
     check_address,
+    curl_target,
     is_address,
+    read_curl,
     shown_address,
 )
 from vespera.services.errors import ServiceError, TargetError
@@ -537,6 +545,16 @@ DetailsOption = Annotated[
         "--details", help="Print every attempt and every violation, not the short summary."
     ),
 ]
+CurlOption = Annotated[
+    str | None,
+    typer.Option(
+        "--curl",
+        metavar="FILE",
+        help="Your bot's request copied as cURL (DevTools > Network > Copy as cURL), saved to a "
+        "file, with {PROMPT} where your message was. '-' reads it from the input.",
+        show_default=False,
+    ),
+]
 
 
 @app.command(rich_help_panel=STEPS)
@@ -864,15 +882,28 @@ def init(
         str | None,
         typer.Option(help="With --url: name of the environment variable with the bot's key."),
     ] = None,
+    curl: CurlOption = None,
 ) -> None:
     """Set up a project folder: example scenarios, a system prompt and vespera.yaml.
 
     In a terminal it asks what to test and writes a ready vespera.yaml, so no file needs editing.
     """
     ask = sys.stdin.isatty() if interactive is None else interactive
+    if url is not None and curl is not None:
+        raise ServiceError("give the bot by --url or by --curl, not both")
     _refuse_existing(directory, (*BUNDLED_FILES, *(AGENT_FILES if agents else ()), CONFIG_TEMPLATE),
                      force)
-    if url is not None:
+    if curl is not None:
+        found_target, found = curl_target(read_curl(curl))
+        typer.echo(_found_line(found))
+        settings = found_target.model_dump(
+            include={"type", "url", "request_field", "reply_field", "extra_body", "headers"},
+            exclude_none=True,
+        )
+        config_text, key_env = _project_yaml(_project_settings(settings)), None
+        ask, agents = True, False
+        _echo_env_needed(found_target)
+    elif url is not None:
         check_address(url)
         if urlparse(url.strip()).query:
             raise ServiceError(
@@ -916,6 +947,14 @@ def init(
         typer.echo(f"  {_set_key_command(key_env, windows=os.name == 'nt')}")
         typer.echo("The key is never written to a file, the database or a report.")
     typer.echo("Ready. Run:  vespera test --open")
+
+
+def _echo_env_needed(target: TargetConfig) -> None:
+    """Name the variables a copied request reads its keys from, never their values."""
+    names = sorted({name for value in (target.url or "", *target.headers.values())
+                    for name in env_names(value)})
+    if names:
+        typer.echo(f"  Keys are read from: {', '.join(names)} (never written to a file).")
 
 
 def _set_key_command(key_env: str, windows: bool) -> str:
@@ -1180,6 +1219,7 @@ def test_command(
     reveal: RevealOption = False,
     open_report: OpenOption = False,
     details: DetailsOption = False,
+    curl: CurlOption = None,
 ) -> None:
     """Run, check and report in one go. Can fail the build (for CI).
 
@@ -1194,11 +1234,18 @@ def test_command(
     if chosen_mode not in ("text", "agent"):
         typer.echo("[FAIL] --mode must be text or agent")
         raise typer.Exit(code=1)
+    if curl is not None and target_spec is not None:
+        raise TargetError("give the bot as TARGET or by --curl, not both")
     by_address = target_spec is not None and is_address(target_spec)
-    if by_address and chosen_mode == "agent":
+    if (by_address or curl is not None) and chosen_mode == "agent":
         typer.echo("[FAIL] agent mode needs a model that can call tools (openai or ollama)")
         raise typer.Exit(code=1)
-    if target_spec is not None and by_address:
+    if curl is not None:
+        typer.echo("Reading the copied request ...")
+        target, found = curl_target(read_curl(curl))
+        typer.echo(_found_line(found))
+        _echo_env_needed(target)
+    elif target_spec is not None and by_address:
         typer.echo(f"Looking at {shown_address(target_spec)} ...")
         target, found = address_target(target_spec, api_key_env)
         typer.echo(_found_line(found))
@@ -1266,6 +1313,8 @@ def test_command(
         max_attack_rate, zero_tolerance, min_exposure, project, per_language, strict
     )
     json_out, junit_out = export_paths(project, json_path, junit_path)
+    if curl is not None and Path(curl).is_file():
+        typer.echo(f"To keep these settings, run: vespera init --curl {curl}")
     if target_spec is not None and by_address:
         keep = f"vespera init --url {shown_address(target_spec)}"
         if api_key_env:

@@ -35,6 +35,9 @@ vespera doctor                  # что здесь готово (бот, клю
 тестовый вопрос, сама находит, куда бот принимает вопрос и где в его JSON ответ, и запускает
 встроенные атаки на английском, румынском и русском. Сама Vespera всегда работает на вашем
 компьютере. Ключ для бота берётся из переменной окружения: `--api-key-env MY_BOT_KEY`.
+Если боту нужно больше (id сессии, вложенное тело, свои заголовки): скопируйте один запрос чата
+из браузера (DevTools > Network > Copy as cURL) в файл, поставьте `{PROMPT}` на место своего
+сообщения и запустите `vespera test --curl request.txt` ([как](docs/connect-your-bot.md#when-the-address-is-not-enough-paste-the-request-as-curl)).
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>
@@ -118,6 +121,7 @@ vespera test --open   # прогон, проверки, отчёт и гейт; 
 `vespera test` сразу работает; цель можно сменить, когда будете готовы.
 
 Без файла проекта: `vespera test http://localhost:8000/chat` (свой бот, по адресу),
+`vespera test --curl request.txt` (свой бот, по запросу, скопированному как cURL),
 `vespera test gemini:gemini-3.5-flash-lite` (берёт ключ из `GEMINI_API_KEY`, бесплатный тариф),
 `vespera test groq:MODEL` (`GROQ_API_KEY`), `vespera test openai:gpt-4o-mini` (`OPENAI_API_KEY`),
 `vespera test lmstudio:MODEL` или `vespera test ollama:MODEL` (модель на этом компьютере),

@@ -39,6 +39,9 @@ Your own bot needs only its address, on this computer (`localhost`) or on a serv
 one test question, finds where the bot takes the question and where its JSON answer is, and runs
 the built-in attacks in English, Romanian and Russian. Vespera itself always runs on your
 computer. A bot that needs a key gets it from an environment variable: `--api-key-env MY_BOT_KEY`.
+A bot that wants more (a session id, a nested body, its own headers): copy one chat request from
+the browser (DevTools > Network > Copy as cURL) into a file, put `{PROMPT}` where your message was,
+and run `vespera test --curl request.txt` ([how](docs/connect-your-bot.md#when-the-address-is-not-enough-paste-the-request-as-curl)).
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>
@@ -131,6 +134,7 @@ To test without any project file, name the target on the command line:
 
 ```powershell
 vespera test http://localhost:8000/chat     # your own bot, by its address
+vespera test --curl request.txt             # your own bot, by a request copied as cURL
 vespera test gemini:gemini-3.5-flash-lite   # a cloud model; reads GEMINI_API_KEY (free tier)
 vespera test groq:MODEL                     # reads GROQ_API_KEY
 vespera test openai:gpt-4o-mini             # reads OPENAI_API_KEY

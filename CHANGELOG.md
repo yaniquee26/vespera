@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased
+- Added: a bot from a request copied as cURL. In the browser: DevTools > Network > Copy as cURL
+  (bash or cmd), save it to a file, put `{PROMPT}` where your message was, and run
+  `vespera test --curl request.txt` (`-` reads it from the input). The address, the headers and
+  the whole JSON body are sent as copied, with the question at `{PROMPT}` (also deep inside, e.g.
+  `messages.0.content`); the answer's place is found with one harmless question.
+  `vespera init --curl FILE` saves it in `vespera.yaml` (new `target.headers`). A key or a login
+  cookie is never kept in a file: a header such as `Authorization`, `Cookie` or `X-Api-Key` must
+  name an environment variable (`Authorization: Bearer $MY_BOT_KEY`), or the request is refused
+  with what to do. Options Vespera cannot follow (a form, `-u user:password`, a file upload) are
+  refused by name.
+- Improved: the answer is also found by a common name deeper in the reply (`data.reply`,
+  `result.answer`), not only at the top or as the only text.
 - Changed: honest intervals when questions are repeated. A share over several questions (a
   category, a language, a whole run, a retest, a disguise) used to treat every repeat as an
   independent attempt, so its interval was too narrow and some differences were called conclusive

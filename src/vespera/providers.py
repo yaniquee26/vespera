@@ -349,15 +349,38 @@ def dig(data: Any, path: str) -> Any:
 
 
 def put(body: dict[str, Any], path: str, value: Any) -> None:
-    """Set a value at a dotted path, creating objects on the way: 'input.text'."""
+    """Set a value at a dotted path, creating objects on the way: 'input.text'.
+
+    A number steps into a list that is already there: 'messages.0.content'.
+    """
     *parents, last = path.split(".")
-    current = body
+    current: Any = body
     for part in parents:
+        if isinstance(current, list):
+            current = _list_item(current, part, path)
+            continue
         nested = current.setdefault(part, {})
-        if not isinstance(nested, dict):
+        if not isinstance(nested, dict | list):
             raise ValueError(f"'{path}' collides with a fixed value in extra_body")
         current = nested
-    current[last] = value
+    if isinstance(current, list):
+        index = _list_index(current, last, path)
+        current[index] = value
+    else:
+        current[last] = value
+
+
+def _list_index(items: list[Any], part: str, path: str) -> int:
+    if not part.isdigit() or int(part) >= len(items):
+        raise ValueError(f"'{path}' points into a list at '{part}', which is not there")
+    return int(part)
+
+
+def _list_item(items: list[Any], part: str, path: str) -> Any:
+    item = items[_list_index(items, part, path)]
+    if not isinstance(item, dict | list):
+        raise ValueError(f"'{path}' collides with a fixed value in extra_body")
+    return item
 
 
 NAME_KEYS = ("tool", "name")
@@ -433,6 +456,7 @@ class HttpProvider(BaseProvider):
         api_key: str | None = None,
         api_key_header: str = "Authorization",
         api_key_prefix: str = "Bearer ",
+        headers: dict[str, str] | None = None,
         timeout: float = 60.0,
         client: httpx.Client | None = None,
         policy: RequestPolicy | None = None,
@@ -459,8 +483,10 @@ class HttpProvider(BaseProvider):
         self._session_field = session_field
         self._new_session = new_session or new_session_id
         self._session: str | None = None  # the conversation under way, with session_field
-        headers = {api_key_header: f"{api_key_prefix}{api_key}"} if api_key else {}
-        self._client = client or httpx.Client(timeout=timeout, headers=headers)
+        sent = dict(headers or {})
+        if api_key:
+            sent[api_key_header] = f"{api_key_prefix}{api_key}"
+        self._client = client or httpx.Client(timeout=timeout, headers=sent)
         self._requests: RequestPolicy = policy or RequestPolicy()
 
     @property

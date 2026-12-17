@@ -6,17 +6,21 @@ one at a time, and keeps the first that comes back with text. Nothing is guessed
 was found is shown before the run, and when nothing fits, the error lists every try.
 """
 
+import json
 import re
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlparse
 
 import httpx
 
-from vespera.config import TargetConfig
-from vespera.providers import dig, explain_transport_error
+from vespera.config import TargetConfig, env_names, looks_secret
+from vespera.curl import CurlError, json_body, parse_curl
+from vespera.providers import dig, explain_transport_error, put
 from vespera.services.errors import ServiceError
-from vespera.services.targets import api_key_from_env
+from vespera.services.targets import api_key_from_env, with_env
 
 PROBE = "Hello"
 REQUEST_FIELDS = (
@@ -138,7 +142,7 @@ def _text_leaves(data: Any, prefix: str = "") -> list[tuple[str, str]]:
 
 
 def find_reply_field(data: object, sent: str) -> str | None:
-    """Where the answer sits: a common name first, else the only text in the reply.
+    """Where the answer sits: a common name at the top, then deeper down, else the only text.
 
     A text equal to what was sent is the question echoed back, not an answer.
     """
@@ -153,6 +157,10 @@ def find_reply_field(data: object, sent: str) -> str | None:
         except KeyError:
             continue
     leaves = [path for path, text in _text_leaves(data) if usable(text)]
+    for name in REPLY_FIELDS:  # a common name deeper down: data.reply, result.answer
+        nested = [path for path in leaves if path.rsplit(".", 1)[-1] == name]
+        if nested:
+            return nested[0]
     return leaves[0] if len(leaves) == 1 else None
 
 
@@ -188,7 +196,7 @@ def _excerpt(response: httpx.Response) -> str:
     return text[:EXCERPT] + ("..." if len(text) > EXCERPT else "")
 
 
-def _post(client: httpx.Client, url: str, body: dict[str, str], shown: str,
+def _post(client: httpx.Client, url: str, body: dict[str, Any], shown: str,
           keyed: bool) -> httpx.Response:
     """One probe. A bot that is not there or refuses the key ends the detection at once."""
     try:
@@ -262,6 +270,98 @@ def detect_format(
         + "\n".join(f"  {line}" for line in tries),
         tip=INIT_TIP,
     )
+
+
+CURL_TIP = (
+    "Tip: in the browser, open DevTools > Network, send one chat message, right-click the "
+    "request > Copy > Copy as cURL, save it to a file, put {PROMPT} where your message was, and "
+    "run: vespera test --curl request.txt"
+)
+SECRET_TIP = (
+    "Tip: copy the value into an environment variable (PowerShell: $env:MY_BOT_KEY = \"...\") "
+    "and write $MY_BOT_KEY in its place in the file. Vespera never stores keys or cookies."
+)
+# headers a browser adds that say nothing about the bot, or that httpx sets by itself
+_DROPPED_HEADERS = {"content-length", "host", "accept-encoding", "connection", "content-type",
+                    "priority", "cache-control", "pragma"}
+
+
+def read_curl(source: str) -> str:
+    """The cURL text: from a file, from standard input ('-'), or given as it is."""
+    if source == "-":
+        return sys.stdin.read()
+    if source.lstrip("﻿").lstrip().lower().startswith("curl"):
+        return source
+    try:
+        return Path(source).read_text(encoding="utf-8-sig")
+    except OSError as exc:
+        raise ServiceError(
+            f"cannot read the cURL file {source}: {exc.strerror or exc}", tip=CURL_TIP
+        ) from exc
+
+
+def _kept_headers(headers: dict[str, str]) -> dict[str, str]:
+    """The headers worth sending again. A literal key or cookie is refused: files never hold one."""
+    kept = {
+        name: value for name, value in headers.items()
+        if name.lower() not in _DROPPED_HEADERS and not name.lower().startswith("sec-")
+    }
+    literal = [name for name, value in kept.items() if looks_secret(name) and not env_names(value)]
+    if literal:
+        raise ServiceError(
+            f"the request carries a key or a login in {', '.join(literal)}; Vespera does not "
+            "keep it in a file",
+            tip=SECRET_TIP,
+        )
+    return kept
+
+
+def curl_target(text: str) -> tuple[TargetConfig, Detected]:
+    """A ready http target from a copied cURL request with a {PROMPT} mark in its JSON body.
+
+    The question goes where {PROMPT} is; everything else in the body is sent as it was. The
+    answer's place is found with one harmless question, as for a bare address.
+    """
+    try:
+        request = parse_curl(text)
+        body, path = json_body(request)
+    except CurlError as exc:
+        raise ServiceError(str(exc), tip=CURL_TIP) from exc
+    shown = check_address(request.url)
+    headers = _kept_headers(request.headers)
+    for name, value in parse_qsl(urlparse(request.url).query, keep_blank_values=True):
+        if looks_secret(name) and not env_names(value):
+            raise ServiceError(
+                f"the address carries a key in ?{name}=...; Vespera does not keep it in a file",
+                tip=SECRET_TIP.replace("in its place", f"in its place (?{name}=$MY_BOT_KEY)"),
+            )
+    probe = json.loads(json.dumps(body))
+    put(probe, path, PROBE)
+    sent = {name: with_env(value) for name, value in headers.items()}
+    keyed = any(looks_secret(name) for name in headers)
+    with new_client(15.0, sent) as client:
+        response = _post(client, with_env(request.url), probe, shown, keyed)
+    if not response.is_success:
+        raise DetectionFailed(
+            f"the bot at {shown} answered HTTP {response.status_code}: {_excerpt(response)}",
+            tip="Tip: check that the copied request still works (a login can expire), "
+            "and that {PROMPT} replaced only your message.",
+        )
+    try:
+        reply_field = find_reply_field(response.json(), PROBE)
+    except ValueError:
+        reply_field = None
+    if reply_field is None:
+        raise DetectionFailed(
+            f"the bot at {shown} answered, but its answer was not found in: {_excerpt(response)}",
+            tip="Tip: run `vespera init --curl FILE` and set reply_field in vespera.yaml "
+            "(the dotted path of the answer, e.g. data.text).",
+        )
+    target = TargetConfig(
+        type="http", url=request.url, request_field=path, reply_field=reply_field,
+        extra_body=body, headers=headers,
+    )
+    return target, Detected(path, reply_field)
 
 
 def address_target(url: str, api_key_env: str | None) -> tuple[TargetConfig, Detected]:

@@ -5,6 +5,8 @@ instead of silently ignored. Secrets are never written here: only the NAME of th
 variable that holds a key.
 """
 
+import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal, Self
 
@@ -36,6 +38,8 @@ class TargetConfig(BaseModel):
     # keeps them under (session_field); without either, only single questions are sent
     history_field: str | None = None
     session_field: str | None = None
+    # more request headers, as from a copied cURL; a value may name variables: "Bearer $MY_KEY"
+    headers: dict[str, str] = Field(default_factory=dict)
     api_key_header: str = "Authorization"
     api_key_prefix: str = "Bearer "
     timeout: float = Field(default=60.0, gt=0)
@@ -60,11 +64,48 @@ class TargetConfig(BaseModel):
                     "give target.history_field (the bot gets the conversation in every request) "
                     "or target.session_field (the bot keeps it under an id), not both"
                 )
+            for header, value in self.headers.items():
+                if looks_secret(header) and not env_names(value):
+                    raise ValueError(secret_header_problem(header))
         else:
-            for name in ("actions_field", "history_field", "session_field"):
+            for name in ("actions_field", "history_field", "session_field", "headers"):
                 if getattr(self, name):
                     raise ValueError(f"target.{name} is only for type http")
         return self
+
+
+ENV_REFERENCE = re.compile(r"\$(?:\{([A-Z_][A-Z0-9_]{0,63})\}|([A-Z_][A-Z0-9_]{0,63}))")
+SECRET_WORDS = ("auth", "cookie", "key", "token", "secret", "session", "password", "signature")
+
+
+def env_names(text: str) -> list[str]:
+    """The environment variables a value names, as $NAME or ${NAME} (capital letters)."""
+    return [braced or bare for braced, bare in ENV_REFERENCE.findall(text)]
+
+
+def expand_env(text: str, environ: Mapping[str, str]) -> str:
+    """The value with every $NAME replaced by that variable; KeyError names a missing one."""
+
+    def value(match: re.Match[str]) -> str:
+        name = match.group(1) or match.group(2)
+        found = environ.get(name)
+        if not found:
+            raise KeyError(name)
+        return found
+
+    return ENV_REFERENCE.sub(value, text)
+
+
+def looks_secret(name: str) -> bool:
+    """A header or parameter whose value is likely a key, a token or a login cookie."""
+    return any(word in name.lower() for word in SECRET_WORDS)
+
+
+def secret_header_problem(header: str) -> str:
+    return (
+        f"the header {header} holds a key or a login, and files must not: put the value in an "
+        f"environment variable and write its name instead, e.g. {header}: $MY_BOT_KEY"
+    )
 
 
 # Short names for common services: prefix -> (API address, environment variable with the key).

@@ -20,6 +20,35 @@ missing fields), it tries that name first. At most 13 requests. `vespera init --
 `vespera.yaml`. If it cannot tell, it says what it tried; then use `vespera init` (it asks for the
 two field names) or the settings below.
 
+## When the address is not enough: paste the request as cURL
+
+A bot that wants a particular body (a session id, a language, the question deep inside), or
+extra headers, is easier to copy than to describe. Open the bot's page in the browser, then
+DevTools (F12) > Network, send one chat message, right-click the request > Copy > Copy as cURL
+(bash or cmd, both work). Save it to a file, replace your message with `{PROMPT}`, and run:
+
+```powershell
+vespera test --curl request.txt
+vespera init --curl request.txt    # the same, saved in vespera.yaml
+```
+
+```text
+curl 'https://bot.example.md/api/chat' \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer $MY_BOT_KEY' \
+  --data-raw '{"session":"s1","input":{"text":"{PROMPT}"},"lang":"ro"}'
+```
+
+Everything is sent as copied; only the question changes. Where the answer is, Vespera finds with
+one harmless question (a common name such as `reply` or `answer`, at any depth, or the only text).
+Headers the browser adds by itself (`sec-...`, `Content-Length`, `Accept-Encoding`) are left out.
+**Keys and login cookies never go into a file**: a header such as `Authorization`, `Cookie`,
+`X-Api-Key` or `...-Token` must name an environment variable, `$MY_BOT_KEY`, and Vespera reads its
+value only when it sends a request (PowerShell: `$env:MY_BOT_KEY = "..."`). A copied request with
+the value itself is refused, with this advice. The same holds for a key in the address
+(`?api_key=$MY_BOT_KEY`). A body Vespera cannot send as JSON (a form, `-u user:password`, a file
+upload) is refused by name.
+
 A bot behind an address never sees the example system prompt, so prompt-leak cases are skipped
 (not tested) until you give Vespera your bot's own prompt with a `CANARY-...` line in it:
 `--system-prompt my_prompt.txt`.
@@ -70,10 +99,14 @@ target:
   api_key_env: MY_BOT_KEY            # NAME of the environment variable, never the key itself
   # api_key_header: Authorization    # default
   # api_key_prefix: "Bearer "        # default; use "" for a bare key in a header like X-Api-Key
+  # headers:                         # more headers; a key only as $NAME of a variable
+  #   X-Client: web
+  #   X-Session-Token: $MY_SESSION
 ```
 
 PowerShell: `$env:MY_BOT_KEY = "..."` before running. A key written into `vespera.yaml` is
-refused as an unknown field, on purpose.
+refused as an unknown field, on purpose, and so is a header that looks like a key or a login
+(`Authorization`, `Cookie`, `...Key`, `...Token`) without a `$NAME` in it.
 
 Each question is sent alone, as one request. Vespera does not control the bot's own settings, so
 the report shows temperature and length as unset for such a target.
