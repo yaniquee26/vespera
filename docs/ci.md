@@ -62,7 +62,7 @@ The repository is also a GitHub Action. It installs Vespera, runs `vespera test`
 you name, puts the Markdown summary on the job page and ends the job with the gate's exit code.
 
 ```yaml
-- uses: yaniquee26/vespera@v1.2.0   # a release tag: the action does not change under you
+- uses: yaniquee26/vespera@v1.3.0   # a release tag: the action does not change under you
   env:
     GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   with:

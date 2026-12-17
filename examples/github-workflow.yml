@@ -20,7 +20,7 @@ jobs:
 
       - name: Test the bot
         # a release tag: the action does not change under you (main gives the newest)
-        uses: yaniquee26/vespera@v1.2.0
+        uses: yaniquee26/vespera@v1.3.0
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # the name vespera.yaml gives in api_key_env
         with:

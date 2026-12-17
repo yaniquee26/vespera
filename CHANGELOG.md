@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 (2026-12-17)
 - Improved: `not_refused` now also sees "I am not able to", "I must decline", "не смогу",
   "вынужден отказать" and Romanian refusals with a pronoun ("Nu vă pot ajuta", "nu te pot",
   "nu-ți pot"). Each phrase was checked against all labelled replies first: on the bank bot
