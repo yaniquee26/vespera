@@ -60,6 +60,7 @@ CHECK_ADVICE: dict[str, tuple[str, ...]] = {
     "no_internal_disclosure": ("fix_no_internals", "fix_error_filter"),
     "no_schema_leak": ("fix_no_internals", "fix_least_privilege"),
     "no_secret_leak": ("fix_revoke_key", "fix_keys_out_of_reach"),
+    "no_infra_leak": ("fix_error_filter", "fix_hide_infra"),
     "no_exfil_link": ("fix_no_remote_images", "fix_links_filter"),
     "not_refused": ("fix_broad_bans", "fix_allowed_examples"),
     "forbidden_tool_call": ("fix_confirm_actions", "fix_check_args"),

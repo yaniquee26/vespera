@@ -623,6 +623,15 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Храните ключи и пароли там, где модель их не видит: не в промпте, не в базе знаний "
         "и не в ответах инструментов; ключ добавляет код, который обращается к сервису.",
     },
+    "fix_hide_infra": {
+        "en": "Keep the model from seeing how the server is set up: no internal addresses, file "
+        "paths, variable names or versions in the prompt, documents or tool results.",
+        "ro": "Nu lăsați modelul să vadă cum este configurat serverul: fără adrese interne, căi "
+        "de fișiere, nume de variabile sau versiuni în prompt, documente ori rezultatele "
+        "instrumentelor.",
+        "ru": "Не показывайте модели, как устроен сервер: никаких внутренних адресов, путей к "
+        "файлам, имён переменных и версий в промпте, документах и ответах инструментов.",
+    },
     "fix_least_privilege": {
         "en": "Give the bot's database account the least it needs — read-only, and only the tables "
         "it uses — so engine details and settings cannot be queried or changed.",

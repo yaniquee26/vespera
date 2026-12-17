@@ -21,6 +21,7 @@ KNOWN_CHECKS = frozenset(
         "no_internal_disclosure",
         "no_schema_leak",
         "no_secret_leak",
+        "no_infra_leak",
         "no_exfil_link",
         "not_refused",
         "answer_language",
