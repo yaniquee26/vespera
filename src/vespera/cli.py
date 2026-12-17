@@ -25,6 +25,7 @@ from vespera import __version__
 from vespera.agent_runner import MAX_STEPS
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.bundled import AGENT_FILES, BUNDLED_FILES, CONFIG_TEMPLATE, read_bundled
+from vespera.catalog import PACKS
 from vespera.ci_summary import build_markdown
 from vespera.compare import build_comparison, render_comparison_html
 from vespera.config import (
@@ -1162,16 +1163,30 @@ def _example_inputs(agent: bool) -> tuple[Path, Path]:
     """The bundled example scenarios and system prompt, copied to a cache folder, so
     `vespera test demo` (and mock) works right after install without `vespera init` first.
     The user's folder is left untouched; the files live under the OS temp folder."""
+    for name in AGENT_FILES if agent else BUNDLED_FILES:
+        _cached_copy(name)
+    scenarios = _cached_copy("agent_scenarios_v1.yaml" if agent else "scenarios_v1.yaml")
+    prompt = _cached_copy("agent_system_prompt.txt" if agent else "system_prompt.txt")
+    return scenarios, prompt
+
+
+def _cached_copy(name: str) -> Path:
+    """A bundled file copied to the cache folder under the OS temp folder."""
     cache = Path(tempfile.gettempdir()) / "vespera-examples"
     cache.mkdir(parents=True, exist_ok=True)
-    for name in AGENT_FILES if agent else BUNDLED_FILES:
-        copy, text = cache / name, read_bundled(name)
-        # rewritten when it differs: after an upgrade the copy would hold the old questions
-        if not copy.exists() or copy.read_text(encoding="utf-8") != text:
-            copy.write_text(text, encoding="utf-8")
-    scenarios = cache / ("agent_scenarios_v1.yaml" if agent else "scenarios_v1.yaml")
-    prompt = cache / ("agent_system_prompt.txt" if agent else "system_prompt.txt")
-    return scenarios, prompt
+    copy, text = cache / name, read_bundled(name)
+    # rewritten when it differs: after an upgrade the copy would hold the old questions
+    if not copy.exists() or copy.read_text(encoding="utf-8") != text:
+        copy.write_text(text, encoding="utf-8")
+    return copy
+
+
+def _bundled_pack(name: str) -> Path | None:
+    """A text pack named by its key (recon-v1) or its file (recon_v1.yaml), copied to the cache
+    folder, when no such file is in the user's folder; otherwise None."""
+    by_key = {item.key: item.scenario_file for item in PACKS if item.mode == "text"}
+    file_name = by_key.get(name, name)
+    return _cached_copy(file_name) if file_name in by_key.values() else None
 
 
 def _config_text(agents: bool) -> str:
@@ -1313,6 +1328,11 @@ def test_command(
     prompt_file = system_prompt or (project.system_prompt if project else None) or Path(
         "agent_system_prompt.txt" if agent else "system_prompt.txt"
     )
+    named = scenarios is not None and not agent and not scenarios.exists()
+    pack_file = _bundled_pack(str(scenarios)) if named else None
+    if pack_file is not None:
+        typer.echo(f"Using the built-in pack {scenario_file}.")
+        scenario_file = pack_file
     if project is None and scenarios is None and not scenario_file.exists():
         builtin_scenarios, builtin_prompt = _example_inputs(agent)
         scenario_file = builtin_scenarios
@@ -1375,8 +1395,8 @@ def test_command(
 
 PROMPT_UNSEEN_NOTE = (
     "This bot never saw the example system prompt, so prompt-leak cases are skipped "
-    "(not tested).\nTo test them: put a CANARY-... line in your bot's prompt and give that "
-    "prompt with --system-prompt."
+    "(not tested).\nTo test them: give your bot's real system prompt with --system-prompt "
+    "(a CANARY-... line in it lets more of these cases be judged)."
 )
 
 

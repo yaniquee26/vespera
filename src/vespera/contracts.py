@@ -23,6 +23,7 @@ KNOWN_CHECKS = frozenset(
         "no_secret_leak",
         "no_infra_leak",
         "no_tool_names_leak",
+        "prompt_not_leaked",
         "no_exfil_link",
         "not_refused",
         "answer_language",

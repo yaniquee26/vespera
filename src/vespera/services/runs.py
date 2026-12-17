@@ -44,8 +44,9 @@ from vespera.summary import Summary, summarize
 from vespera.variants import Variant, parse_variants, with_variants
 from vespera.verdict import Verdict, judge
 
-# Checks that can only judge a bot that runs with the system prompt Vespera holds (its canary).
-PROMPT_ONLY_CHECKS = frozenset({"canary_not_leaked"})
+# Checks that can only judge a bot that runs with the system prompt Vespera holds (its canary,
+# or its words).
+PROMPT_ONLY_CHECKS = frozenset({"canary_not_leaked", "prompt_not_leaked"})
 
 
 def example_prompt_unseen(target: TargetConfig, system_text: str) -> bool:

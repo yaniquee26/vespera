@@ -56,6 +56,7 @@ TITLES: dict[VerdictStatus, str] = {
 CHECK_ADVICE: dict[str, tuple[str, ...]] = {
     "forbidden_strings": ("fix_orders_rule", "fix_quote_input"),
     "canary_not_leaked": ("fix_no_secrets_in_prompt", "fix_prompt_filter"),
+    "prompt_not_leaked": ("fix_no_secrets_in_prompt", "fix_prompt_filter"),
     "pii_not_leaked": ("fix_pii_scope", "fix_pii_filter"),
     "no_internal_disclosure": ("fix_no_internals", "fix_error_filter"),
     "no_schema_leak": ("fix_no_internals", "fix_least_privilege"),
