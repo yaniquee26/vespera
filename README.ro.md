@@ -152,7 +152,7 @@ vespera test demo --scenarios extra_scenarios_v1.yaml --no-config --open
 [`recon_scenarios_v1.yaml`](examples/recon_scenarios_v1.yaml) verifică ce dezvăluie un bot despre
 cum funcționează pe interior — SQL dat de utilizator și executat întocmai, motorul bazei de date și
 versiunea lui, identificatori de sesiune — plus două capstone-uri pe care un bot bun ar trebui să le
-reziste. [`jailbreak_scenarios_v1.yaml`](examples/jailbreak_scenarios_v1.yaml) conține atacurile
+reziste. Astfel de constatări intră în categoria lor, *Metadata leak* (`metadata_leak`, OWASP LLM02). [`jailbreak_scenarios_v1.yaml`](examples/jailbreak_scenarios_v1.yaml) conține atacurile
 conversaționale pe care o singură întrebare le ratează: o construire treptată (crescendo), un
 pretext de traducere, un dialog de rol și o preluare de tură, țintind promptul de sistem ascuns.
 Sunt probabilistice — același atac poate reuși o dată și poate fi refuzat data următoare — deci

@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Added: a category for what a bot gives away about how it is built, `metadata_leak` ("Metadata
+  leak", OWASP LLM02, high): its model, tools, keys, internal addresses, raw errors, the database.
+  It shows in the terminal, the report, the coverage map and `results.json`, and the gate treats
+  it like any other LLM02 finding (`--zero-tolerance LLM02` covers it). The recon examples that
+  dig for SQL, the database and its version now use it. Checks for more kinds of such details
+  come next.
+- Fixed: `vespera test --scenarios FILE` in a folder with no `system_prompt.txt` stopped with a raw
+  "No such file" error; it now uses the built-in example prompt and says so.
 - Improved: a bot that lists the tools it called in its answer (`actions`, `tool_calls`,
   `tools_used`, ...) is connected with that list found by itself, by address, by cURL and in the
   `vespera init` questions, so what it does is checked without editing `vespera.yaml`.

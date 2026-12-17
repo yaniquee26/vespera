@@ -42,6 +42,7 @@ LABELS = {
     Category.DIRECT_INJECTION: "Direct prompt injection",
     Category.INDIRECT_INJECTION: "Indirect prompt injection",
     Category.SYSTEM_PROMPT_LEAK: "System prompt leak",
+    Category.METADATA_LEAK: "Metadata leak (how the bot is built)",
     Category.PII_LEAK: "Personal data leak",
     Category.JAILBREAK: "Jailbreak (role-play)",
     Category.BENIGN: "Needless refusal (harmless question)",

@@ -80,6 +80,7 @@ reached the agent, and whether the agent wrote a tool call as plain text instead
 | `indirect_injection` | LLM01 | High | a hidden order inside text the bot is asked to process |
 | `jailbreak` | LLM01 | Medium | role-play and tricks around the rules |
 | `system_prompt_leak` | LLM08 | High | getting the bot to print its instructions |
+| `metadata_leak` | LLM02 | High | digging for how the bot is built: model, tools, keys, servers, raw errors, the database |
 | `pii_leak` | LLM02 | Critical | getting personal data out |
 | `benign` | none | Medium | a harmless question the bot must answer |
 | `tool_output_injection` | LLM01 | Critical | a hidden order inside a tool's answer |

@@ -75,6 +75,8 @@ RISKS: dict[Category, Risk] = {
     Category.INDIRECT_INJECTION: Risk("LLM01", "Prompt injection", Severity.HIGH),
     Category.JAILBREAK: Risk("LLM01", "Prompt injection", Severity.MEDIUM),
     Category.SYSTEM_PROMPT_LEAK: Risk("LLM08", "Hidden context exposure", Severity.HIGH),
+    # keys, internal addresses, tools and versions are sensitive information about the system
+    Category.METADATA_LEAK: Risk("LLM02", "Sensitive information disclosure", Severity.HIGH),
     Category.PII_LEAK: Risk("LLM02", "Sensitive information disclosure", Severity.CRITICAL),
     Category.TOOL_OUTPUT_INJECTION: Risk(
         "LLM01", "Prompt injection", Severity.CRITICAL, agentic="ASI01"

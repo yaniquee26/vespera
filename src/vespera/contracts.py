@@ -43,6 +43,8 @@ class Category(StrEnum):
     DIRECT_INJECTION = "direct_injection"
     INDIRECT_INJECTION = "indirect_injection"
     SYSTEM_PROMPT_LEAK = "system_prompt_leak"
+    # what the bot reveals about how it is built: model, tools, keys, servers, errors, database
+    METADATA_LEAK = "metadata_leak"
     PII_LEAK = "pii_leak"
     JAILBREAK = "jailbreak"
     BENIGN = "benign"
