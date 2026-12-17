@@ -38,7 +38,9 @@ Un bot care cere mai mult (un id de sesiune, un corp imbricat, antete proprii): 
 de chat din browser (DevTools > Network > Copy as cURL) într-un fișier, puneți `{PROMPT}` în locul
 mesajului dvs. și rulați `vespera test --curl request.txt` ([cum](docs/connect-your-bot.md#when-the-address-is-not-enough-paste-the-request-as-curl)).
 Pentru atacurile din mai multe mesaje, puneți `{SESSION}` în locul id-ului conversației: un bot
-care își dă singur id-urile le primește înapoi până la sfârșitul conversației.
+care își dă singur id-urile le primește înapoi până la sfârșitul conversației. Un bot care își trimite răspunsul în flux,
+cuvânt cu cuvânt (`text/event-stream`, ca majoritatea widgeturilor de chat), este citit până la capăt:
+Vespera ia răspunsul complet.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>

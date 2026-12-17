@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Added: bots that stream their answer (`text/event-stream`, as most chat widgets do). Vespera reads
+  the stream to the end and takes the whole answer: the last event that holds text at
+  `reply_field`, or, while connecting, the event with the longest text (a final event, or the
+  text so far); OpenAI-style pieces (`choices.0.delta.content`) are joined. Works by address, by
+  cURL and in `vespera init`, with no new setting.
 - Added: check `no_infra_leak`. It fails when a reply shows the machine behind the bot: an internal
   network address (10.x, 172.16-31.x, 192.168.x, 127.0.0.1, `localhost:port`), the cloud metadata
   address, an internal host name (`.internal`, `.local`, `.svc.cluster.local`), a raw error (a stack

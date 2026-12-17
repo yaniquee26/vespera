@@ -40,7 +40,8 @@ vespera doctor                  # что здесь готово (бот, клю
 из браузера (DevTools > Network > Copy as cURL) в файл, поставьте `{PROMPT}` на место своего
 сообщения и запустите `vespera test --curl request.txt` ([как](docs/connect-your-bot.md#when-the-address-is-not-enough-paste-the-request-as-curl)).
 Для многоходовых атак поставьте `{SESSION}` на место id разговора: бот, который сам выдаёт id,
-получит свой id обратно до конца разговора.
+получит свой id обратно до конца разговора. Бот, который отдаёт ответ потоком, по словам
+(`text/event-stream`, как большинство чат-виджетов), читается до конца: Vespera берёт полный ответ.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>

@@ -25,6 +25,7 @@ from vespera.providers import (
     explain_transport_error,
     parse_actions,
     put,
+    read_answer,
 )
 from vespera.services.errors import ServiceError
 from vespera.services.targets import api_key_from_env, with_env
@@ -320,7 +321,7 @@ def detect_format(
                 queue[:0] = [name for name in hinted_fields(response) if name not in tried]
                 continue
             try:
-                data = response.json()
+                data = read_answer(response)
             except ValueError:
                 tries.append(f'"{field}": not JSON: {_excerpt(response)}')
                 continue
@@ -418,7 +419,7 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
             "and that {PROMPT} replaced only your message.",
         )
     try:
-        data = response.json()
+        data = read_answer(response)
     except ValueError:
         data = None
     reply_field = find_reply_field(data, PROBE) if data is not None else None

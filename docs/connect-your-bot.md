@@ -51,6 +51,12 @@ the value itself is refused, with this advice. The same holds for a key in the a
 (`?api_key=$MY_BOT_KEY`). A body Vespera cannot send as JSON (a form, `-u user:password`, a file
 upload) is refused by name.
 
+A chat widget often answers as a stream: in DevTools the request shows an **EventStream** tab with
+one line per piece (`data: {...}`). Vespera reads such a stream (`text/event-stream`) to the end
+and takes the whole answer: the event with the full text (often a last `"type": "final"` event),
+or, for OpenAI-style pieces (`choices.0.delta.content`), the pieces joined. Copy the request that
+streams the answer (often named `stream` or `chat`), not the status checks around it.
+
 For conversation attacks, also put `{SESSION}` where the conversation id was, if the request has
 one: Vespera then finds whether the bot gives its own ids (see
 [A bot that holds a conversation](#a-bot-that-holds-a-conversation) below).

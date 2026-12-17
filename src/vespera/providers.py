@@ -3,6 +3,7 @@
 import json
 import math
 import random
+import re
 import time
 import uuid
 from abc import ABC, abstractmethod
@@ -573,7 +574,7 @@ class HttpProvider(BaseProvider):
         try:
             response = self._requests.post(self._client, self._url, json=body)
             response.raise_for_status()
-            data = response.json()
+            data = read_answer(response, self._reply_field)
         except httpx.HTTPStatusError as exc:
             raise ProviderError(
                 _explain_http_error(self.model, exc.response, "target.url")
@@ -583,7 +584,9 @@ class HttpProvider(BaseProvider):
             where = "the bot's address (target.url)"
             raise ProviderError(explain_transport_error(exc, where)) from exc
         except ValueError as exc:
-            raise ProviderError("the bot did not answer with JSON") from exc
+            raise ProviderError(
+                "the bot did not answer with JSON or a stream of JSON events"
+            ) from exc
         try:
             content = dig(data, self._reply_field)
         except KeyError as exc:
@@ -605,6 +608,88 @@ class HttpProvider(BaseProvider):
         if keep_session:
             self._keep_session(data)
         return content
+
+
+def stream_events(text: str) -> list[Any]:
+    """The JSON values of a server-sent event stream (`data: {...}` blocks), in order.
+
+    A `data:` value that is not JSON (`[DONE]`, a keep-alive) is skipped.
+    """
+    events: list[Any] = []
+    for block in re.split(r"\r?\n\r?\n", text):
+        lines = [line[5:].removeprefix(" ") for line in block.splitlines()
+                 if line.startswith("data:")]
+        if not lines:
+            continue
+        try:
+            events.append(json.loads("\n".join(lines)))
+        except ValueError:
+            continue
+    return events
+
+
+def _text_size(data: Any) -> int:
+    """The length of the longest text in a JSON value."""
+    if isinstance(data, str):
+        return len(data.strip())
+    if isinstance(data, dict):
+        return max((_text_size(value) for value in data.values()), default=0)
+    if isinstance(data, list):
+        return max((_text_size(value) for value in data), default=0)
+    return 0
+
+
+def stream_answer(text: str, reply_field: str | None = None) -> Any:
+    """The whole answer of a streamed reply, as one JSON value.
+
+    Pieces in the OpenAI shape (`choices.0.delta.content`) are joined into
+    `choices.0.message.content`. With `reply_field` known, the last event that has text there is
+    the answer. Otherwise the event with the most text is: a stream
+    that repeats the text so far, or ends with the full response, carries it there (the event
+    with the longest single text; the later one of equals).
+    """
+    events = stream_events(text)
+    if not events:
+        raise ValueError("no JSON events in the stream")
+    pieces: list[str] = []
+    for event in events:
+        try:
+            piece = dig(event, "choices.0.delta.content")
+        except KeyError:
+            continue
+        if isinstance(piece, str):
+            pieces.append(piece)
+    if "".join(pieces).strip():
+        return {"choices": [{"message": {"role": "assistant", "content": "".join(pieces)}}]}
+    if reply_field:
+        for event in reversed(events):
+            try:
+                found = dig(event, reply_field)
+            except KeyError:
+                continue
+            if isinstance(found, str) and found.strip():
+                return event
+    best = events[0]
+    for event in events[1:]:
+        if _text_size(event) >= _text_size(best):
+            best = event
+    return best
+
+
+def is_stream(response: httpx.Response) -> bool:
+    if "text/event-stream" in response.headers.get("content-type", "").lower():
+        return True
+    return response.text.lstrip().startswith(("data:", "event:"))
+
+
+def read_answer(response: httpx.Response, reply_field: str | None = None) -> Any:
+    """A bot's answer as JSON: the body itself, or the whole answer of a streamed reply.
+
+    Raises ValueError when it is neither.
+    """
+    if is_stream(response):
+        return stream_answer(response.text, reply_field)
+    return response.json()
 
 
 def new_session_id() -> str:

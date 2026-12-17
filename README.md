@@ -44,7 +44,8 @@ A bot that wants more (a session id, a nested body, its own headers): copy one c
 the browser (DevTools > Network > Copy as cURL) into a file, put `{PROMPT}` where your message was,
 and run `vespera test --curl request.txt` ([how](docs/connect-your-bot.md#when-the-address-is-not-enough-paste-the-request-as-curl)).
 For multi-turn attacks, put `{SESSION}` where the conversation id was: a bot that hands out its
-own ids gets them back for the rest of the conversation.
+own ids gets them back for the rest of the conversation. A bot that streams its answer word by
+word (`text/event-stream`, like most chat widgets) is read to the end: Vespera takes the full answer.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>
