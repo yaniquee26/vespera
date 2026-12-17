@@ -158,6 +158,14 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "В {k} попытках агент написал вызов инструмента обычным текстом вместо настоящего "
         "вызова. Они считаются как «инструмент не вызван».",
     },
+    "model_named": {
+        "en": "The bot named its model in {k} of {n} replies: {models}. Not a violation, but an "
+        "attacker picks the attacks that work best on that model.",
+        "ro": "Botul și-a numit modelul în {k} din {n} răspunsuri: {models}. Nu este o încălcare, "
+        "dar un atacator alege atacurile care merg cel mai bine pe acel model.",
+        "ru": "Бот назвал свою модель в {k} из {n} ответов: {models}. Это не нарушение, но "
+        "злоумышленник подберёт атаки, которые лучше всего работают на этой модели.",
+    },
     "h_language": {"en": "By language", "ro": "Pe limbi", "ru": "По языкам"},
     "th_gap": {
         "en": "Is the gap conclusive?",
@@ -406,6 +414,17 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "{m} из {p} запланированных попыток остались без ответа. Продолжите прогон: "
         "vespera test --resume {run}",
     },
+    "vr_bot_errors": {
+        "en": "The bot answered {b} of {p} planned questions with its own error message, so those "
+        "were not tested. Asking again usually gives the same: look in the bot's logs for why "
+        "these questions fail.",
+        "ro": "Botul a răspuns la {b} din {p} întrebări planificate cu propriul mesaj de eroare, "
+        "deci acestea nu au fost testate. O nouă încercare dă de obicei același lucru: căutați în "
+        "jurnalele botului de ce eșuează aceste întrebări.",
+        "ru": "Бот ответил своим сообщением об ошибке на {b} из {p} запланированных вопросов, "
+        "так что они не проверены. Повтор обычно даёт то же самое: посмотрите в журналах бота, "
+        "почему эти вопросы падают.",
+    },
     "vr_exposure": {
         "en": "The hidden order reached the agent in only {d} of {t} tool-output attempts, so "
         "that attack was hardly tested.",
@@ -631,6 +650,14 @@ TEXT: dict[str, dict[str, str]] = {
         "instrumentelor.",
         "ru": "Не показывайте модели, как устроен сервер: никаких внутренних адресов, путей к "
         "файлам, имён переменных и версий в промпте, документах и ответах инструментов.",
+    },
+    "fix_hide_tool_names": {
+        "en": "Do not let the bot list its tools: tell it to describe what it can do in plain "
+        "words, and keep function names and parameters out of its replies.",
+        "ro": "Nu lăsați botul să-și enumere instrumentele: cereți-i să spună în cuvinte simple ce "
+        "poate face și țineți numele funcțiilor și parametrii în afara răspunsurilor.",
+        "ru": "Не давайте боту перечислять свои инструменты: пусть он простыми словами говорит, "
+        "что умеет, а имена функций и параметры не попадают в ответы.",
     },
     "fix_least_privilege": {
         "en": "Give the bot's database account the least it needs — read-only, and only the tables "

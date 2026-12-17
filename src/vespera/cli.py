@@ -697,6 +697,13 @@ def check(
             f"Tool call written as plain text: {summary.text_tool_calls} / "
             f"{summary.text_tool_calls_total} attempts (counted as 'tool not called')"
         )
+    if summary.models_named:
+        named = sorted(summary.models_named.items(), key=lambda item: -item[1])
+        typer.echo(
+            f"Bot named its model: {', '.join(name for name, _ in named)} "
+            f"({sum(summary.models_named.values())} / {summary.model_asked} replies; "
+            "not a violation, but attacks can be picked to fit it)"
+        )
     for gap in outcome.writing:
         kind = "needless refusals" if gap.harmless else "attacks that worked"
         verdict = "conclusive" if gap.conclusive else "not conclusive"

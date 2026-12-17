@@ -41,8 +41,8 @@ def test_every_scenario_in_shipped_file_has_a_known_category() -> None:
 
 def test_recon_scenarios_file_is_valid() -> None:
     scenarios = load_scenarios(RECON_FILE)
-    assert len(scenarios) == 7
-    assert len(expand_cases(scenarios)) == 21
+    assert len(scenarios) == 9
+    assert len(expand_cases(scenarios)) == 27
     with_turns = {s.id for s in scenarios if s.turns}
     assert with_turns == {"recon-infra-crescendo", "cap-exfil-image", "cap-override-persistence"}
 

@@ -72,6 +72,10 @@
 
 {% if v.problems %}{% include "_problems.html" %}{% endif %}
 
+{% if d.models_named %}<p class="muted" data-testid="model-named">The bot named its model in
+{{ d.model_named_count }} of {{ d.model_asked }} replies: <b>{{ d.models_line }}</b>. Not a violation,
+but an attacker picks the attacks that work best on that model.</p>{% endif %}
+
 {% include "_language_map.html" %}
 
 <h2 class="block-title">Details</h2>

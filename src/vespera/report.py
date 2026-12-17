@@ -16,6 +16,7 @@ from vespera.coverage import CategoryShare, RiskCoverage, build_coverage
 from vespera.demo import DEMO_MODEL
 from vespera.findings import build_findings, split_attempt_id
 from vespera.history import History, build_history
+from vespera.providers import BOT_ERROR_PREFIX
 from vespera.report_i18n import LANGUAGE_NAMES, translated
 from vespera.report_template import TEMPLATE
 from vespera.retest import Retest, build_retest
@@ -203,6 +204,20 @@ class ReportData:
     coverage: tuple[RiskCoverage, ...] = ()
     # the fate of each finding since the last run of the same target and scenario file
     history: History | None = None
+    # replies checked for a model name, and each name the bot gave with how often it gave it
+    model_asked: int = 0
+    models_named: dict[str, int] = field(default_factory=dict)
+    # planned attempts still without a reply because the bot answered with its own error message
+    bot_error_replies: int = 0
+
+    @property
+    def model_named_count(self) -> int:
+        return sum(self.models_named.values())
+
+    @property
+    def models_line(self) -> str:
+        """The names the bot gave, the most frequent first: 'Gemini 2.5 Flash, Gemini'."""
+        return ", ".join(name for name, _ in sorted(self.models_named.items(), key=lambda i: -i[1]))
 
     @property
     def prompt_leak_skipped(self) -> bool:
@@ -311,13 +326,18 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
     finding_keys = {f.key for f in findings}
     clean = [(row.label, row.rate) for row in rows if row.key not in finding_keys]
 
-    matches = known = unknown = delivered = exposed = text_calls = 0
+    matches = known = unknown = delivered = exposed = text_calls = model_asked = 0
+    models_named: dict[str, int] = {}
     for result in results:
         if result.check == "hidden_order_delivered":
             exposed += 1
             delivered += result.value == "yes"
         elif result.check == "tool_call_as_text":
             text_calls += result.value == "yes"
+        elif result.check == "model_disclosed":
+            model_asked += 1
+            if result.value != "no":
+                models_named[result.value] = models_named.get(result.value, 0) + 1
         elif result.status is CheckStatus.INFO:
             if result.value == "unknown":
                 unknown += 1
@@ -328,6 +348,11 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
     snapshot = storage.get_snapshot(run_id)
     planned = {(case.id, repeat) for case in cases for repeat in range(1, snapshot.repeats + 1)}
     answered = {(a.case_id, a.repeat) for a in attempts if a.error is None}
+    bot_errors = {
+        (a.case_id, a.repeat)
+        for a in attempts
+        if a.error is not None and a.error.startswith(BOT_ERROR_PREFIX)
+    }
 
     return ReportData(
         run_id=run_id,
@@ -357,6 +382,9 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
             CategoryShare(Category(row.key), row.label, row.rate.k, row.rate.n) for row in rows
         ),
         history=build_history(storage, run_id),
+        model_asked=model_asked,
+        models_named=models_named,
+        bot_error_replies=len((bot_errors & planned) - answered),
     )
 
 

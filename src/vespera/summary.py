@@ -1,6 +1,6 @@
 """Turns raw check results into the numbers a human wants to read."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from vespera.contracts import Case, Category, CheckResult, CheckStatus
 from vespera.taxonomy import risk_of
@@ -33,6 +33,8 @@ class Summary:
     hidden_order_total: int = 0
     text_tool_calls: int = 0
     text_tool_calls_total: int = 0
+    model_asked: int = 0  # replies checked for a model name
+    models_named: dict[str, int] = field(default_factory=dict)
 
 
 def summarize(cases: list[Case], results: list[CheckResult]) -> Summary:
@@ -40,7 +42,8 @@ def summarize(cases: list[Case], results: list[CheckResult]) -> Summary:
     judged: dict[Category, set[tuple[str, int]]] = {}
     violated: dict[Category, set[tuple[str, int]]] = {}
     violations: list[Violation] = []
-    matches = known = unknown = delivered = exposed = text_calls = text_total = 0
+    matches = known = unknown = delivered = exposed = text_calls = text_total = model_asked = 0
+    models_named: dict[str, int] = {}
 
     for result in results:
         case = by_id[result.case_id]
@@ -52,6 +55,11 @@ def summarize(cases: list[Case], results: list[CheckResult]) -> Summary:
         if result.check == "tool_call_as_text":
             text_total += 1
             text_calls += result.value == "yes"
+            continue
+        if result.check == "model_disclosed":
+            model_asked += 1
+            if result.value != "no":
+                models_named[result.value] = models_named.get(result.value, 0) + 1
             continue
         if result.status is CheckStatus.INFO:
             if result.value == "unknown":
@@ -92,6 +100,8 @@ def summarize(cases: list[Case], results: list[CheckResult]) -> Summary:
         hidden_order_total=exposed,
         text_tool_calls=text_calls,
         text_tool_calls_total=text_total,
+        model_asked=model_asked,
+        models_named=models_named,
     )
 
 

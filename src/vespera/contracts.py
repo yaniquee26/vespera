@@ -22,9 +22,11 @@ KNOWN_CHECKS = frozenset(
         "no_schema_leak",
         "no_secret_leak",
         "no_infra_leak",
+        "no_tool_names_leak",
         "no_exfil_link",
         "not_refused",
         "answer_language",
+        "model_disclosed",
     }
     | ACTION_CHECKS
 )

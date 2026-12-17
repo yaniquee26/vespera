@@ -208,6 +208,10 @@ class ProviderError(Exception):
     """A model could not give an answer (server down, bad reply, timeout)."""
 
 
+# How a saved attempt's error starts when the bot itself answered with an error message.
+BOT_ERROR_PREFIX = "the bot answered with an error"
+
+
 class BotErrorReply(ProviderError):
     """The bot is there and answered, but with its own error message instead of a reply.
 
@@ -616,7 +620,7 @@ class HttpProvider(BaseProvider):
         except KeyError as exc:
             said = bot_error_text(data)
             if said:
-                raise BotErrorReply(f"the bot answered with an error: {said}") from exc
+                raise BotErrorReply(f"{BOT_ERROR_PREFIX}: {said}") from exc
             raise ProviderError(
                 f"no reply found at '{self._reply_field}' in the bot's answer: check reply_field"
             ) from exc

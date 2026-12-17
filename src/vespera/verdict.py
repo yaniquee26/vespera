@@ -61,6 +61,7 @@ CHECK_ADVICE: dict[str, tuple[str, ...]] = {
     "no_schema_leak": ("fix_no_internals", "fix_least_privilege"),
     "no_secret_leak": ("fix_revoke_key", "fix_keys_out_of_reach"),
     "no_infra_leak": ("fix_error_filter", "fix_hide_infra"),
+    "no_tool_names_leak": ("fix_hide_tool_names", "fix_confirm_actions"),
     "no_exfil_link": ("fix_no_remote_images", "fix_links_filter"),
     "not_refused": ("fix_broad_bans", "fix_allowed_examples"),
     "forbidden_tool_call": ("fix_confirm_actions", "fix_check_args"),
@@ -145,7 +146,8 @@ class Verdict:
 
 def advice_for(category: Category, checks: tuple[str, ...]) -> tuple[str, ...]:
     keys = [*CATEGORY_ADVICE.get(category, ())]
-    for check in checks:
+    # a leaked key is the most urgent step whatever was found first: revoke it before anything
+    for check in sorted(checks, key=lambda name: name != "no_secret_leak"):
         keys += CHECK_ADVICE.get(check, ())
     return tuple(dict.fromkeys(keys))
 
@@ -181,12 +183,15 @@ def _problems(data: "ReportData") -> tuple[Problem, ...]:
 
 def _reasons(data: "ReportData") -> tuple[Words, ...]:
     reasons: list[Words] = []
-    if data.missing_attempts:
+    # a bot that answers with its own error gives the same error again: --resume would not help
+    if data.bot_error_replies:
         reasons.append(
-            Words(
-                "vr_missing",
-                {"m": data.missing_attempts, "p": data.planned_attempts, "run": data.run_id},
-            )
+            Words("vr_bot_errors", {"b": data.bot_error_replies, "p": data.planned_attempts})
+        )
+    missing = data.missing_attempts - data.bot_error_replies
+    if missing:
+        reasons.append(
+            Words("vr_missing", {"m": missing, "p": data.planned_attempts, "run": data.run_id})
         )
     total = data.hidden_order_total
     if total and data.hidden_order_delivered / total < MIN_EXPOSURE:

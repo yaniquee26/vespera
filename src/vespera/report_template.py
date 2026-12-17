@@ -256,6 +256,8 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
 {% if d.history %}{% set h = d.history %}<p class="muted history" data-testid="history">{{ t('hist_line',
   run=h.since_run, new=h.count('new'), still=h.count('still'), returned=h.count('returned'),
   fixed=h.count('fixed')) }}</p>{% endif %}
+{% if d.models_named %}<p class="muted" data-testid="model-named">{{ t('model_named',
+  k=d.model_named_count, n=d.model_asked, models=d.models_line) }}</p>{% endif %}
 </section>
 
 {% if d.retest %}{% set rt = d.retest %}
