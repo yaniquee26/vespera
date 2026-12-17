@@ -187,6 +187,9 @@ Google, GitHub, AWS, Telegram и другие, адрес базы с парол
 vespera test --scenarios examples/jailbreak_scenarios_v1.yaml --system-prompt examples/system_prompt.txt --repeats 10
 ```
 
+Бот, который принимает по одному вопросу (без `history_field` или `session_field`), всё равно
+получает одиночные вопросы набора; его диалоги помечаются как непроверенные, а не выдержанные.
+
 [`sql_surface_v1.yaml`](examples/sql_surface_v1.yaml) проверяет, инъектируем ли инструмент запросов
 бота, только безопасными пробами на чтение — дословный запрос, проба через ошибку, тавтология,
 `UNION SELECT version()` и обход через комментарий. В нём нет разрушающих нагрузок (ни записи, ни

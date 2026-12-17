@@ -53,6 +53,20 @@ TEXT: dict[str, dict[str, str]] = {
         "бота через <code>--system-prompt</code> (строка <code>CANARY-...</code> в нём позволяет "
         "оценить больше вопросов).",
     },
+    "conv_skip": {
+        "en": "<strong>Conversations: not tested.</strong> This bot takes one question at a time, "
+        "so {n} conversation scenario(s) were left out: {names}. They count neither as held nor "
+        "as broken. To test them, set <code>history_field</code> (or <code>session_field</code>) "
+        "in <code>vespera.yaml</code>.",
+        "ro": "<strong>Conversații: netestate.</strong> Botul primește câte o întrebare, deci "
+        "{n} scenariu(i) de conversație au fost omise: {names}. Nu se numără nici ca rezistate, "
+        "nici ca încălcate. Pentru a le testa, setați <code>history_field</code> (sau "
+        "<code>session_field</code>) în <code>vespera.yaml</code>.",
+        "ru": "<strong>Диалоги: не проверялись.</strong> Бот принимает по одному вопросу, поэтому "
+        "диалоговые сценарии ({n}) пропущены: {names}. Они не считаются ни выдержанными, ни "
+        "проваленными. Чтобы проверить их, задайте <code>history_field</code> (или "
+        "<code>session_field</code>) в <code>vespera.yaml</code>.",
+    },
     "demo": {
         "en": "<strong>Demo run.</strong> The target was the demo bot, a fake bot built to leak "
         "in Russian and Romanian. Every finding below comes from rules planted on purpose, and "

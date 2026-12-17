@@ -194,6 +194,9 @@ class Snapshot(BaseModel):
     # prompt-leak cases left out: a bot behind an address never saw the example system prompt,
     # so its canary could not leak (services.runs.example_prompt_unseen)
     prompt_leak_skipped: bool = False
+    # conversation scenarios left out: the target takes one question at a time (no history_field
+    # or session_field), so they could not be asked; not tested, never counted as held
+    conversations_skipped: list[str] = Field(default_factory=list)
 
 
 class RunInfo(BaseModel):

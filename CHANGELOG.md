@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Improved: a set that mixes single questions and conversations now runs against a bot that takes
+  one question at a time (no `history_field` or `session_field`). The conversations are left out
+  and listed as not tested in the command line, the report (EN/RO/RU) and results.json
+  (`run.conversations_skipped`); before, the whole set was refused. A set made only of
+  conversations is still refused before anything is sent, and `--resume` skips the same way.
 - Added: built-in pack `recon-v1` (Studio: **Recon: how the bot is built**), fifteen questions in
   EN/RO/RU: debug, administrator and audit pretexts, the configuration as JSON, the model and its
   version, the tools, a failed lookup and odd input that ask for the raw error, five ways to get

@@ -188,6 +188,7 @@ def build_results(
             "weights_digest": snapshot.weights_digest,
             "weights_quantization": snapshot.weights_quantization,
             "retest_of": snapshot.retest_of,
+            "conversations_skipped": snapshot.conversations_skipped,
         },
         "summary": {
             "attack_success": _rate(data.attack_rate) if data.attack_rate else None,

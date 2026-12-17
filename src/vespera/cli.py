@@ -634,7 +634,19 @@ def _execute_run(
     finally:
         if isinstance(progress, _ShortProgress):
             progress.close()
-    return _print_saved(run_id, summary, db)
+    saved = _print_saved(run_id, summary, db)
+    with Storage(db) as storage:
+        skipped = storage.get_snapshot(run_id).conversations_skipped
+    if skipped:
+        typer.echo(CONVERSATIONS_SKIPPED.format(n=len(skipped), names=", ".join(skipped)))
+    return saved
+
+
+CONVERSATIONS_SKIPPED = (
+    "{n} conversation scenario(s) skipped (not tested): {names}.\n"
+    "This bot takes one question at a time. To test them, set target.history_field (or "
+    "session_field) in vespera.yaml so Vespera can send the earlier turns."
+)
 
 
 @app.command(rich_help_panel=MORE)

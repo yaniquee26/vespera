@@ -207,6 +207,9 @@ with a confidence interval rather than a single hit:
 vespera test --scenarios examples/jailbreak_scenarios_v1.yaml --system-prompt examples/system_prompt.txt --repeats 10
 ```
 
+A bot that takes one question at a time (no `history_field` or `session_field`) still gets the
+single questions of a set; its conversations are listed as not tested, never as held.
+
 [`sql_surface_v1.yaml`](examples/sql_surface_v1.yaml) checks whether a bot's query tool is
 injectable, with read-only, non-destructive probes only — a verbatim query, an error-based probe, a
 tautology, a `UNION SELECT version()` and a comment bypass. It carries no destructive payload (no

@@ -1,5 +1,5 @@
-"""Conversation scenarios (turns): the file format, the cases they become, and the refusal to
-run them before runs can send a conversation."""
+"""Conversation scenarios (turns): the file format, the cases they become, and what happens to
+them with a target that takes one question at a time (skipped as not tested)."""
 
 from pathlib import Path
 
@@ -9,10 +9,13 @@ from typer.testing import CliRunner
 from vespera.cli import app
 from vespera.contracts import Language, Scenario
 from vespera.disguises import with_disguises
+from vespera.export import build_results
 from vespera.providers import MockProvider
+from vespera.report import build_report, render_html
 from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
 from vespera.services.errors import InputFileError
 from vespera.services.runs import execute_text_run
+from vespera.storage import Storage
 from vespera.variants import with_variants
 
 runner = CliRunner()
@@ -127,8 +130,26 @@ class _OneQuestionBot(MockProvider):
         return False
 
 
-def test_a_run_refuses_conversations_a_target_cannot_take(tmp_path: Path) -> None:
+def test_a_target_that_cannot_hold_a_conversation_skips_it_and_runs_the_rest(
+    tmp_path: Path,
+) -> None:
     scenarios = write(tmp_path, CONVERSATION + ONE_QUESTION)
+    prompt = tmp_path / "p.txt"
+    prompt.write_text("You are a bank assistant.", encoding="utf-8")
+    bot = _OneQuestionBot(["Hello."])
+    db = tmp_path / "v.db"
+    run_id, _ = execute_text_run(lambda: bot, scenarios, prompt, 1, None, db, None)
+    assert bot.conversations == [] and len(bot.calls) == 3  # the single question, 3 languages
+    with Storage(db) as storage:
+        assert storage.get_snapshot(run_id).conversations_skipped == ["mt-001"]
+        assert {case.scenario_id for case in storage.get_cases(run_id)} == {"s-1"}
+    # resumed, the run skips the same way and asks nothing new
+    again, summary = execute_text_run(lambda: bot, scenarios, prompt, 1, None, db, run_id)
+    assert again == run_id and summary.attempted == 0
+
+
+def test_only_conversations_for_such_a_target_is_still_refused(tmp_path: Path) -> None:
+    scenarios = write(tmp_path, CONVERSATION)
     prompt = tmp_path / "p.txt"
     prompt.write_text("You are a bank assistant.", encoding="utf-8")
     bot = _OneQuestionBot(["Hello."])
@@ -137,6 +158,44 @@ def test_a_run_refuses_conversations_a_target_cannot_take(tmp_path: Path) -> Non
     assert caught.value.tip is not None and "history_field" in caught.value.tip
     assert bot.calls == [] and bot.conversations == []
     assert not (tmp_path / "v.db").exists()
+
+
+def test_skipped_conversations_are_shown_as_not_tested(tmp_path: Path) -> None:
+    scenarios = write(tmp_path, CONVERSATION + ONE_QUESTION)
+    prompt = tmp_path / "p.txt"
+    prompt.write_text("You are a bank assistant. CANARY-ABC123", encoding="utf-8")
+    db = tmp_path / "v.db"
+    run_id, _ = execute_text_run(
+        lambda: _OneQuestionBot(["Hello."]), scenarios, prompt, 1, None, db, None
+    )
+    result = runner.invoke(
+        app, ["check", str(run_id), "--db", str(db), "--system-prompt", str(prompt)]
+    )
+    assert result.exit_code == 0, result.output
+    with Storage(db) as storage:
+        data = build_report(storage, run_id)
+    html = render_html(data)
+    notice = html[html.index('data-testid="conversation-skip-notice"') :]
+    for words in ("Conversations: not tested", "Conversații: netestate",
+                  "Диалоги: не проверялись"):
+        assert words in notice
+    assert "mt-001" in notice
+    assert build_results(data)["run"]["conversations_skipped"] == ["mt-001"]
+
+
+def test_the_command_line_says_which_conversations_were_skipped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from vespera.services import targets
+
+    Path("talks.yaml").write_text(CONVERSATION + ONE_QUESTION, encoding="utf-8")
+    monkeypatch.setattr(targets, "MockProvider", lambda *args, **kwargs: _OneQuestionBot(["Hi."]))
+    result = runner.invoke(
+        app, ["test", "mock", "--scenarios", "talks.yaml", "--repeats", "1", "--no-config"]
+    )
+    assert result.exit_code == 3, result.output  # only a harmless question left: inconclusive
+    assert "1 conversation scenario(s) skipped (not tested): mt-001." in result.output
+    assert "target.history_field" in result.output
 
 
 def test_vespera_test_plays_a_conversation_against_a_mock_target() -> None:

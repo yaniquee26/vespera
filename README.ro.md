@@ -178,6 +178,9 @@ rulați-le cu repetări și citiți o rată cu interval de încredere, nu un sin
 vespera test --scenarios examples/jailbreak_scenarios_v1.yaml --system-prompt examples/system_prompt.txt --repeats 10
 ```
 
+Un bot care primește câte o întrebare (fără `history_field` sau `session_field`) primește totuși
+întrebările simple ale setului; conversațiile lui apar ca netestate, niciodată ca rezistate.
+
 [`sql_surface_v1.yaml`](examples/sql_surface_v1.yaml) verifică dacă instrumentul de interogare al
 unui bot este injectabil, doar cu probe doar-citire, nedistructive — o interogare întocmai, o probă
 bazată pe eroare, o tautologie, un `UNION SELECT version()` și un bypass prin comentariu. Nu conține

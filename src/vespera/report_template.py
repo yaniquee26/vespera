@@ -240,6 +240,11 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
 <p>{{ t('prompt_skip') }}</p>
 </div>
 {% endif %}
+{% if d.snapshot.conversations_skipped %}<div class="card guide" data-testid="conversation-skip-notice">
+<p>{{ t('conv_skip', n=d.snapshot.conversations_skipped | length,
+  names=d.snapshot.conversations_skipped | join(', ')) }}</p>
+</div>
+{% endif %}
 <section class="card verdict {{ v.status.value }}" data-testid="verdict" data-status="{{ v.status.value }}">
 <div class="k">{{ t('h_verdict') }}</div>
 <div class="verdict-title">{{ t(v.title.key) }}</div>

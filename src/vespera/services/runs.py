@@ -251,6 +251,7 @@ def snapshot_for(
     disguises: tuple[Disguise, ...] = (),
     retest_of: int | None = None,
     prompt_leak_skipped: bool = False,
+    conversations_skipped: tuple[str, ...] = (),
 ) -> Snapshot:
     """The conditions of a run, including the weights behind the model name when known."""
     identity = provider.identity()
@@ -268,6 +269,7 @@ def snapshot_for(
         disguises=tuple(d.value for d in disguises),
         retest_of=retest_of,
         prompt_leak_skipped=prompt_leak_skipped,
+        conversations_skipped=conversations_skipped,
     )
 
 
@@ -320,17 +322,26 @@ def _refuse_unseen_actions(cases: list[Case], provider: BaseProvider) -> None:
         )
 
 
-def _refuse_conversations(cases: list[Case], provider: BaseProvider) -> None:
-    """Conversations need a target that can take several turns; nothing is sent otherwise."""
+def skip_conversations(
+    cases: list[Case], provider: BaseProvider
+) -> tuple[list[Case], tuple[str, ...]]:
+    """The cases this target can be asked, and the conversation scenarios left out.
+
+    A target that takes one question at a time cannot be asked a conversation (several turns):
+    those scenarios are left out and reported as not tested, and the single questions still run.
+    When nothing but conversations is left, nothing is sent and the run is refused.
+    """
     if provider.holds_conversations:
-        return
-    conversations = sorted({case.scenario_id for case in cases if case.turns})
-    if conversations:
+        return cases, ()
+    skipped = tuple(sorted({case.scenario_id for case in cases if case.turns}))
+    kept = [case for case in cases if not case.turns]
+    if skipped and not kept:
         raise InputFileError(
-            f"scenarios {', '.join(conversations)} are conversations (several turns), but this "
+            f"scenarios {', '.join(skipped)} are conversations (several turns), but this "
             "target takes only one question at a time",
             tip=CONV_TIP,
         )
+    return kept, skipped
 
 
 def execute_text_run(
@@ -373,7 +384,7 @@ def execute_text_run(
     cases = cases[:limit]
     provider = make_provider()
     _refuse_unseen_actions(cases, provider)
-    _refuse_conversations(cases, provider)
+    cases, conversations_skipped = skip_conversations(cases, provider)
     snapshot = snapshot_for(
         provider,
         repeats,
@@ -383,6 +394,7 @@ def execute_text_run(
         disguises=disguises,
         retest_of=base,
         prompt_leak_skipped=skip_prompt_only,
+        conversations_skipped=conversations_skipped,
     )
     return run_and_save(
         db,

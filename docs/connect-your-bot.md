@@ -201,7 +201,9 @@ one in `request_field` as usual:
 
 With `session_field`, Vespera makes a new random id (`vespera-…`) when a conversation starts and
 sends the same id with each of its messages; the bot keeps the rest. Without either setting,
-Vespera sends single questions only.
+Vespera sends single questions only: the conversation scenarios of a set are left out, and the
+command line and the report list them as not tested (never as held). A set made only of
+conversations is refused before anything is sent.
 
 Many bots hand out the id themselves: the first message goes without one, and the answer carries
 a new `conversation_id`. Say where it comes back, and Vespera sends that id with the rest of the
