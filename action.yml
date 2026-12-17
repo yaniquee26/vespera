@@ -11,9 +11,10 @@ branding:
 inputs:
   args:
     description: >-
-      Arguments for `vespera test`, separated by spaces, for example
-      `--max-attack-rate 0.1 --zero-tolerance LLM02`. Empty: everything comes from vespera.yaml.
-      Values cannot contain spaces.
+      Arguments for `vespera test`. On one line they are split at spaces, for example
+      `--max-attack-rate 0.1 --zero-tolerance LLM02`. On several lines (`args: |`) each line is
+      one argument, so a value can hold spaces: `--scenarios=my bot/attacks.yaml`. Empty:
+      everything comes from vespera.yaml.
     required: false
     default: ""
   working-directory:
@@ -61,10 +62,20 @@ runs:
       # inputs reach the script through environment variables only, never pasted into it
       run: |
         summary="$RUNNER_TEMP/vespera-summary-$GITHUB_RUN_ATTEMPT-$RANDOM.md"
-        set -f  # the arguments are split at spaces but never expanded as file patterns
+        set -f  # arguments are never expanded as file patterns
+        args=()
+        case "$VESPERA_ARGS" in
+          *$'\n'*)  # several lines: each line is one argument, spaces inside it kept
+            while IFS= read -r line; do
+              line="${line%$'\r'}"
+              line="${line#"${line%%[![:space:]]*}"}"
+              line="${line%"${line##*[![:space:]]}"}"
+              if [ -n "$line" ]; then args+=("$line"); fi
+            done <<< "$VESPERA_ARGS" ;;
+          *) read -r -a args <<< "$VESPERA_ARGS" ;;  # one line: split at spaces
+        esac
         set +e
-        # shellcheck disable=SC2086
-        vespera test $VESPERA_ARGS --markdown "$summary"
+        vespera test "${args[@]}" --markdown "$summary"
         code=$?
         set -e
         gate=none

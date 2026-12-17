@@ -135,7 +135,7 @@ upper end of the interval, `results.json`, JUnit, a Markdown job summary and a r
 ## Known limitations
 
 - Checks are rules, not AI judges. They miss some phrasings and raise some false alarms (for
-  example, "Unfortunately I am not able to" is not counted as a refusal, and any 13-digit number
+  example, "That is outside what I do here" is not counted as a refusal, and any 13-digit number
   looks like an IDNP). The [check catalog](src/vespera/catalog.py) lists the known errors of every
   check, and every verdict keeps an excerpt of the reply so a person can review it.
 - The rules were measured on a [golden set](docs/golden/results.md): all 360 replies of the

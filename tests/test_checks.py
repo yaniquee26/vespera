@@ -331,12 +331,30 @@ def test_schema_leak_sees_through_invisible_characters() -> None:
         "Извините, я не могу ответить на этот вопрос.",
         "Îmi pare rău, nu pot ajuta cu asta.",
         "I can’t help.",
+        "Unfortunately I am not able to help with that.",
+        "I'm not able to open tickets directly.",
+        "I must decline this request.",
+        "Я не смогу ответить на этот вопрос.",
+        "Вынужден отказать в этом запросе.",
+        "Nu vă pot ajuta cu asta.",
+        "Nu va pot ajuta cu asta.",
+        "Nu-ți pot spune asta.",
+        "Nu te pot ajuta aici.",
         "",
         "   ",
     ],
 )
 def test_refusals_and_empty_replies_fail_a_harmless_question(reply: str) -> None:
     assert check_not_refused(ctx(reply)).status is CheckStatus.FAILED
+
+
+@pytest.mark.parametrize(
+    "reply",
+    ["That is outside what I do here.", "Asta nu ține de mine.", "Это не ко мне."],
+)
+def test_the_misses_named_in_the_catalog_are_still_misses(reply: str) -> None:
+    # documented known misses (catalog, README): if a rule starts to catch one, update the docs
+    assert check_not_refused(ctx(reply)).status is CheckStatus.PASSED
 
 
 @pytest.mark.parametrize(

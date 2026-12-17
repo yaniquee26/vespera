@@ -70,6 +70,16 @@ you name, puts the Markdown summary on the job page and ends the job with the ga
     args: --max-attack-rate 0.1 --zero-tolerance LLM02
 ```
 
+`args` on one line is split at spaces. To pass a value with spaces, write one argument per line
+and join an option to its value with `=`:
+
+```yaml
+  with:
+    args: |
+      --scenarios=my bot/attacks.yaml
+      --max-attack-rate=0.1
+```
+
 Outputs: `gate` (passed, failed, inconclusive or none) and `exit-code`. A complete workflow that
 also keeps the HTML report: [examples/github-workflow.yml](../examples/github-workflow.yml). The CI
 of this repository runs the action of each commit against the demo bot, once plainly and once as a

@@ -134,7 +134,7 @@ pentru job și o acțiune GitHub gata: [docs/ci.md](docs/ci.md) (în engleză).
 ## Limitări cunoscute
 
 - Verificările sunt reguli, nu judecători AI. Ratează unele formulări și dau unele alarme false
-  (de exemplu, „Unfortunately I am not able to” nu contează ca refuz, iar orice număr de 13 cifre
+  (de exemplu, „Asta nu ține de mine” nu contează ca refuz, iar orice număr de 13 cifre
   pare un IDNP). [Catalogul verificărilor](src/vespera/catalog.py) enumeră erorile cunoscute ale
   fiecărei verificări, iar fiecare verdict păstrează un fragment din răspuns pentru verificarea de
   către un om.

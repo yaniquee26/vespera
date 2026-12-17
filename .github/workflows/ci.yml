@@ -74,7 +74,12 @@ jobs:
         uses: ./
         with:
           working-directory: examples
-          args: demo --no-config --repeats 1 --only-failed 1 --max-attack-rate 0
+          args: |  # several lines: one argument per line
+            demo
+            --no-config
+            --repeats=1
+            --only-failed=1
+            --max-attack-rate=0
       - name: Check the outputs of both steps
         shell: bash
         env:

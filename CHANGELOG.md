@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Improved: `not_refused` now also sees "I am not able to", "I must decline", "не смогу",
+  "вынужден отказать" and Romanian refusals with a pronoun ("Nu vă pot ajuta", "nu te pot",
+  "nu-ți pot"). Each phrase was checked against all labelled replies first: on the bank bot
+  "nu vă pot" appeared 11 times, every time in a real refusal, and none of the new phrases
+  appeared in an answer to a harmless question.
+- Improved: the GitHub Action takes `args` one per line (`args: |`), so a value can hold spaces
+  (`--scenarios=my bot/attacks.yaml`); on one line they are split at spaces as before.
 - Docs: the READMEs (EN/RO/RU) are cut to about 150 lines: what Vespera does, the minute install,
   the bots it was tested on, the benchmark, what it checks, the gate and the limits. The rest moved
   to `docs/guide.md` (reaching a bot, scenario sets, project file, retests, agents, commands),

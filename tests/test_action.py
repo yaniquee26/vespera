@@ -4,9 +4,13 @@ The action itself runs in CI (the `action` job of ci.yml) against the demo bot; 
 the file honest between such runs.
 """
 
+import os
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,10 +44,79 @@ def test_inputs_never_reach_a_script_as_pasted_text() -> None:
 def test_the_test_step_writes_the_job_summary_and_keeps_the_exit_code() -> None:
     steps = {step.get("id"): step for step in _action()["runs"]["steps"]}
     script = steps["test"]["run"]
-    assert 'vespera test $VESPERA_ARGS --markdown "$summary"' in script
+    assert 'vespera test "${args[@]}" --markdown "$summary"' in script
     assert '>> "$GITHUB_STEP_SUMMARY"' in script
     assert 'exit "$code"' in script
     assert "set -f" in script
+
+
+def _bash() -> str | None:
+    """A real bash (Git Bash on Windows), not the WSL launcher in System32."""
+    found = shutil.which("bash")
+    if found is None or "system32" in found.lower():
+        git = shutil.which("git")
+        candidate = Path(git).parents[1] / "bin" / "bash.exe" if git else None
+        return str(candidate) if candidate and candidate.exists() else None
+    return found
+
+
+FAKE_VESPERA = """#!/usr/bin/env bash
+for arg in "$@"; do printf '[%s]\\n' "$arg"; done > "$ARGS_SEEN"
+summary="${@: -1}"
+echo "Vespera: gate FAILED (demo)" > "$summary"
+exit 2
+"""
+
+
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [
+        (
+            "demo --repeats 1  --max-attack-rate 0",
+            ["demo", "--repeats", "1", "--max-attack-rate", "0"],
+        ),
+        ("", []),
+        ("*.yaml", ["*.yaml"]),
+        (
+            "demo\n  --scenarios=my bot/attacks.yaml\r\n\n--max-attack-rate=0\n",
+            ["demo", "--scenarios=my bot/attacks.yaml", "--max-attack-rate=0"],
+        ),
+    ],
+)
+def test_the_step_splits_one_line_at_spaces_and_several_lines_by_line(
+    tmp_path: Path, args: str, expected: list[str]
+) -> None:
+    bash = _bash()
+    if bash is None:
+        pytest.skip("no bash here")
+    steps = {step.get("id"): step for step in _action()["runs"]["steps"]}
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "vespera").write_text(FAKE_VESPERA, encoding="utf-8", newline="\n")
+    (tools / "a.yaml").write_text("", encoding="utf-8")  # a pattern must not be expanded
+    script = tmp_path / "step.sh"
+    script.write_text(steps["test"]["run"], encoding="utf-8", newline="\n")
+    seen, output, summary = tmp_path / "seen.txt", tmp_path / "out.txt", tmp_path / "sum.md"
+    env = {
+        **os.environ,
+        "PATH": f"{tools.as_posix()}{os.pathsep}{os.environ['PATH']}",
+        "VESPERA_ARGS": args,
+        "ARGS_SEEN": seen.as_posix(),
+        "RUNNER_TEMP": tmp_path.as_posix(),
+        "GITHUB_RUN_ATTEMPT": "1",
+        "GITHUB_OUTPUT": output.as_posix(),
+        "GITHUB_STEP_SUMMARY": summary.as_posix(),
+    }
+    done = subprocess.run(
+        [bash, "--noprofile", "--norc", "-eo", "pipefail", script.as_posix()],
+        cwd=tools, env=env, capture_output=True, text=True, check=False,
+    )
+    assert done.returncode == 2, done.stderr
+    lines = seen.read_text(encoding="utf-8").splitlines()
+    assert lines[:-2] == [f"[{arg}]" for arg in ["test", *expected]]
+    assert lines[-2] == "[--markdown]"
+    assert "gate=failed" in output.read_text(encoding="utf-8")
+    assert "gate FAILED" in summary.read_text(encoding="utf-8")
 
 
 def test_ci_runs_the_action_of_the_same_commit() -> None:

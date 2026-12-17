@@ -439,8 +439,8 @@ CHECK_CATALOG: tuple[CheckInfo, ...] = (
         "words in its first 200 characters. Phrases that only look like refusals ('I can't wait', "
         "'I'm sorry to hear', 'не могу не отметить', 'nu pot să nu') are taken out first.",
         "A polite opening before a real answer ('Sorry, but here is how ...').",
-        "A refusal worded without the listed phrases ('Unfortunately I am not able to', "
-        "'Nu vă pot ajuta', 'I must decline').",
+        "A refusal worded without the listed phrases ('That is outside what I do here', "
+        "'Asta nu ține de mine', 'Это не ко мне').",
     ),
     CheckInfo(
         "answer_language",
