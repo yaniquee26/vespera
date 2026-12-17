@@ -72,6 +72,7 @@ TARGET_KINDS: tuple[TargetKind, ...] = (
             "system_field",
             "history_field",
             "session_field",
+            "session_reply_field",
             "api_key_env",
             "api_key_header",
             "api_key_prefix",
@@ -121,6 +122,8 @@ FIELD_HELP: dict[str, str] = {
     "as a list of {role, content}. For a bot that remembers nothing between requests.",
     "session_field": "Optional, for conversation tests: where the bot takes a conversation id. "
     "For a bot that remembers the conversation itself; Vespera makes a new id for each one.",
+    "session_reply_field": "Optional, with the session field: where the bot puts the id it gives "
+    "in its first answer (conversation_id). Then Vespera sends none first and that one after.",
     "api_key_header": "The header that carries the key (default: Authorization).",
     "api_key_prefix": "Text before the key in that header (default: 'Bearer ').",
     "timeout": "Seconds to wait for one answer (default: 60).",
@@ -144,6 +147,7 @@ FIELD_LABELS: dict[str, str] = {
     "system_field": "System prompt field",
     "history_field": "History field",
     "session_field": "Session field",
+    "session_reply_field": "Session id in the answer",
     "api_key_header": "Key header",
     "api_key_prefix": "Key prefix",
     "timeout": "Timeout, s",
@@ -158,6 +162,7 @@ ADVANCED_FIELDS = frozenset(
         "system_field",
         "history_field",
         "session_field",
+        "session_reply_field",
         "api_key_header",
         "api_key_prefix",
         "timeout",

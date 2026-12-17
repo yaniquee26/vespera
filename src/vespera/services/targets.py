@@ -31,6 +31,7 @@ from vespera.providers import (
     OpenAICompatibleProvider,
     ProviderError,
     RequestPolicy,
+    drop,
     put,
 )
 from vespera.services.errors import MissingApiKey, TargetError
@@ -111,6 +112,7 @@ def text_provider(target: TargetConfig, mock: bool = False) -> BaseProvider:
             system_field=target.system_field,
             history_field=target.history_field,
             session_field=target.session_field,
+            session_reply_field=target.session_reply_field,
             api_key=api_key_from_env(target.api_key_env),
             api_key_header=target.api_key_header,
             api_key_prefix=target.api_key_prefix,
@@ -315,7 +317,9 @@ def request_preview(target: TargetConfig, message: str, system_prompt: str) -> d
             body[target.system_field] = system_prompt
         if target.history_field:
             body[target.history_field] = []  # the messages before this one: none in a first
-        if target.session_field:
+        if target.session_reply_field and target.session_field:
+            drop(body, target.session_field)  # a first message: the bot gives the id
+        elif target.session_field:
             body[target.session_field] = "(a new id for every conversation)"
         return {"method": "POST", "url": target.url, "headers": headers, "body": body}
     if target.type == "openai":

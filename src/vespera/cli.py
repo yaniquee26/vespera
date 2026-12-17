@@ -897,7 +897,8 @@ def init(
         found_target, found = curl_target(read_curl(curl))
         typer.echo(_found_line(found))
         settings = found_target.model_dump(
-            include={"type", "url", "request_field", "reply_field", "extra_body", "headers"},
+            include={"type", "url", "request_field", "reply_field", "extra_body", "headers",
+                     "session_field", "session_reply_field"},
             exclude_none=True,
         )
         config_text, key_env = _project_yaml(_project_settings(settings)), None
@@ -1055,10 +1056,21 @@ def _ask_target() -> dict[str, object]:
 
 
 def _found_line(found: Detected) -> str:
-    return (
+    line = (
         f'  The question goes in "{found.request_field}", '
         f'the answer comes back in "{found.reply_field}".'
     )
+    if found.session_reply_field:
+        line += (
+            f'\n  The bot gives a conversation id in "{found.session_reply_field}"; '
+            f'it is sent back in "{found.session_field}".'
+        )
+    elif found.session_field:
+        line += (
+            f'\n  The bot gave no conversation id, so Vespera makes one for each conversation '
+            f'and sends it in "{found.session_field}".'
+        )
+    return line
 
 
 def _project_yaml(raw: dict[str, object]) -> str:

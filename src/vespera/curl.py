@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 PROMPT_MARK = "{PROMPT}"
+SESSION_MARK = "{SESSION}"  # where a conversation id goes, for bots that remember conversations
 
 
 class CurlError(ValueError):
@@ -174,10 +175,10 @@ def parse_curl(text: str) -> CurlRequest:
     )
 
 
-def prompt_path(data: Any, prefix: str = "") -> list[str]:
-    """Every dotted path in a JSON value whose text is exactly PROMPT_MARK."""
+def prompt_path(data: Any, prefix: str = "", mark: str = PROMPT_MARK) -> list[str]:
+    """Every dotted path in a JSON value whose text is exactly `mark`."""
     if isinstance(data, str):
-        return [prefix] if data == PROMPT_MARK and prefix else []
+        return [prefix] if data == mark and prefix else []
     if isinstance(data, dict):
         items: list[tuple[str, Any]] = [(str(key), value) for key, value in data.items()]
     elif isinstance(data, list):
@@ -186,8 +187,16 @@ def prompt_path(data: Any, prefix: str = "") -> list[str]:
         return []
     found: list[str] = []
     for key, item in items:
-        found.extend(prompt_path(item, f"{prefix}.{key}" if prefix else key))
+        found.extend(prompt_path(item, f"{prefix}.{key}" if prefix else key, mark))
     return found
+
+
+def session_path(data: dict[str, Any]) -> str | None:
+    """The path of the {SESSION} mark in a body, if the request has one."""
+    paths = prompt_path(data, mark=SESSION_MARK)
+    if len(paths) > 1:
+        raise CurlError(f"{{SESSION}} is in the body more than once ({', '.join(paths)}): keep one")
+    return paths[0] if paths else None
 
 
 def json_body(request: CurlRequest) -> tuple[dict[str, Any], str]:

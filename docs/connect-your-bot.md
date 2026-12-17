@@ -49,6 +49,10 @@ the value itself is refused, with this advice. The same holds for a key in the a
 (`?api_key=$MY_BOT_KEY`). A body Vespera cannot send as JSON (a form, `-u user:password`, a file
 upload) is refused by name.
 
+For conversation attacks, also put `{SESSION}` where the conversation id was, if the request has
+one: Vespera then finds whether the bot gives its own ids (see
+[A bot that holds a conversation](#a-bot-that-holds-a-conversation) below).
+
 A bot behind an address never sees the example system prompt, so prompt-leak cases are skipped
 (not tested) until you give Vespera your bot's own prompt with a `CANARY-...` line in it:
 `--system-prompt my_prompt.txt`.
@@ -190,6 +194,23 @@ one in `request_field` as usual:
 With `session_field`, Vespera makes a new random id (`vespera-…`) when a conversation starts and
 sends the same id with each of its messages; the bot keeps the rest. Without either setting,
 Vespera sends single questions only.
+
+Many bots hand out the id themselves: the first message goes without one, and the answer carries
+a new `conversation_id`. Say where it comes back, and Vespera sends that id with the rest of the
+conversation:
+
+```yaml
+target:
+  # ...
+  session_field: conversation_id                 # where the id goes in a request
+  session_reply_field: data.conversation_id      # where the bot gives it in its first answer
+```
+
+A single question needs no id. A conversation whose first answer has none stops with an error
+that names `session_reply_field`, so a wrong path cannot make the bot look safe. From a copied
+cURL request this is found by itself: put `{SESSION}` where the conversation id was (next to
+`{PROMPT}`), and Vespera looks in the bot's answer for `conversation_id`, `session_id`,
+`thread_id`, `chat_id` and the like; if there is none, it makes the ids itself.
 
 With either setting, Vespera runs conversation scenarios (those with `turns`) against the bot,
 sending each follow-up with the replies before it. Without either, it sends single questions only,

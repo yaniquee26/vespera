@@ -38,6 +38,8 @@ vespera doctor                  # что здесь готово (бот, клю
 Если боту нужно больше (id сессии, вложенное тело, свои заголовки): скопируйте один запрос чата
 из браузера (DevTools > Network > Copy as cURL) в файл, поставьте `{PROMPT}` на место своего
 сообщения и запустите `vespera test --curl request.txt` ([как](docs/connect-your-bot.md#when-the-address-is-not-enough-paste-the-request-as-curl)).
+Для многоходовых атак поставьте `{SESSION}` на место id разговора: бот, который сам выдаёт id,
+получит свой id обратно до конца разговора.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>

@@ -38,6 +38,9 @@ class TargetConfig(BaseModel):
     # keeps them under (session_field); without either, only single questions are sent
     history_field: str | None = None
     session_field: str | None = None
+    # with session_field: the bot gives the id in its first answer, here (dotted path); without
+    # it, Vespera makes the id
+    session_reply_field: str | None = None
     # more request headers, as from a copied cURL; a value may name variables: "Bearer $MY_KEY"
     headers: dict[str, str] = Field(default_factory=dict)
     api_key_header: str = "Authorization"
@@ -64,11 +67,17 @@ class TargetConfig(BaseModel):
                     "give target.history_field (the bot gets the conversation in every request) "
                     "or target.session_field (the bot keeps it under an id), not both"
                 )
+            if self.session_reply_field and not self.session_field:
+                raise ValueError(
+                    "target.session_reply_field needs target.session_field: where the id the bot "
+                    "gave is sent back with the next messages"
+                )
             for header, value in self.headers.items():
                 if looks_secret(header) and not env_names(value):
                     raise ValueError(secret_header_problem(header))
         else:
-            for name in ("actions_field", "history_field", "session_field", "headers"):
+            for name in ("actions_field", "history_field", "session_field", "session_reply_field",
+                         "headers"):
                 if getattr(self, name):
                     raise ValueError(f"target.{name} is only for type http")
         return self

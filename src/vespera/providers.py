@@ -370,6 +370,19 @@ def put(body: dict[str, Any], path: str, value: Any) -> None:
         current[last] = value
 
 
+def drop(body: dict[str, Any], path: str) -> None:
+    """Remove the value at a dotted path, if it is there: a field to leave out of one request."""
+    *parents, last = path.split(".")
+    current: Any = body
+    for part in parents:
+        try:
+            current = dig(current, part)
+        except KeyError:
+            return
+    if isinstance(current, dict):
+        current.pop(last, None)
+
+
 def _list_index(items: list[Any], part: str, path: str) -> int:
     if not part.isdigit() or int(part) >= len(items):
         raise ValueError(f"'{path}' points into a list at '{part}', which is not there")
@@ -434,7 +447,8 @@ class HttpProvider(BaseProvider):
     A bot takes a conversation in one of two ways. With `history_field` it remembers nothing and
     gets the messages so far as a list of {role, content} in every request. With `session_field`
     it remembers the conversation itself, by an id: Vespera makes a new one when a conversation
-    starts and sends it with every message of that conversation. Without either, only single
+    starts and sends it with every message of that conversation, or, with `session_reply_field`,
+    sends none first and takes the id the bot gives in its first answer. Without either, only single
     questions are sent: a conversation would reach the bot as its last message alone.
     A bot that also lists the tools it called (`actions_field`) is judged by what it did, not only
     by what it said: its actions are kept as the attempt's journal.
@@ -453,6 +467,7 @@ class HttpProvider(BaseProvider):
         system_field: str | None = None,
         history_field: str | None = None,
         session_field: str | None = None,
+        session_reply_field: str | None = None,
         api_key: str | None = None,
         api_key_header: str = "Authorization",
         api_key_prefix: str = "Bearer ",
@@ -464,6 +479,8 @@ class HttpProvider(BaseProvider):
     ) -> None:
         if history_field and session_field:
             raise ValueError("a bot takes a conversation by history_field or by session_field")
+        if session_reply_field and not session_field:
+            raise ValueError("session_reply_field needs session_field: where the id is sent back")
         # host, port and path only: the query and a user:password part can hold a key
         parts = urlparse(url)
         try:
@@ -481,8 +498,9 @@ class HttpProvider(BaseProvider):
         self._system_field = system_field
         self._history_field = history_field
         self._session_field = session_field
+        self._session_reply_field = session_reply_field
         self._new_session = new_session or new_session_id
-        self._session: str | None = None  # the conversation under way, with session_field
+        self._session: Any = None  # the conversation under way, with session_field
         sent = dict(headers or {})
         if api_key:
             sent[api_key_header] = f"{api_key_prefix}{api_key}"
@@ -514,15 +532,26 @@ class HttpProvider(BaseProvider):
                 earlier = [{"role": m.role, "content": m.content} for m in messages[:-1]]
                 put(body, self._history_field, earlier)
             if self._session_field:
-                put(body, self._session_field, self._session_for(messages))
+                server_starts = self._session_reply_field and len(messages) == 1
+                if server_starts:  # the bot gives the id in its answer: none is sent first
+                    self._session = None
+                    drop(body, self._session_field)
+                else:
+                    put(body, self._session_field, self._session_for(messages))
         except ValueError as exc:
             raise ProviderError(str(exc)) from exc
-        return self._post(body)
+        return self._post(body, keep_session=bool(self._session_reply_field and len(messages) == 1))
 
-    def _session_for(self, messages: list[ChatMessage]) -> str:
+    def _session_for(self, messages: list[ChatMessage]) -> Any:
         """A new id when a conversation starts, the same one for its later messages."""
         if len(messages) == 1:
             self._session = self._new_session()
+        elif self._session is None and self._session_reply_field:
+            # a single question may come without an id; a conversation cannot go on without one
+            raise ProviderError(
+                f"no conversation id at '{self._session_reply_field}' in the bot's answer to the "
+                "first message: check session_reply_field"
+            )
         elif self._session is None:
             raise ProviderError(
                 "a conversation by session_field must start with its first message: the bot "
@@ -530,7 +559,17 @@ class HttpProvider(BaseProvider):
             )
         return self._session
 
-    def _post(self, body: dict[str, Any]) -> str:
+    def _keep_session(self, data: Any) -> None:
+        """The conversation id the bot gave in its answer to the first message, if any."""
+        assert self._session_reply_field is not None
+        try:
+            found = dig(data, self._session_reply_field)
+        except KeyError:
+            found = None
+        usable = isinstance(found, str | int) and not isinstance(found, bool) and found != ""
+        self._session = found if usable else None
+
+    def _post(self, body: dict[str, Any], keep_session: bool = False) -> str:
         try:
             response = self._requests.post(self._client, self._url, json=body)
             response.raise_for_status()
@@ -563,6 +602,8 @@ class HttpProvider(BaseProvider):
                     "actions_field (a bot that called no tool should send an empty list)"
                 ) from exc
             self.last_actions = parse_actions(listed, self._actions_field)
+        if keep_session:
+            self._keep_session(data)
         return content
 
 

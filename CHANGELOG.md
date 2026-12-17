@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Added: conversations with a bot that hands out the conversation id itself. New
+  `target.session_reply_field` (with `session_field`): the first message goes without an id, and
+  the id from the bot's first answer is sent with the rest of that conversation (text or number).
+  A single question needs no id; a conversation whose first answer has none stops with an error,
+  so a wrong path cannot make the bot look safe. In a copied cURL request, put `{SESSION}` where
+  the id was: Vespera looks in the answer for `conversation_id`, `session_id`, `thread_id`,
+  `chat_id` and the like, says what it found, and makes the ids itself when the bot gives none.
+  Studio shows the new field under Advanced settings.
 - Added: a bot from a request copied as cURL. In the browser: DevTools > Network > Copy as cURL
   (bash or cmd), save it to a file, put `{PROMPT}` where your message was, and run
   `vespera test --curl request.txt` (`-` reads it from the input). The address, the headers and

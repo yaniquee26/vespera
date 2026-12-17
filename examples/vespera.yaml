@@ -11,6 +11,7 @@ target:
   # actions_field: actions   # optional: where the reply lists the tools the bot called
   # history_field: history   # optional, conversations: the messages so far go here as a list
   # session_field: session   # or: the bot keeps the conversation under this id (not both)
+  # session_reply_field: data.conversation_id   # with session_field: the bot gives the id itself
   # api_key_env: MY_BOT_KEY
   # extra_body: {session: vespera-test}
   # --- a model behind an OpenAI-style API (Gemini, OpenAI, Groq, OpenRouter, vLLM ...):

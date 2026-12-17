@@ -17,8 +17,8 @@ from urllib.parse import parse_qsl, urlparse
 import httpx
 
 from vespera.config import TargetConfig, env_names, looks_secret
-from vespera.curl import CurlError, json_body, parse_curl
-from vespera.providers import dig, explain_transport_error, put
+from vespera.curl import CurlError, json_body, parse_curl, session_path
+from vespera.providers import dig, drop, explain_transport_error, put
 from vespera.services.errors import ServiceError
 from vespera.services.targets import api_key_from_env, with_env
 
@@ -87,6 +87,35 @@ class DetectionFailed(ServiceError):
 class Detected:
     request_field: str
     reply_field: str
+    session_field: str | None = None  # where a conversation id goes ({SESSION} in a cURL body)
+    session_reply_field: str | None = None  # where the bot gives that id, if it does
+
+
+SESSION_NAMES = ("conversation_id", "conversationId", "session_id", "sessionId", "thread_id",
+                 "threadId", "chat_id", "chatId", "conversation", "session", "thread")
+
+
+def find_session_field(data: object) -> str | None:
+    """Where an answer gives a conversation id: a common name, at any depth, holding text or a
+    number."""
+    found: list[tuple[str, str]] = []
+
+    def walk(value: object, prefix: str) -> None:
+        if isinstance(value, dict):
+            for key, item in value.items():
+                walk(item, f"{prefix}.{key}" if prefix else str(key))
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                walk(item, f"{prefix}.{index}" if prefix else str(index))
+        elif isinstance(value, str | int) and not isinstance(value, bool) and value != "":
+            found.append((prefix.rsplit(".", 1)[-1], prefix))
+
+    walk(data, "")
+    for name in SESSION_NAMES:
+        for key, path in found:
+            if key == name:
+                return path
+    return None
 
 
 def is_address(text: str) -> bool:
@@ -325,6 +354,7 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
     try:
         request = parse_curl(text)
         body, path = json_body(request)
+        session_field = session_path(body)
     except CurlError as exc:
         raise ServiceError(str(exc), tip=CURL_TIP) from exc
     shown = check_address(request.url)
@@ -337,6 +367,8 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
             )
     probe = json.loads(json.dumps(body))
     put(probe, path, PROBE)
+    if session_field:
+        drop(probe, session_field)  # a new conversation: a bot that gives ids shows where
     sent = {name: with_env(value) for name, value in headers.items()}
     keyed = any(looks_secret(name) for name in headers)
     with new_client(15.0, sent) as client:
@@ -348,9 +380,11 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
             "and that {PROMPT} replaced only your message.",
         )
     try:
-        reply_field = find_reply_field(response.json(), PROBE)
+        data = response.json()
     except ValueError:
-        reply_field = None
+        data = None
+    reply_field = find_reply_field(data, PROBE) if data is not None else None
+    session_reply = find_session_field(data) if session_field else None
     if reply_field is None:
         raise DetectionFailed(
             f"the bot at {shown} answered, but its answer was not found in: {_excerpt(response)}",
@@ -359,9 +393,10 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
         )
     target = TargetConfig(
         type="http", url=request.url, request_field=path, reply_field=reply_field,
-        extra_body=body, headers=headers,
+        extra_body=body, headers=headers, session_field=session_field,
+        session_reply_field=session_reply,
     )
-    return target, Detected(path, reply_field)
+    return target, Detected(path, reply_field, session_field, session_reply)
 
 
 def address_target(url: str, api_key_env: str | None) -> tuple[TargetConfig, Detected]:
