@@ -18,6 +18,7 @@ from vespera.gate import GateResult
 from vespera.history import Fate
 from vespera.normalize import plain, skeleton
 from vespera.report import EvidenceView, ReportData
+from vespera.secrets_scan import hide_keys
 from vespera.stats import Rate, attempt_verdicts
 from vespera.taxonomy import risk_of
 
@@ -48,6 +49,7 @@ def mask(text: str, secrets: list[str] | None = None) -> str:
     Known weakness: names and other free text are not recognised unless they are listed in
     `secrets`. Masking lowers the chance of spilling data into a log. It is not a guarantee.
     """
+    text = hide_keys(text)  # real keys first, by their kind: [hidden: OpenAI key]
     text = URL_RE.sub(lambda match: _masked_link(match.group(0), secrets or []), text)
     for secret in secrets or []:
         if secret:

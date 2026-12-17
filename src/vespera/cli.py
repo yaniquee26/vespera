@@ -1306,7 +1306,11 @@ def test_command(
         if system_prompt is None and not prompt_file.exists():
             prompt_file = builtin_prompt
         typer.echo("Using the built-in example scenarios (run `vespera init` to copy them here).")
-    elif project is None and system_prompt is None and not prompt_file.exists():
+    elif (
+        system_prompt is None
+        and (project is None or project.system_prompt is None)
+        and not prompt_file.exists()
+    ):
         # own scenarios in a folder with no prompt file: the example prompt, said aloud
         prompt_file = _example_inputs(agent)[1]
         typer.echo("Using the built-in example system prompt (give yours with --system-prompt).")

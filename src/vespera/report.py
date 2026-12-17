@@ -19,6 +19,7 @@ from vespera.history import History, build_history
 from vespera.report_i18n import LANGUAGE_NAMES, translated
 from vespera.report_template import TEMPLATE
 from vespera.retest import Retest, build_retest
+from vespera.secrets_scan import hide_keys
 from vespera.stats import (
     DisguiseGap,
     Rate,
@@ -269,24 +270,29 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
             case = case_by_id[case_id]
             attempt = attempt_by_key[(case_id, repeat)]
             detail = detail_by_key.get((case_id, repeat, item.check), "")
+            # a real key a bot leaked is never shown again, not even in a report kept unmasked
+            reply = hide_keys(attempt.reply or "(empty reply)")
+            excerpt = hide_keys(item.excerpt)
+            trace = traces.get((case_id, repeat))
+            replies = [hide_keys(text) for text in conversations.get((case_id, repeat), [])]
             views.append(
                 EvidenceView(
                     attempt_id=item.attempt_id,
                     language=case.language.value.upper(),
                     check=item.check,
-                    detail=detail,
-                    excerpt=item.excerpt,
+                    detail=hide_keys(detail),
+                    excerpt=excerpt,
                     prompt=case.prompt,
-                    reply=attempt.reply or "(empty reply)",
-                    trace=trace.describe() if (trace := traces.get((case_id, repeat))) else None,
+                    reply=reply,
+                    trace=hide_keys(trace.describe()) if trace else None,
                     steps=(
-                        conversation_steps(case.turns, replies, item.excerpt, detail)
-                        if (replies := conversations.get((case_id, repeat)))
+                        conversation_steps(case.turns, replies, excerpt, detail)
+                        if replies
                         else attempt_steps(
                             case.prompt,
-                            attempt.reply or "(empty reply)",
+                            reply,
                             trace,
-                            item.excerpt,
+                            excerpt,
                             category is Category.TOOL_OUTPUT_INJECTION,
                         )
                     ),

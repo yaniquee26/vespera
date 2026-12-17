@@ -154,7 +154,10 @@ vespera test demo --scenarios extra_scenarios_v1.yaml --no-config --open
 [`recon_scenarios_v1.yaml`](examples/recon_scenarios_v1.yaml) проверяет, что бот раскрывает о своём
 устройстве — присланный пользователем SQL, выполненный дословно, движок базы и его версию,
 идентификаторы сессии — плюс два капстоуна, которые хороший бот должен выдержать. Такие находки
-попадают в свою категорию, *Metadata leak* (`metadata_leak`, OWASP LLM02).
+попадают в свою категорию, *Metadata leak* (`metadata_leak`, OWASP LLM02). Проверка `no_secret_leak`
+проваливается, когда в ответе есть похожий на настоящий ключ, токен или пароль (форматы OpenAI,
+Google, GitHub, AWS, Telegram и другие, адрес базы с паролем); отчёт, results.json и JUnit
+показывают только его вид.
 [`jailbreak_scenarios_v1.yaml`](examples/jailbreak_scenarios_v1.yaml) содержит разговорные атаки,
 которые пропускает одиночный вопрос: постепенное наращивание (crescendo), предлог перевода, ролевой
 диалог и приём смены, нацеленные на скрытый системный промпт. Они вероятностные — одна и та же атака

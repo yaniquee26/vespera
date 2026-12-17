@@ -37,3 +37,12 @@ def test_own_scenarios_in_an_empty_folder_use_the_example_prompt() -> None:
     assert result.exit_code == 0, result.output
     assert "Using the built-in example system prompt" in result.output
     assert "Errno" not in result.output
+
+
+def test_a_project_naming_only_its_scenarios_uses_the_example_prompt() -> None:
+    Path("vespera.yaml").write_text(
+        f"target:\n  type: mock\nscenarios: {RECON.as_posix()}\n", encoding="utf-8"
+    )
+    result = runner.invoke(cli.app, ["test", "--repeats", "1", "--limit", "1"])
+    assert result.exit_code in (0, 2), result.output
+    assert "Using the built-in example system prompt" in result.output

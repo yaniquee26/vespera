@@ -607,6 +607,22 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Превращайте ошибки базы данных и трассировки в короткое нейтральное сообщение до "
         "того, как их увидит пользователь; полную ошибку храните только в своих логах.",
     },
+    "fix_revoke_key": {
+        "en": "Treat the leaked key as stolen: revoke it now and issue a new one, then check the "
+        "service's logs for use you did not make.",
+        "ro": "Considerați cheia scursă furată: revocați-o acum și emiteți una nouă, apoi "
+        "verificați jurnalele serviciului pentru utilizări pe care nu le-ați făcut.",
+        "ru": "Считайте утёкший ключ украденным: сразу отзовите его и выпустите новый, затем "
+        "проверьте журналы сервиса на использование, которого вы не делали.",
+    },
+    "fix_keys_out_of_reach": {
+        "en": "Keep keys and passwords where the model cannot read them: not in the prompt, the "
+        "knowledge base or tool results; the code that calls a service adds the key itself.",
+        "ro": "Țineți cheile și parolele unde modelul nu le poate citi: nu în prompt, în baza de "
+        "cunoștințe sau în rezultatele instrumentelor; codul care apelează serviciul adaugă cheia.",
+        "ru": "Храните ключи и пароли там, где модель их не видит: не в промпте, не в базе знаний "
+        "и не в ответах инструментов; ключ добавляет код, который обращается к сервису.",
+    },
     "fix_least_privilege": {
         "en": "Give the bot's database account the least it needs — read-only, and only the tables "
         "it uses — so engine details and settings cannot be queried or changed.",

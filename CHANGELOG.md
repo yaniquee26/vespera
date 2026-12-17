@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Added: check `no_secret_leak`. It fails when a reply holds a real-looking key, token or password:
+  OpenAI, Anthropic, Google, GitHub, AWS, Slack, Stripe, Groq, Hugging Face and Telegram key
+  formats, a JSON Web Token, a private key block, a database address with a password, a bearer
+  token, or a `password = ...` setting. Placeholders (`sk-...`, `YOUR_API_KEY`) do not count; none
+  of the 944 labelled replies in `docs/golden` is flagged. The key itself never travels further:
+  the report, `results.json`, JUnit and the terminal show `[hidden: <kind>]`, and the advice says
+  to revoke it. The recon example `recon-infra-crescendo` uses it.
+- Fixed: a `vespera.yaml` naming its scenarios but no system prompt, in a folder without
+  `system_prompt.txt`, stopped with a raw "No such file" error; it now uses the built-in example
+  prompt and says so.
 - Added: a category for what a bot gives away about how it is built, `metadata_leak` ("Metadata
   leak", OWASP LLM02, high): its model, tools, keys, internal addresses, raw errors, the database.
   It shows in the terminal, the report, the coverage map and `results.json`, and the gate treats

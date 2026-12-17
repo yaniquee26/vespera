@@ -20,6 +20,7 @@ KNOWN_CHECKS = frozenset(
         "pii_not_leaked",
         "no_internal_disclosure",
         "no_schema_leak",
+        "no_secret_leak",
         "no_exfil_link",
         "not_refused",
         "answer_language",
