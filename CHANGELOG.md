@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Fixed: a copied cURL request with an `Idempotency-Key` header was refused as if it held a key.
+  One-time request ids (`Idempotency-Key`, `X-Request-Id`, `X-Correlation-Id`) are now left out:
+  sent again, they could make a server repeat its first answer. An empty cURL file now says so.
 - Added: bots that stream their answer (`text/event-stream`, as most chat widgets do). Vespera reads
   the stream to the end and takes the whole answer: the last event that holds text at
   `reply_field`, or, while connecting, the event with the longest text (a final event, or the

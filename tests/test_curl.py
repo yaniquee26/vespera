@@ -87,7 +87,7 @@ def test_get_without_body() -> None:
     ("text", "words"),
     [
         ("wget http://h", "does not start with `curl`"),
-        ("", "does not start with `curl`"),
+        ("", "is empty"),
         ("curl 'http://h", "unmatched quotes"),
         ("curl http://h -H", "has no value"),
         ("curl http://a http://b", "two addresses"),
@@ -345,3 +345,8 @@ def test_init_saves_a_copied_request(monkeypatch: pytest.MonkeyPatch) -> None:
     assert project.target.request_field == "input.text"
     both = runner.invoke(cli.app, ["init", "--curl", "request.txt", "--url", URL, "--force"])
     assert both.exit_code == 1 and "not both" in both.output
+
+
+def test_an_empty_file_says_so() -> None:
+    with pytest.raises(CurlError, match="is empty"):
+        parse_curl("   \n")

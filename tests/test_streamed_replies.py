@@ -138,3 +138,12 @@ def test_a_short_answer_is_taken_from_the_known_place() -> None:
 
 def test_events_that_are_lists_are_measured_too() -> None:
     assert stream_answer(sse(["hi"], ["a longer answer"], 7)) == ["a longer answer"]
+
+
+@pytest.mark.usefixtures("bot")
+def test_one_time_request_ids_are_not_sent_again() -> None:
+    target, _ = detect.curl_target(
+        f"curl {URL} -H 'Idempotency-Key: 6f1c2a' -H 'X-Request-Id: r1' "
+        f"-H 'X-Widget: w1' -d '{{\"message\": \"{{PROMPT}}\"}}'"
+    )
+    assert target.headers == {"X-Widget": "w1"}

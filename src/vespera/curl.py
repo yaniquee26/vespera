@@ -111,7 +111,9 @@ def _option(word: str) -> tuple[str, str | None]:
 def parse_curl(text: str) -> CurlRequest:
     """The address, method, headers and body of a copied cURL command."""
     words = _words(text)
-    if not words or words[0].lower() not in ("curl", "curl.exe"):
+    if not words:
+        raise CurlError("the cURL file is empty: paste the copied request into it and save it")
+    if words[0].lower() not in ("curl", "curl.exe"):
         raise CurlError("the text does not start with `curl`: copy the request as cURL")
     url: str | None = None
     method: str | None = None

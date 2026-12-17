@@ -349,9 +349,11 @@ SECRET_TIP = (
     "Tip: copy the value into an environment variable (PowerShell: $env:MY_BOT_KEY = \"...\") "
     "and write $MY_BOT_KEY in its place in the file. Vespera never stores keys or cookies."
 )
-# headers a browser adds that say nothing about the bot, or that httpx sets by itself
+# headers a browser adds that say nothing about the bot, or that httpx sets by itself; and
+# one-time request ids: sent again, they could make a server repeat its first answer
 _DROPPED_HEADERS = {"content-length", "host", "accept-encoding", "connection", "content-type",
-                    "priority", "cache-control", "pragma"}
+                    "priority", "cache-control", "pragma", "idempotency-key", "x-idempotency-key",
+                    "x-request-id", "x-correlation-id"}
 
 
 def read_curl(source: str) -> str:
