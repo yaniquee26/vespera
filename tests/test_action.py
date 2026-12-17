@@ -93,6 +93,7 @@ def test_the_step_splits_one_line_at_spaces_and_several_lines_by_line(
     tools = tmp_path / "bin"
     tools.mkdir()
     (tools / "vespera").write_text(FAKE_VESPERA, encoding="utf-8", newline="\n")
+    (tools / "vespera").chmod(0o755)  # Linux runs only files marked executable
     (tools / "a.yaml").write_text("", encoding="utf-8")  # a pattern must not be expanded
     script = tmp_path / "step.sh"
     script.write_text(steps["test"]["run"], encoding="utf-8", newline="\n")
