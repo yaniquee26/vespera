@@ -36,7 +36,8 @@ The terminal gets a short summary: the verdict, the most serious findings and wh
 (`--details` prints every attempt). `vespera --help` lists the four main commands,
 `vespera help --all` every command.
 Your own bot needs only its address, on this computer (`localhost`) or on a server: Vespera sends
-one test question, finds where the bot takes the question and where its JSON answer is, and runs
+one test question, finds where the bot takes the question and where its JSON answer is (and the
+list of tools it called, if it gives one), and runs
 the built-in attacks in English, Romanian and Russian. Vespera itself always runs on your
 computer. A bot that needs a key gets it from an environment variable: `--api-key-env MY_BOT_KEY`.
 A bot that wants more (a session id, a nested body, its own headers): copy one chat request from

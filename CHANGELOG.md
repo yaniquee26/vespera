@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Improved: a bot that lists the tools it called in its answer (`actions`, `tool_calls`,
+  `tools_used`, ...) is connected with that list found by itself, by address, by cURL and in the
+  `vespera init` questions, so what it does is checked without editing `vespera.yaml`.
 - Added: conversations with a bot that hands out the conversation id itself. New
   `target.session_reply_field` (with `session_field`): the first message goes without an id, and
   the id from the bot's first answer is sent with the rest of that conversation (text or number).

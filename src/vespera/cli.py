@@ -897,8 +897,8 @@ def init(
         found_target, found = curl_target(read_curl(curl))
         typer.echo(_found_line(found))
         settings = found_target.model_dump(
-            include={"type", "url", "request_field", "reply_field", "extra_body", "headers",
-                     "session_field", "session_reply_field"},
+            include={"type", "url", "request_field", "reply_field", "actions_field",
+                     "extra_body", "headers", "session_field", "session_reply_field"},
             exclude_none=True,
         )
         config_text, key_env = _project_yaml(_project_settings(settings)), None
@@ -917,7 +917,8 @@ def init(
         found_target, found = address_target(url, api_key_env)
         typer.echo(_found_line(found))
         settings = found_target.model_dump(
-            include={"type", "url", "request_field", "reply_field", "api_key_env"},
+            include={"type", "url", "request_field", "reply_field", "actions_field",
+                     "api_key_env"},
             exclude_none=True,
         )
         config_text, key_env = _project_yaml(_project_settings(settings)), None
@@ -1050,6 +1051,8 @@ def _ask_target() -> dict[str, object]:
     else:
         typer.echo(_found_line(found))
         target["request_field"], target["reply_field"] = found.request_field, found.reply_field
+        if found.actions_field:
+            target["actions_field"] = found.actions_field
     if key_env:
         target["api_key_env"] = key_env
     return target
@@ -1060,6 +1063,11 @@ def _found_line(found: Detected) -> str:
         f'  The question goes in "{found.request_field}", '
         f'the answer comes back in "{found.reply_field}".'
     )
+    if found.actions_field:
+        line += (
+            f'\n  The bot lists the tools it called in "{found.actions_field}": what it does is '
+            "checked too."
+        )
     if found.session_reply_field:
         line += (
             f'\n  The bot gives a conversation id in "{found.session_reply_field}"; '

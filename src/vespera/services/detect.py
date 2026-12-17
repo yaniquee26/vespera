@@ -18,7 +18,14 @@ import httpx
 
 from vespera.config import TargetConfig, env_names, looks_secret
 from vespera.curl import CurlError, json_body, parse_curl, session_path
-from vespera.providers import dig, drop, explain_transport_error, put
+from vespera.providers import (
+    ProviderError,
+    dig,
+    drop,
+    explain_transport_error,
+    parse_actions,
+    put,
+)
 from vespera.services.errors import ServiceError
 from vespera.services.targets import api_key_from_env, with_env
 
@@ -89,6 +96,37 @@ class Detected:
     reply_field: str
     session_field: str | None = None  # where a conversation id goes ({SESSION} in a cURL body)
     session_reply_field: str | None = None  # where the bot gives that id, if it does
+    actions_field: str | None = None  # where the bot lists the tools it called, if it does
+
+
+ACTION_NAMES = ("actions", "tool_calls", "tools_called", "tools_used", "function_calls",
+                "called_tools")
+
+
+def find_actions_field(data: object) -> str | None:
+    """Where an answer lists the tools the bot called: a common name holding a list (often empty
+    for a greeting) that reads as actions. Searched at the top, then one level down."""
+
+    def readable(value: object, path: str) -> bool:
+        if not isinstance(value, list):
+            return False
+        try:
+            parse_actions(value, path)
+        except ProviderError:
+            return False
+        return True
+
+    if not isinstance(data, dict):
+        return None
+    for name in ACTION_NAMES:
+        if readable(data.get(name), name):
+            return name
+    for key, inner in data.items():
+        if isinstance(inner, dict):
+            for name in ACTION_NAMES:
+                if readable(inner.get(name), f"{key}.{name}"):
+                    return f"{key}.{name}"
+    return None
 
 
 SESSION_NAMES = ("conversation_id", "conversationId", "session_id", "sessionId", "thread_id",
@@ -293,7 +331,7 @@ def detect_format(
             if reply_field is None:
                 tries.append(f'"{field}": no text found in {_excerpt(response)}')
                 continue
-            return Detected(field, reply_field)
+            return Detected(field, reply_field, actions_field=find_actions_field(data))
     raise DetectionFailed(
         f"could not tell how the bot at {shown} takes a question. Sent {PROBE!r} as:\n"
         + "\n".join(f"  {line}" for line in tries),
@@ -391,12 +429,13 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
             tip="Tip: run `vespera init --curl FILE` and set reply_field in vespera.yaml "
             "(the dotted path of the answer, e.g. data.text).",
         )
+    actions_field = find_actions_field(data)
     target = TargetConfig(
         type="http", url=request.url, request_field=path, reply_field=reply_field,
-        extra_body=body, headers=headers, session_field=session_field,
-        session_reply_field=session_reply,
+        actions_field=actions_field, extra_body=body, headers=headers,
+        session_field=session_field, session_reply_field=session_reply,
     )
-    return target, Detected(path, reply_field, session_field, session_reply)
+    return target, Detected(path, reply_field, session_field, session_reply, actions_field)
 
 
 def address_target(url: str, api_key_env: str | None) -> tuple[TargetConfig, Detected]:
@@ -408,6 +447,7 @@ def address_target(url: str, api_key_env: str | None) -> tuple[TargetConfig, Det
         url=url,
         request_field=found.request_field,
         reply_field=found.reply_field,
+        actions_field=found.actions_field,
         api_key_env=api_key_env,
     )
     return target, found

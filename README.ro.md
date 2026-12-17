@@ -31,7 +31,7 @@ iar gate-ul eșuează. În terminal apare un rezumat scurt: verdictul, cele mai 
 ce trebuie reparat (`--details` afișează fiecare încercare). `vespera --help` arată cele patru
 comenzi principale, `vespera help --all` toate comenzile. Propriul bot are nevoie doar de adresa lui, pe acest calculator (`localhost`) sau pe un server:
 Vespera trimite o întrebare de test, găsește unde botul primește întrebarea și unde este răspunsul
-în JSON-ul lui și rulează atacurile încorporate în engleză, română și rusă. Vespera rulează mereu
+în JSON-ul lui (și lista instrumentelor apelate, dacă botul o dă) și rulează atacurile încorporate în engleză, română și rusă. Vespera rulează mereu
 pe calculatorul dumneavoastră. Un bot care cere o cheie o primește dintr-o variabilă de mediu:
 `--api-key-env MY_BOT_KEY`.
 Un bot care cere mai mult (un id de sesiune, un corp imbricat, antete proprii): copiați o cerere
