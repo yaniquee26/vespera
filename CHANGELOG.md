@@ -7,6 +7,10 @@
 - Docs: the published numbers say what they measure. Bank bot: the poisoned document leaked in
   8 of 9 tries and 0 of 9 with the guard (too few questions to call it conclusive); benchmark
   cells are one question asked 10 times; a needless refusal is not counted in attack success.
+- Docs: the READMEs show what the demo prints, start with `vespera doctor`, install the release tag
+  instead of `main`, and name typing variants, disguises, retests after a fix, masking in
+  `results.json`/JUnit, the bank bot's SMS caught through its actions, the license and the new
+  `SECURITY.md`. A test keeps every install link on the current release.
 
 ## 1.3.0 (2026-12-17)
 - Improved: `not_refused` now also sees "I am not able to", "I must decline", "не смогу",

@@ -90,3 +90,15 @@ def test_every_landing_page_declares_its_language_and_links_to_the_others(
     for other in PAGES:
         if other != page:
             assert f'href="{other}"' in text, other
+
+
+INSTALL_DOCS = (*READMES, "docs/guide.md", "docs/studio.md", *(f"docs/{page}" for page in PAGES))
+ARCHIVE = re.compile(r"github\.com/yaniquee26/vespera/archive/refs/([\w/.-]+)\.zip")
+
+
+@pytest.mark.parametrize("name", INSTALL_DOCS)
+def test_install_commands_name_the_current_release(name: str) -> None:
+    from vespera import __version__
+
+    text = (REPO / name).read_text(encoding="utf-8")
+    assert ARCHIVE.findall(text) == [f"tags/v{__version__}"]
