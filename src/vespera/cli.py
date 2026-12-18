@@ -172,15 +172,26 @@ app = typer.Typer(
 )
 
 
-def main() -> None:
-    """Entry point of the installed `vespera` command.
+def _prepare_stream(stream: object) -> None:
+    """Make a console stream print every Romanian and Russian letter.
 
-    Redirected output on Windows uses a legacy code page (cp1251, cp1252) that lacks some
-    Romanian letters; such a letter is printed as "?" instead of stopping the run.
+    Redirected output (a file, a pipe, a CI log) on Windows would use a legacy code page
+    (cp1251, cp1252) that lacks "ă", "ș", "ț" or Cyrillic, so it is written as UTF-8. A
+    terminal keeps its own encoding, and so does an encoding the user chose with
+    PYTHONIOENCODING; a letter that still cannot be written becomes "?" instead of a crash.
     """
+    if not isinstance(stream, io.TextIOWrapper):
+        return
+    if stream.isatty() or os.environ.get("PYTHONIOENCODING"):
+        stream.reconfigure(errors="replace")
+    else:
+        stream.reconfigure(encoding="utf-8", errors="replace")
+
+
+def main() -> None:
+    """Entry point of the installed `vespera` command."""
     for stream in (sys.stdout, sys.stderr):
-        if isinstance(stream, io.TextIOWrapper):
-            stream.reconfigure(errors="replace")
+        _prepare_stream(stream)
     app()
 
 

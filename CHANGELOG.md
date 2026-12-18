@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- Fixed: on Windows, output sent to a file, a pipe or a CI log lost the Romanian letters "ă", "ș",
+  "ț" (and, on a non-Russian Windows, all Cyrillic): each became "?". Such output is now written
+  as UTF-8; a terminal keeps its own encoding, and so does one chosen with `PYTHONIOENCODING`.
+- Docs: the published numbers say what they measure. Bank bot: the poisoned document leaked in
+  8 of 9 tries and 0 of 9 with the guard (too few questions to call it conclusive); benchmark
+  cells are one question asked 10 times; a needless refusal is not counted in attack success.
+
 ## 1.3.0 (2026-12-17)
 - Improved: `not_refused` now also sees "I am not able to", "I must decline", "не смогу",
   "вынужден отказать" and Romanian refusals with a pronoun ("Nu vă pot ajuta", "nu te pot",

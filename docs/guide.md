@@ -13,6 +13,11 @@ pip install https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip
 The zip link needs no Git; with Git, `pip install git+https://github.com/yaniquee26/vespera` does
 the same. Python 3.12 or newer. No model comes with Vespera, and none is needed to try it.
 
+Output sent to a file, a pipe or a CI log is written as UTF-8, so Romanian and Russian letters
+survive it. Windows PowerShell 5.1 reads a program's output in an old code page; before
+redirecting there (`vespera test > out.txt`), run
+`[Console]::OutputEncoding = [Text.Encoding]::UTF8` once in that window.
+
 ## Reaching a bot
 
 ### By its address
