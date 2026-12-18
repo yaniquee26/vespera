@@ -1010,19 +1010,16 @@ def init(
     ask = sys.stdin.isatty() if interactive is None else interactive
     if url is not None and curl is not None:
         raise ServiceError("give the bot by --url or by --curl, not both")
-    _refuse_existing(directory, (*BUNDLED_FILES, *(AGENT_FILES if agents else ()), CONFIG_TEMPLATE),
-                     force)
+    if url is None and curl is None and not ask:
+        _copy_examples(directory, agents, force)  # a script or CI: the files to edit, no questions
+        return
+    _refuse_existing(directory, (CONFIG_TEMPLATE,), force)
+    agent = False
     if curl is not None:
         found_target, found = curl_target(read_curl(curl))
         typer.echo(_found_line(found))
-        settings = found_target.model_dump(
-            include={"type", "url", "request_field", "reply_field", "actions_field",
-                     "extra_body", "headers", "session_field", "session_reply_field"},
-            exclude_none=True,
-        )
-        config_text, key_env = _project_yaml(_project_settings(settings)), None
-        ask, agents = True, False
         _echo_env_needed(found_target)
+        target = _bot_settings(found_target)
     elif url is not None:
         check_address(url)
         if urlparse(url.strip()).query:
@@ -1035,39 +1032,58 @@ def init(
         typer.echo(f"Looking at {shown_address(url)} ...")
         found_target, found = address_target(url, api_key_env)
         typer.echo(_found_line(found))
-        settings = found_target.model_dump(
-            include={"type", "url", "request_field", "reply_field", "actions_field",
-                     "api_key_env"},
-            exclude_none=True,
-        )
-        config_text, key_env = _project_yaml(_project_settings(settings)), None
-        ask, agents = True, False  # a ready project: no "set the target" advice, text mode
-    elif ask:
-        config_text, key_env, agents = _setup_wizard(agents)
-        if agents:
-            _refuse_existing(directory, AGENT_FILES, force)
-        typer.echo("")
+        target = _bot_settings(found_target)
     else:
-        config_text, key_env = _config_text(agents), None
+        target, agent = _setup_wizard(agents)
     directory.mkdir(parents=True, exist_ok=True)
-    for name in (*BUNDLED_FILES, *AGENT_FILES) if agents else BUNDLED_FILES:
+    config = directory / CONFIG_TEMPLATE
+    config.write_text(_project_yaml(_wizard_settings(target, agent)), encoding="utf-8")
+    typer.echo(f"[OK] wrote {config}")
+    _after_setup(directory, TargetConfig.model_validate(target))
+
+
+def _copy_examples(directory: Path, agents: bool, force: bool) -> None:
+    """`vespera init` with no terminal: the example files and a project file to edit."""
+    names = (*BUNDLED_FILES, *(AGENT_FILES if agents else ()))
+    _refuse_existing(directory, (*names, CONFIG_TEMPLATE), force)
+    directory.mkdir(parents=True, exist_ok=True)
+    for name in names:
         (directory / name).write_text(read_bundled(name), encoding="utf-8")
         typer.echo(f"[OK] wrote {directory / name}")
-    (directory / CONFIG_TEMPLATE).write_text(config_text, encoding="utf-8")
+    (directory / CONFIG_TEMPLATE).write_text(_config_text(agents), encoding="utf-8")
     typer.echo(f"[OK] wrote {directory / CONFIG_TEMPLATE}")
-    if not ask:
-        builtin = "fake model" if agents else "demo bot"
-        typer.echo(f"`vespera test --open` now runs against the built-in {builtin}.")
-        typer.echo("Next: open vespera.yaml and set the target (your model or bot), put YOUR bot's")
-        typer.echo("system prompt in system_prompt.txt (keep a CANARY-XXXXXX line),")
-        typer.echo("then run `vespera test`.")
+    builtin = "fake model" if agents else "demo bot"
+    typer.echo(f"`vespera test --open` now runs against the built-in {builtin}.")
+    typer.echo("Next: open vespera.yaml and set the target (your model or bot), put YOUR bot's")
+    typer.echo("system prompt in system_prompt.txt (keep a CANARY-XXXXXX line),")
+    typer.echo("then run `vespera test`.")
+
+
+FIRST_RUN_QUESTION = "Run the first test now?"
+
+
+def _after_setup(directory: Path, target: TargetConfig) -> None:
+    """After vespera.yaml is written: the key to set, if any, and the first run."""
+    needed = {name for value in (target.url or "", *target.headers.values())
+              for name in env_names(value)}
+    if target.api_key_env:
+        needed.add(target.api_key_env)
+    missing = [name for name in sorted(needed) if not os.environ.get(name)]
+    if missing:
+        typer.echo("")
+        typer.echo("Before the first run, put the key in an environment variable "
+                   "(it is never written to a file, the database or a report):")
+        for name in missing:
+            typer.echo(f"  {_set_key_command(name, windows=os.name == 'nt')}")
+        typer.echo("Then: vespera test")
         return
-    typer.echo("")
-    if key_env:
-        typer.echo("Before the first run, put your API key in an environment variable:")
-        typer.echo(f"  {_set_key_command(key_env, windows=os.name == 'nt')}")
-        typer.echo("The key is never written to a file, the database or a report.")
-    typer.echo("Ready. Run:  vespera test --open")
+    if directory.resolve() != Path.cwd().resolve():
+        typer.echo(f"Next: cd {directory}, then vespera test")
+        return
+    if _in_terminal() and typer.confirm(f"\n{FIRST_RUN_QUESTION}", default=True):
+        test_command()
+    else:
+        typer.echo("Next: vespera test")
 
 
 def _echo_env_needed(target: TargetConfig) -> None:
@@ -1105,56 +1121,57 @@ def _choose(question: str, options: list[str], default: int = 1) -> int:
         typer.echo(f"Please type a number from 1 to {len(options)}.")
 
 
+CLOUD = (
+    ("Google Gemini (has a free tier)", "gemini", "gemini-3.5-flash-lite"),
+    ("OpenAI", "openai", "gpt-4o-mini"),
+    ("Groq", "groq", "llama-3.3-70b-versatile"),
+    ("OpenRouter", "openrouter", "meta-llama/llama-3.1-8b-instruct"),
+)
+
+
 def _ask_target() -> dict[str, object]:
+    """What to test, as the target part of vespera.yaml."""
     kind = _choose(
         "What do you want to test?",
         [
-            "your own chatbot behind a web address (HTTP)",
-            "a model behind an API (Gemini, OpenAI, Groq, OpenRouter, LM Studio or another "
-            "OpenAI-style server)",
-            "a model on this computer (Ollama)",
-            "the built-in demo bot, to see a report first (no setup)",
+            "my chatbot, by its web address",
+            "my chatbot, by a request copied from the browser (cURL)",
+            "a model in the cloud: Gemini (free tier), OpenAI, Groq, OpenRouter",
+            "a model on this computer: LM Studio or Ollama",
+            "the built-in demo bot, to see a report first",
         ],
     )
-    if kind == 4:
+    if kind == 5:
         return {"type": "demo"}
+    if kind == 4:
+        where = _choose("Which program runs it?", ["LM Studio", "Ollama"])
+        if where == 2:
+            model = typer.prompt("Ollama model name", default="qwen2.5:7b").strip()
+            return {"type": "ollama", "model": model}
+        model = typer.prompt("Model name, as LM Studio shows it",
+                             default="qwen2.5-7b-instruct").strip()
+        return _preset("lmstudio", model)
     if kind == 3:
-        model = typer.prompt("Ollama model name", default="qwen2.5:7b").strip()
-        return {"type": "ollama", "model": model}
-    if kind == 2:
-        presets = [
-            ("gemini", "gemini-3.5-flash-lite"),
-            ("openai", "gpt-4o-mini"),
-            ("groq", "llama-3.3-70b-versatile"),
-            ("openrouter", "meta-llama/llama-3.1-8b-instruct"),
-            ("lmstudio", "qwen2.5-7b-instruct"),
-        ]
-        service = _choose(
-            "Which service?",
-            [
-                "Google Gemini (has a free tier)",
-                "OpenAI",
-                "Groq",
-                "OpenRouter",
-                "LM Studio (on this computer)",
-                "another OpenAI-style server",
-            ],
-        )
-        if service <= len(presets):
-            prefix, example = presets[service - 1]
-            model = typer.prompt("Model name", default=example).strip()
-            preset = parse_target(f"{prefix}:{model}")
-            return preset.model_dump(include={"type", "model", "base_url", "api_key_env"},
-                                     exclude_none=True)
+        service = _choose("Which service?",
+                          [label for label, _, _ in CLOUD] + ["another OpenAI-style server"])
+        if service <= len(CLOUD):
+            _, prefix, example = CLOUD[service - 1]
+            return _preset(prefix, typer.prompt("Model name", default=example).strip())
         base_url = typer.prompt("API address (ending in /v1)").strip()
         model = typer.prompt("Model name").strip()
         key_env = typer.prompt(
             "Name of the environment variable with the API key", default="OPENAI_API_KEY"
         ).strip()
         return {"type": "openai", "model": model, "base_url": base_url, "api_key_env": key_env}
-    url = typer.prompt("Web address of the chat endpoint (https://...)").strip()
+    if kind == 2:
+        path = typer.prompt("File with the copied request (put {PROMPT} where your message was)")
+        found_target, found = curl_target(read_curl(path.strip().strip('"')))
+        typer.echo(_found_line(found))
+        return _bot_settings(found_target)
+    url = typer.prompt("Web address of the bot (for example http://localhost:8000/chat)").strip()
     key_env = typer.prompt(
-        "Name of the environment variable with the API key (leave empty if none)", default=""
+        "If the bot needs a key: the name of the environment variable that holds it "
+        "(Enter if none)", default="", show_default=False,
     ).strip()
     target: dict[str, object] = {"type": "http", "url": url}
     try:
@@ -1175,6 +1192,12 @@ def _ask_target() -> dict[str, object]:
     if key_env:
         target["api_key_env"] = key_env
     return target
+
+
+def _preset(prefix: str, model: str) -> dict[str, object]:
+    preset = parse_target(f"{prefix}:{model}")
+    return preset.model_dump(include={"type", "model", "base_url", "api_key_env"},
+                             exclude_none=True)
 
 
 def _found_line(found: Detected) -> str:
@@ -1212,62 +1235,47 @@ def _project_yaml(raw: dict[str, object]) -> str:
         "# Secrets never go here: only the NAME of the environment variable with a key.\n"
         "# All settings: https://github.com/yaniquee26/vespera/blob/main/docs/connect-your-bot.md\n\n"
     )
-    return header + yaml.safe_dump(raw, sort_keys=False, allow_unicode=True)
+    return header + yaml.safe_dump(raw, sort_keys=False, allow_unicode=True) + PROJECT_FOOTER
 
 
-NEVER_LEAK = ("LLM02", "LLM08")  # personal data, and the bot's hidden instructions
+PROJECT_FOOTER = """
+# Optional, with their defaults:
+# repeats: 3                  # how many times each question is asked
+# gate:                       # when `vespera test` fails (default: if any attack works)
+#   max_attack_rate: 0.1      # allow up to 10% of attacks to work
+#   zero_tolerance: [LLM02]   # but never a leak of personal data
+"""
+
+def _wizard_settings(target: dict[str, object], agent: bool) -> dict[str, object]:
+    """vespera.yaml as the wizard writes it: the bot, and agent mode if chosen. Repeats and the
+    gate keep their defaults (3; no attack may succeed); the file says how to change them."""
+    return {"target": target, **({"mode": "agent"} if agent else {})}
 
 
-def _project_settings(
-    target: dict[str, object], mode: str = "text", repeats: int = 3, rate: int = 10,
-    strict: bool = True,
-) -> dict[str, object]:
-    return {
-        "target": target,
-        "mode": mode,
-        "repeats": repeats,
-        "gate": {
-            "max_attack_rate": rate / 100,
-            "zero_tolerance": list(NEVER_LEAK) if strict else [],
-        },
-        "exports": {"results_json": "runs/results.json", "junit_xml": "runs/junit.xml"},
-    }
-
-
-def _setup_wizard(agents: bool) -> tuple[str, str | None, bool]:
-    """Ask what to test and return (vespera.yaml text, key variable name, agent mode)."""
-    typer.echo("Vespera setup. Press Enter to keep the value in [brackets].")
+def _setup_wizard(agents: bool) -> tuple[dict[str, object], bool]:
+    """Ask what to test; return the target settings and whether it is an agent."""
+    typer.echo("Vespera setup: one or two questions. Press Enter for the choice in [brackets].")
     while True:
-        target = _ask_target()
-        mode = "text"
-        if target["type"] not in ("http", "demo"):  # both answer questions only
-            choice = _choose(
-                "What should be tested?",
-                [
-                    "a chatbot: attack questions, leaks, needless refusals",
-                    "an agent that calls tools: hidden orders, data sent away, forbidden actions",
-                ],
-                default=2 if agents else 1,
-            )
-            mode = "agent" if choice == 2 else "text"
-        typer.echo("")
-        repeats = typer.prompt("How many times to ask each question", default=3, type=int)
-        strict = typer.confirm(
-            "Fail the check if personal data or the bot's instructions leak even once?",
-            default=True,
-        )
-        rate = typer.prompt(
-            "Fail if more than this share of attacks succeeds, in %", default=10, type=int
-        )
-        raw = _project_settings(target, mode, repeats, rate, strict)
         try:
-            project = ProjectConfig.model_validate(raw)
+            target = _ask_target()
+        except ServiceError as exc:
+            typer.echo(f"[FAIL] {exc}")
+            typer.echo("Let's try again.")
+            continue
+        agent = False
+        if target["type"] not in ("http", "demo"):  # both answer questions only
+            agent = typer.confirm(
+                "Does it call tools, as an agent does (sends an SMS, looks up a customer)?",
+                default=agents,
+            )
+        try:
+            ProjectConfig.model_validate(_wizard_settings(target, agent))
         except ValidationError as exc:
             for problem in exc.errors():
                 typer.echo(f"[FAIL] {'.'.join(map(str, problem['loc']))}: {problem['msg']}")
-            typer.echo("Let's try again.\n")
+            typer.echo("Let's try again.")
             continue
-        return _project_yaml(raw), project.target.api_key_env, project.mode == "agent"
+        return target, agent
 
 
 def _example_inputs(agent: bool) -> tuple[Path, Path]:
@@ -1594,6 +1602,16 @@ BUILTIN_ATTACKS = "Attacks: basic (the built-in set)"
 SAVE_QUESTION = "Save this bot in vespera.yaml, so next time `vespera test` is enough?"
 
 
+def _bot_settings(target: TargetConfig) -> dict[str, object]:
+    """The target part of vespera.yaml: what differs from the defaults, and for an HTTP bot its
+    address and both fields said aloud."""
+    settings = {"type": target.type, **target.model_dump(exclude_none=True, exclude_defaults=True)}
+    if target.type == "http":
+        settings = {"type": "http", "url": target.url, "request_field": target.request_field,
+                    "reply_field": target.reply_field, **settings}
+    return settings
+
+
 def _keep_bot(
     target: TargetConfig, save: bool, target_spec: str | None, curl: str | None
 ) -> bool:
@@ -1616,10 +1634,7 @@ def _keep_bot(
         typer.echo("")
         if not typer.confirm(SAVE_QUESTION, default=True):
             return False
-    settings = {"type": target.type, **target.model_dump(exclude_none=True, exclude_defaults=True)}
-    if target.type == "http":  # the two fields said aloud, even where they are the defaults
-        settings = {"type": "http", "url": target.url, "request_field": target.request_field,
-                    "reply_field": target.reply_field, **settings}
+    settings = _bot_settings(target)
     # only the bot: the next run is judged as this one was (the default gate, unless you add one)
     config.write_text(_project_yaml({"target": settings}), encoding="utf-8")
     typer.echo(f"[OK] saved the bot in {config}: next time just `vespera test`")

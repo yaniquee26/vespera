@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Simpler `vespera init`: one or two questions (what to test, then the model), no questions about
+  repeats or the gate (they keep their defaults, and `vespera.yaml` shows how to change them). New
+  choices: a request copied from the browser (cURL) and LM Studio next to Ollama. It writes only
+  `vespera.yaml` (the built-in attacks are used) and, in a terminal, offers to run the first test.
+  `init --url` and `init --curl` also write only `vespera.yaml`. In scripts and CI, `vespera init`
+  still copies the example files to edit.
 - New: a shorter path. `vespera` alone prints a start screen (what this folder holds, the saved
   bot, the commands to type next) instead of the help. Attacks go by one word:
   `vespera test leak`, `inject`, `recon`, `extra`, `basic` or `all`. After a run on a bot given by

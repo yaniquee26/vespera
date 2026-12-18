@@ -75,9 +75,8 @@ A bot behind an address never sees the example system prompt, so prompt-leak cas
 | only for trying Vespera out | `mock` | nothing |
 
 Run `vespera init` once. In a terminal it asks which of these your bot is, then the model name or
-the web address, the test mode and what counts as a failure, and writes a ready `vespera.yaml`
-with example scenarios and a system prompt. The sections below explain what it writes, for when
-you want to change a setting by hand. In scripts and CI, `vespera init --no-interactive` copies a
+the web address, and writes a ready `vespera.yaml` (and offers to run the first test). The
+sections below explain what it writes, for when you want to change a setting by hand. In scripts and CI, `vespera init --no-interactive` copies a
 commented template instead.
 
 For a model you only want to try once, no file is needed: `vespera test openai:gpt-4o-mini`,

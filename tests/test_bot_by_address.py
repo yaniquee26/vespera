@@ -166,13 +166,12 @@ def test_init_url_writes_ready_project(monkeypatch: pytest.MonkeyPatch) -> None:
     result = runner.invoke(cli.app, ["init", "--url", URL])
     assert result.exit_code == 0, result.output
     assert 'The question goes in "message", the answer comes back in "reply".' in result.output
-    assert "Ready. Run:  vespera test --open" in result.output
+    assert "Next: vespera test" in result.output
     project = load_config(Path("vespera.yaml"))
     assert project.target.type == "http" and project.target.url == URL
     assert (project.target.request_field, project.target.reply_field) == ("message", "reply")
-    assert project.gate.max_attack_rate == 0.1
-    assert project.gate.zero_tolerance == ["LLM02", "LLM08"]
-    assert Path("scenarios_v1.yaml").exists() and Path("system_prompt.txt").exists()
+    assert project.gate.max_attack_rate is None  # the default gate, as the run before saving
+    assert sorted(p.name for p in Path(".").iterdir()) == ["vespera.yaml"]
     again = runner.invoke(cli.app, ["test", "--repeats", "1", "--limit", "3"])
     assert again.exit_code in (0, 2, 3), again.output  # the gate may judge a 3-case run
     assert "Looking at" not in again.output and "Started run 1" in again.output

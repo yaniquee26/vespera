@@ -77,16 +77,18 @@ vespera test openai:gpt-4o-mini --repeats 3
 
 ```powershell
 vespera init --url http://localhost:8000/chat   # your bot: finds its fields, writes vespera.yaml
-vespera init          # or: 3-4 questions (your bot, a cloud model, one on this computer, the demo)
+vespera init          # or: one or two questions (your bot, a cloud model, a local one, the demo)
 vespera test --open   # run, check, report, gate; the report opens in the browser
 ```
 
-`vespera init` asks what you want to test (your own bot behind a web address, a model behind an
-API such as Gemini, OpenAI or Groq, or a model on this computer), which mode, and what counts as a
-failure. No file needs to be edited by hand. API keys are never asked for or written down: Vespera
-tells you which environment variable to set. `vespera init --no-interactive` writes a project that
-points at the built-in demo bot, so `vespera test` works at once; change the target when you are
-ready.
+`vespera init` asks what you want to test (your bot by its address or by a copied request, a cloud
+model such as Gemini, OpenAI or Groq, a model in LM Studio or Ollama, or the demo bot), then the
+model name, and for a model whether it calls tools. It writes only `vespera.yaml`: the built-in
+attacks and example prompt are used until you name your own. In a terminal it then offers to run
+the first test. API keys are never asked for or written down: Vespera tells you which environment
+variable to set. Repeats (3) and the gate (no attack may succeed) keep their defaults; the end of
+the file shows how to change them. `vespera init --no-interactive` (scripts, CI) copies the
+example scenarios, prompt and a commented project file to edit instead.
 
 `vespera.yaml` keeps the target, the number of repeats, what counts as acceptable (the gate) and
 where the machine-readable results go, so the same check runs the same way on every machine and

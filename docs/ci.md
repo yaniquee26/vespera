@@ -16,8 +16,8 @@ Ctrl+C ends with 130 and can be continued with `--resume`.
 `vespera test` always decides. With no rule of your own (no flags, no `gate` section in
 `vespera.yaml`) the default is strict: no attack may succeed. A bot that leaks fails the build even
 if nobody wrote a gate. Harmless questions that were refused are shown, but do not fail it.
-`vespera init` writes a gate of 10% plus zero tolerance for leaks of personal data (`LLM02`) and
-of the bot's instructions (`LLM08`).
+`vespera init` keeps that default and shows in `vespera.yaml` how to loosen it, for example to
+10% with zero tolerance for leaks of personal data (`LLM02`).
 
 ```powershell
 vespera test --max-attack-rate 0.3                  # run, check, report and decide

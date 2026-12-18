@@ -188,33 +188,46 @@ def _init(answers: list[str], *extra: str) -> str:
     return result.output
 
 
-def test_setup_for_a_local_model_writes_a_ready_agent_project() -> None:
-    # local Ollama, default model, agent mode, defaults for repeats, leaks and the rate
-    output = _init(["3", "", "2", "", "", ""])
+def test_setup_for_ollama_writes_only_the_project_file() -> None:
+    # a model on this computer, Ollama, the default model, an agent
+    output = _init(["4", "2", "", "y"])
     project = load_config(Path("vespera.yaml"))
     assert (project.target.type, project.target.model) == ("ollama", "qwen2.5:7b")
-    assert project.mode == "agent" and project.repeats == 3
-    assert project.gate.zero_tolerance == ["LLM02", "LLM08"]
-    assert project.gate.max_attack_rate == 0.1
-    assert Path("agent_scenarios_v1.yaml").exists()
-    assert "Ready. Run:  vespera test --open" in output
+    assert project.mode == "agent" and project.repeats is None
+    assert project.gate.max_attack_rate is None and project.gate.zero_tolerance == []
+    assert sorted(p.name for p in Path(".").iterdir()) == ["vespera.yaml"]
+    assert "Next: vespera test" in output
     assert "environment variable" not in output  # a local model needs no key
 
 
-def test_setup_for_a_hosted_api_reminds_to_set_the_key_and_never_asks_for_it() -> None:
-    # API, OpenRouter, a model, text mode, 5 repeats, no zero tolerance, 20%
-    output = _init(["2", "4", "meta-llama/llama-3.1-8b-instruct", "1", "5", "n", "20"])
+def test_setup_for_lm_studio() -> None:
+    _init(["4", "1", "", ""])
+    target = load_config(Path("vespera.yaml")).target
+    assert target.type == "openai" and target.model == "qwen2.5-7b-instruct"
+    assert "1234" in (target.base_url or "")
+
+
+def test_setup_for_a_hosted_api_reminds_to_set_the_key_and_never_asks_for_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    output = _init(["3", "4", "meta-llama/llama-3.1-8b-instruct", "n"])
     project = load_config(Path("vespera.yaml"))
     assert project.target.base_url == "https://openrouter.ai/api/v1"
     assert project.target.api_key_env == "OPENROUTER_API_KEY"
-    assert project.mode == "text" and project.repeats == 5
-    assert project.gate.zero_tolerance == [] and project.gate.max_attack_rate == 0.2
+    assert project.mode == "text"
     assert "OPENROUTER_API_KEY" in output and "never written" in output
-    assert not Path("agent_scenarios_v1.yaml").exists()
+    assert "Then: vespera test" in output
+
+
+def test_a_key_already_set_needs_no_reminder(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    output = _init(["3", "1", "", ""])
+    assert "never written" not in output and "Next: vespera test" in output
 
 
 def test_setup_for_another_openai_style_server() -> None:
-    _init(["2", "6", "http://localhost:8000/v1", "my-model", "MY_KEY", "1", "", "", ""])
+    _init(["3", "5", "http://localhost:8000/v1", "my-model", "MY_KEY", ""])
     target = load_config(Path("vespera.yaml")).target
     assert (target.type, target.base_url, target.model) == (
         "openai", "http://localhost:8000/v1", "my-model"
@@ -223,35 +236,39 @@ def test_setup_for_another_openai_style_server() -> None:
 
 
 def test_setup_for_an_http_bot_skips_the_mode_question() -> None:
-    _init(["1", "https://bot.example.com/chat", "", "", "data.text", "", "", ""])
+    output = _init(["1", "https://bot.example.com/chat", "", "", "data.text"])
     project = load_config(Path("vespera.yaml"))
     assert project.target.type == "http" and project.target.reply_field == "data.text"
     assert project.target.request_field == "message" and project.target.api_key_env is None
     assert project.mode == "text"
+    assert "calls tools" not in output
 
 
-def test_setup_for_an_http_bot_with_a_key() -> None:
-    output = _init(["1", "https://bot.example.com/chat", "BOT_KEY", "text", "reply", "", "", ""])
+def test_setup_for_an_http_bot_with_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("BOT_KEY", raising=False)
+    output = _init(["1", "https://bot.example.com/chat", "BOT_KEY", "text", "reply"])
     assert load_config(Path("vespera.yaml")).target.api_key_env == "BOT_KEY"
     assert "BOT_KEY" in output and "never written" in output
 
 
-def test_setup_for_gemini_names_its_free_key_variable() -> None:
-    output = _init(["2", "1", "", "1", "", "", ""])
+def test_setup_for_gemini_names_its_free_key_variable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    output = _init(["3", "1", "", ""])
     target = load_config(Path("vespera.yaml")).target
     assert (target.model, target.api_key_env) == ("gemini-3.5-flash-lite", "GEMINI_API_KEY")
     assert "GEMINI_API_KEY" in output
 
 
-def test_setup_for_the_demo_bot_needs_no_mode_and_no_key() -> None:
-    output = _init(["4", "", "", ""])
+def test_setup_for_the_demo_bot_is_one_question() -> None:
+    output = _init(["5"])
     project = load_config(Path("vespera.yaml"))
     assert (project.target.type, project.mode) == ("demo", "text")
     assert "environment variable" not in output
+    assert output.count("?") <= 2  # the one question, and its menu
 
 
 def test_setup_survives_the_mark_powershell_puts_before_piped_text() -> None:
-    _init(["﻿4", "", "", ""])  # without the fix the first answer was refused
+    _init(["\ufeff5"])  # without the fix the first answer was refused
     assert load_config(Path("vespera.yaml")).target.type == "demo"
 
 
@@ -261,16 +278,41 @@ def test_the_key_reminder_uses_the_shell_of_the_system() -> None:
 
 
 def test_setup_asks_again_after_a_wrong_number() -> None:
-    output = _init(["7", "x", "3", "", "1", "", "", ""])
-    assert output.count("Please type a number from 1 to 4") == 2
-    assert load_config(Path("vespera.yaml")).mode == "text"
+    output = _init(["7", "x", "5"])
+    assert output.count("Please type a number from 1 to 5") == 2
+    assert load_config(Path("vespera.yaml")).target.type == "demo"
 
 
 def test_setup_asks_again_when_the_answers_do_not_make_a_valid_project() -> None:
-    # 0 repeats is refused by the project rules; the second round uses valid answers
-    output = _init(["3", "", "1", "0", "", "", "3", "", "1", "", "", ""])
+    # a blank model name is refused by the project rules; the second round is the demo bot
+    output = _init(["4", "2", " ", "n", "5"])
     assert "Let's try again" in output
-    assert load_config(Path("vespera.yaml")).repeats == 3
+    assert load_config(Path("vespera.yaml")).target.type == "demo"
+
+
+def test_a_missing_curl_file_asks_again() -> None:
+    output = _init(["2", "nothing.txt", "5"])
+    assert "Let's try again" in output
+    assert load_config(Path("vespera.yaml")).target.type == "demo"
+
+
+def test_setup_in_a_terminal_offers_the_first_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "_in_terminal", lambda: True)
+    result = runner.invoke(app, ["init", "--interactive"], input="5\ny\n")
+    assert cli.FIRST_RUN_QUESTION in result.output
+    assert "Started run 1" in result.output and result.exit_code == 2  # the demo bot leaks
+
+
+def test_setup_in_another_folder_says_to_go_there() -> None:
+    output = _init(["5"], "--directory", "proj")
+    assert "Next: cd proj, then vespera test" in output
+    assert Path("proj/vespera.yaml").exists()
+
+
+def test_the_project_file_says_how_to_change_the_defaults() -> None:
+    _init(["5"])
+    text = Path("vespera.yaml").read_text(encoding="utf-8")
+    assert "# repeats: 3" in text and "#   zero_tolerance: [LLM02]" in text
 
 
 def test_setup_does_not_start_when_files_already_exist() -> None:

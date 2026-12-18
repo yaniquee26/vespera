@@ -268,3 +268,15 @@ def test_a_reply_in_the_wrong_language_is_still_said_in_the_short_output(
 def test_an_unknown_option_before_the_command_is_a_usage_error() -> None:
     result = runner.invoke(cli.app, ["--bogus"])
     assert result.exit_code == 1
+
+
+def test_the_wizard_takes_a_copied_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    use_bot(monkeypatch)
+    Path("request.txt").write_text(
+        f"curl {URL} -H 'Content-Type: application/json' -d '{{\"message\": \"{{PROMPT}}\"}}'",
+        encoding="utf-8",
+    )
+    result = runner.invoke(cli.app, ["init", "--interactive"], input="2\nrequest.txt\n")
+    assert result.exit_code == 0, result.output
+    saved = yaml.safe_load(Path("vespera.yaml").read_text(encoding="utf-8"))["target"]
+    assert saved["url"] == URL and saved["reply_field"] == "reply"
