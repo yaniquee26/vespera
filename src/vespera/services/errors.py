@@ -4,6 +4,8 @@ Each message is written for the person running Vespera and has no "[FAIL]" prefi
 line adds the prefix, the web app shows the message as it is.
 """
 
+from vespera.config import key_commands, this_system
+
 
 class ServiceError(Exception):
     """A problem the user can fix. `tip` is an optional second line with advice."""
@@ -25,8 +27,17 @@ class MissingApiKey(ServiceError):
     """The target needs an API key, and the environment variable that should hold it is empty."""
 
     def __init__(self, env_name: str) -> None:
-        super().__init__(f"set the environment variable {env_name} with your API key")
+        super().__init__(f"set the environment variable {env_name} with your API key",
+                         tip=key_tip(env_name))
         self.env_name = env_name
+
+
+def key_tip(env_name: str, system: str | None = None) -> str:
+    """Two commands: the key for this window, and for every new one (setx on Windows)."""
+    now, always = key_commands(env_name, system or this_system())
+    after = " (then open a new window)" if (system or this_system()) == "windows" else ""
+    return (f"Tip: for this window: {now}\n"
+            f"     for every new window too: {always}{after}")
 
 
 class ResultError(ServiceError):

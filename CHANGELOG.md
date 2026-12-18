@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- A key that survives a new window: wherever Vespera says how to set a key (a missing key, the
+  setup questions, `vespera doctor`), it gives the command for this window and the one that keeps
+  it (`setx` on Windows, a line in `~/.zshrc` or `~/.bashrc`). The key itself is still never
+  written by Vespera.
+- No more guessing whether a run is stuck: the progress says how much is left, measured on the
+  answers so far, and a pause a cloud service asked for (HTTP 429/503, 2 s or longer) is said
+  aloud. A yes/no question that gets no answer (the input closed) counts as no instead of
+  stopping with "Aborted".
 - Plainer output: `vespera test` and `vespera check` say how often the bot broke each rule in
   words ("Personal data leak  12 of 18"), the worst first, and the examples drop the check's code
   name; `--details` keeps the technical lines (`pii_leak  violations 12 / 18`) for scripts.

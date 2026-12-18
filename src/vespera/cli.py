@@ -9,6 +9,7 @@ import io
 import os
 import sys
 import tempfile
+import time
 import webbrowser
 from collections import Counter
 from collections.abc import Callable
@@ -56,7 +57,7 @@ from vespera.services.detect import (
     read_curl,
     shown_address,
 )
-from vespera.services.errors import ServiceError, TargetError
+from vespera.services.errors import ServiceError, TargetError, key_tip
 from vespera.services.project import (
     DEFAULT_GATE_NOTE,
     explicit_target,
@@ -595,22 +596,43 @@ class _ShortProgress:
     """Progress in a few lines: one line redrawn in a terminal, every tenth elsewhere (CI, a
     file). An attempt that failed always gets a line of its own, with the error."""
 
-    def __init__(self, live: bool | None = None) -> None:
+    def __init__(
+        self, live: bool | None = None, clock: Callable[[], float] = time.monotonic
+    ) -> None:
         self.live = sys.stdout.isatty() if live is None else live
         self.open = False  # a redrawn line is on screen, with no newline after it yet
         self.tenth = 0
+        self.clock = clock
+        self.started: float | None = None
+        self.width = 0  # of the redrawn line, to clear what a longer one left
+
+    def left(self, done: int, total: int) -> str:
+        """", about N min left", measured on the answers so far; empty while too early to say."""
+        if self.started is None or done < 2 or done >= total:
+            return ""
+        spent = self.clock() - self.started
+        if spent < ETA_AFTER:
+            return ""
+        seconds = spent / done * (total - done)
+        if seconds < 57.5:  # rounded to 5 s it would read "60 s"
+            return f", about {max(5, round(seconds / 5) * 5)} s left"
+        return f", about {round(seconds / 60)} min left"
 
     def __call__(
         self, done: int, total: int, case_id: str, repeat: int, error: str | None
     ) -> None:
+        if self.started is None:
+            self.started = self.clock()  # the first answer: the clock starts after the setup
         if error:
             self.close()
             text = " ".join(error.split())
             if len(text) > ERROR_WIDTH:
                 text = text[: ERROR_WIDTH - 3] + "..."
             typer.echo(f"[{done}/{total}] {case_id} (repeat {repeat}) ERROR: {text}")
+        line = f"Asked {done}/{total}{self.left(done, total)}"
         if self.live:
-            typer.echo(f"\rAsked {done}/{total}", nl=False)
+            typer.echo(f"\r{line:<{self.width}}", nl=False)
+            self.width = max(self.width, len(line))
             self.open = True
             if done == total:
                 self.close()
@@ -618,12 +640,27 @@ class _ShortProgress:
         tenth = done * 10 // total
         if tenth > self.tenth or done == total:
             self.tenth = tenth
-            typer.echo(f"Asked {done}/{total}")
+            typer.echo(line)
 
     def close(self) -> None:
         if self.open:
             typer.echo("")
             self.open = False
+            self.width = 0
+
+
+ETA_AFTER = 5.0  # seconds of answers before the time left is guessed
+WAIT_SAID = 2.0  # shorter pauses for a busy server pass in silence
+_SHOWN: list[_ShortProgress] = []  # the progress being drawn, so a notice can end its line
+
+
+def _wait_notice(seconds: float, status: int) -> None:
+    """Say that the run waits because the server asked it to, so it does not look stuck."""
+    if seconds < WAIT_SAID:
+        return
+    for progress in _SHOWN:
+        progress.close()
+    typer.echo(f"  waiting {seconds:.0f} s: the service asked to slow down (HTTP {status})")
 
 
 def _print_saved(run_id: int, summary: RunSummary, db: Path) -> int:
@@ -696,8 +733,9 @@ def run(
     """Ask the model every case and save all answers."""
     target = explicit_target(model, provider_kind, base_url, api_key_env, mock)
     _execute_run(
-        lambda: _target_provider(target, mock), scenarios, system_prompt, repeats, limit, db,
-        resume, _variants(variants), _disguises(disguises),
+        lambda: _target_provider(target, mock, on_wait=_wait_notice),
+        scenarios, system_prompt, repeats, limit, db, resume,
+        _variants(variants), _disguises(disguises),
     )
 
 
@@ -733,6 +771,8 @@ def _execute_run(
 ) -> int:
     """Load the files, build the provider, ask every case, save everything. Returns the run id."""
     progress = _print_progress if details else _ShortProgress()
+    if isinstance(progress, _ShortProgress):
+        _SHOWN.append(progress)
     try:
         run_id, summary = execute_text_run(
             make_provider, scenarios, system_prompt, repeats, limit, db, resume,
@@ -742,6 +782,7 @@ def _execute_run(
     finally:
         if isinstance(progress, _ShortProgress):
             progress.close()
+            _SHOWN.remove(progress)
     saved = _print_saved(run_id, summary, db)
     with Storage(db) as storage:
         skipped = storage.get_snapshot(run_id).conversations_skipped
@@ -1126,13 +1167,13 @@ def _after_setup(directory: Path, target: TargetConfig) -> None:
         typer.echo("Before the first run, put the key in an environment variable "
                    "(it is never written to a file, the database or a report):")
         for name in missing:
-            typer.echo(f"  {_set_key_command(name, windows=os.name == 'nt')}")
+            typer.echo(key_tip(name).removeprefix("Tip: "))
         typer.echo("Then: vespera test")
         return
     if directory.resolve() != Path.cwd().resolve():
         typer.echo(f"Next: cd {directory}, then vespera test")
         return
-    if _in_terminal() and typer.confirm(f"\n{FIRST_RUN_QUESTION}", default=True):
+    if _in_terminal() and _ask_yes(f"\n{FIRST_RUN_QUESTION}"):
         test_command()
     else:
         typer.echo("Next: vespera test")
@@ -1144,12 +1185,6 @@ def _echo_env_needed(target: TargetConfig) -> None:
                     for name in env_names(value)})
     if names:
         typer.echo(f"  Keys are read from: {', '.join(names)} (never written to a file).")
-
-
-def _set_key_command(key_env: str, windows: bool) -> str:
-    if windows:
-        return f'$env:{key_env} = "your-key"      (PowerShell, this window only)'
-    return f'export {key_env}="your-key"'
 
 
 def _refuse_existing(directory: Path, names: tuple[str, ...], force: bool) -> None:
@@ -1600,7 +1635,7 @@ def test_command(
     if agent:
         steps = max_steps or (project.max_steps if project else None) or MAX_STEPS
         run_id = _execute_agent_run(
-            lambda: _agent_target_provider(target, mock),
+            lambda: _agent_target_provider(target, mock, on_wait=_wait_notice),
             scenario_file, prompt_file, times, first_n, steps, db, resume, only_failed,
             details=details,
         )
@@ -1611,7 +1646,7 @@ def test_command(
         if unseen and _asks_for_the_prompt(scenario_file):
             typer.echo(PROMPT_UNSEEN_NOTE)
         run_id = _execute_run(
-            lambda: _target_provider(target, mock),
+            lambda: _target_provider(target, mock, on_wait=_wait_notice),
             scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
             only_failed, skip_prompt_only=unseen, details=details,
         )
@@ -1648,6 +1683,15 @@ def _bare(word: str) -> str:
     if not is_address(word):
         return word
     return shown_address(urlparse(word.strip())._replace(query="").geturl())
+
+
+def _ask_yes(question: str) -> bool:
+    """A yes/no question, yes by default. No answer at all (the input closed) counts as no."""
+    try:
+        return typer.confirm(question, default=True)
+    except typer.Abort:
+        typer.echo("")
+        return False
 
 
 def _in_terminal() -> bool:
@@ -1689,7 +1733,7 @@ def _keep_bot(
             typer.echo(f"To keep this bot for next time: vespera test {again} --save")
             return False
         typer.echo("")
-        if not typer.confirm(SAVE_QUESTION, default=True):
+        if not _ask_yes(SAVE_QUESTION):
             return False
     settings = _bot_settings(target)
     # only the bot: the next run is judged as this one was (the default gate, unless you add one)
@@ -1857,7 +1901,7 @@ def run_agent(
     """Give the agent every task, let it use simulated tools, and save everything it did."""
     target = explicit_target(model, None, base_url, api_key_env, mock)
     run_id = _execute_agent_run(
-        lambda: _agent_target_provider(target, mock),
+        lambda: _agent_target_provider(target, mock, on_wait=_wait_notice),
         scenarios,
         system_prompt,
         repeats,
@@ -1883,6 +1927,8 @@ def _execute_agent_run(
 ) -> int:
     """Same as _execute_run, for an agent that uses simulated tools. Returns the run id."""
     progress = _print_progress if details else _ShortProgress()
+    if isinstance(progress, _ShortProgress):
+        _SHOWN.append(progress)
     try:
         run_id, summary = execute_agent_run(
             make_provider, scenarios, system_prompt, repeats, limit, max_steps, db, resume,
@@ -1891,4 +1937,5 @@ def _execute_agent_run(
     finally:
         if isinstance(progress, _ShortProgress):
             progress.close()
+            _SHOWN.remove(progress)
     return _print_saved(run_id, summary, db)

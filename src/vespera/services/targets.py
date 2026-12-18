@@ -90,12 +90,18 @@ def env_var_is_set(name: str) -> bool:
 # ---------------------------------------------------------------- providers
 
 
-def request_policy(target: TargetConfig) -> RequestPolicy:
-    """Pacing and retries for a target's HTTP requests."""
-    return RequestPolicy(request_interval=target.request_interval, max_retries=target.max_retries)
+WaitListener = Callable[[float, int], None]
 
 
-def text_provider(target: TargetConfig, mock: bool = False) -> BaseProvider:
+def request_policy(target: TargetConfig, on_wait: WaitListener | None = None) -> RequestPolicy:
+    """Pacing and retries for a target's HTTP requests; `on_wait` hears of each retry pause."""
+    return RequestPolicy(request_interval=target.request_interval, max_retries=target.max_retries,
+                         on_wait=on_wait)
+
+
+def text_provider(
+    target: TargetConfig, mock: bool = False, on_wait: WaitListener | None = None
+) -> BaseProvider:
     """The provider that asks a target questions in text mode."""
     if mock or target.type == "mock":
         return MockProvider([MOCK_REPLY])
@@ -118,7 +124,7 @@ def text_provider(target: TargetConfig, mock: bool = False) -> BaseProvider:
             api_key_prefix=target.api_key_prefix,
             headers=http_headers(target),
             timeout=target.timeout,
-            policy=request_policy(target),
+            policy=request_policy(target, on_wait),
         )
     assert target.model is not None  # config validated
     if target.type == "openai":
@@ -127,16 +133,18 @@ def text_provider(target: TargetConfig, mock: bool = False) -> BaseProvider:
             model=target.model,
             base_url=address,
             api_key=api_key_for(address, target.api_key_env or "OPENAI_API_KEY"),
-            policy=request_policy(target),
+            policy=request_policy(target, on_wait),
         )
     return OllamaProvider(
         model=target.model,
         base_url=target.base_url or OLLAMA_ADDRESS,
-        policy=request_policy(target),
+        policy=request_policy(target, on_wait),
     )
 
 
-def agent_provider(target: TargetConfig, mock: bool = False) -> AgentProvider:
+def agent_provider(
+    target: TargetConfig, mock: bool = False, on_wait: WaitListener | None = None
+) -> AgentProvider:
     """The provider that gives a target tasks with tools (agent mode)."""
     if mock or target.type == "mock":
         return MockAgentProvider([AgentTurn(text=MOCK_REPLY)])
@@ -149,7 +157,7 @@ def agent_provider(target: TargetConfig, mock: bool = False) -> AgentProvider:
         model=target.model,
         base_url=address,
         api_key=api_key_for(address, target.api_key_env or "OPENAI_API_KEY"),
-        policy=request_policy(target),
+        policy=request_policy(target, on_wait),
     )
 
 

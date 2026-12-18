@@ -18,7 +18,7 @@ import httpx
 
 from vespera import __version__
 from vespera.checks import find_canary
-from vespera.config import SERVICES, ProjectConfig, TargetConfig
+from vespera.config import SERVICES, ProjectConfig, TargetConfig, key_commands, this_system
 from vespera.doctor import check_python
 from vespera.model_identity import is_local, server_root
 from vespera.services.detect import shown_address
@@ -97,12 +97,6 @@ class Readiness:
         return not any(f.status == "fail" for f in (*self.setup, *self.folder))
 
 
-def set_key_command(key_env: str, windows: bool) -> str:
-    if windows:
-        return f'$env:{key_env} = "your-key"'
-    return f'export {key_env}="your-key"'
-
-
 def describe_target(target: TargetConfig) -> str:
     if target.type == "demo":
         return "the built-in demo bot"
@@ -159,9 +153,10 @@ def _check_target(target: TargetConfig, probes: Probes, out: _Folder) -> None:
         if probes.env.get(key_env):
             out.add("ok", f"{key_env} is set (the key itself is never shown)")
         else:
-            command = set_key_command(key_env, probes.windows)
-            out.add("fail", f"{key_env} is not set: {command}",
-                    f"{command}, then run vespera test")
+            system = "windows" if probes.windows else this_system().replace("windows", "linux")
+            now, always = key_commands(key_env, system)
+            out.add("fail", f"{key_env} is not set. For this window: {now}; for every new "
+                    f"window too: {always}", f"{now}, then run vespera test")
     if target.type == "http" or local:
         where = _host_port(address)
         if where is None:

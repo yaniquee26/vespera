@@ -6,7 +6,7 @@ import pytest
 from typer.testing import CliRunner
 
 from vespera import cli
-from vespera.config import ConfigError, load_config, parse_target
+from vespera.config import ConfigError, key_commands, load_config, parse_target
 
 app = cli.app
 runner = CliRunner()
@@ -273,8 +273,11 @@ def test_setup_survives_the_mark_powershell_puts_before_piped_text() -> None:
 
 
 def test_the_key_reminder_uses_the_shell_of_the_system() -> None:
-    assert cli._set_key_command("BOT_KEY", windows=True).startswith('$env:BOT_KEY = "your-key"')
-    assert cli._set_key_command("BOT_KEY", windows=False) == 'export BOT_KEY="your-key"'
+    assert key_commands("BOT_KEY", "windows") == (
+        '$env:BOT_KEY = "your-key"', 'setx BOT_KEY "your-key"'
+    )
+    assert key_commands("BOT_KEY", "linux")[1] == "echo 'export BOT_KEY=\"your-key\"' >> ~/.bashrc"
+    assert key_commands("BOT_KEY", "mac")[1].endswith(">> ~/.zshrc")
 
 
 def test_setup_asks_again_after_a_wrong_number() -> None:

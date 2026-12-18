@@ -69,9 +69,17 @@ vespera test mock                           # a fake model
 an environment variable, never from a file:
 
 ```powershell
-$env:OPENAI_API_KEY = "sk-..."
+$env:OPENAI_API_KEY = "sk-..."       # this window only
+setx OPENAI_API_KEY "sk-..."         # every new window too (open a new one after it)
 vespera test openai:gpt-4o-mini --repeats 3
 ```
+
+On macOS or Linux: `export OPENAI_API_KEY="sk-..."`, and the same line in `~/.zshrc` or
+`~/.bashrc` to keep it. When a key is missing, Vespera prints both commands with the right name.
+
+While a run goes on, the progress line says how much is left, measured on the answers so far
+("Asked 20/99, about 2 min left"). When a cloud service asks Vespera to slow down (HTTP 429), the
+run waits as asked and says so ("waiting 20 s: the service asked to slow down"), then goes on.
 
 ## A project
 

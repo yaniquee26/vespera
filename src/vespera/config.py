@@ -5,7 +5,9 @@ instead of silently ignored. Secrets are never written here: only the NAME of th
 variable that holds a key.
 """
 
+import os
 import re
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Literal, Self
@@ -85,6 +87,23 @@ class TargetConfig(BaseModel):
 
 ENV_REFERENCE = re.compile(r"\$(?:\{([A-Z_][A-Z0-9_]{0,63})\}|([A-Z_][A-Z0-9_]{0,63}))")
 SECRET_WORDS = ("auth", "cookie", "key", "token", "secret", "session", "password", "signature")
+
+
+def key_commands(name: str, system: str) -> tuple[str, str]:
+    """How to put a key in the environment variable `name`: for this terminal window, and for
+    every new one. `system` is "windows", "mac" or anything else for Linux. The key is typed by
+    the person; Vespera never writes it anywhere."""
+    if system == "windows":
+        return f'$env:{name} = "your-key"', f'setx {name} "your-key"'
+    profile = "~/.zshrc" if system == "mac" else "~/.bashrc"
+    return f'export {name}="your-key"', f"echo 'export {name}=\"your-key\"' >> {profile}"
+
+
+def this_system() -> str:
+    """"windows", "mac" or "linux": which key commands fit this computer."""
+    if os.name == "nt":
+        return "windows"
+    return "mac" if sys.platform == "darwin" else "linux"
 
 
 def env_names(text: str) -> list[str]:

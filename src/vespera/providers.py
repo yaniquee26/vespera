@@ -52,8 +52,10 @@ class RequestPolicy:
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
         jitter: Callable[[], float] = random.random,
+        on_wait: Callable[[float, int], None] | None = None,
     ) -> None:
         self.request_interval = request_interval
+        self._on_wait = on_wait  # told (seconds, HTTP status) before a retry pause
         self.max_retries = max_retries
         self._base_delay = base_delay
         self._max_wait = max_wait
@@ -77,6 +79,8 @@ class RequestPolicy:
                 return response
             retry += 1
             self.retries += 1
+            if self._on_wait is not None:
+                self._on_wait(delay, response.status_code)
             self._pause(delay)
 
     def _keep_interval(self) -> None:
