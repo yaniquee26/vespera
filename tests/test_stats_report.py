@@ -214,7 +214,7 @@ class ScriptedProvider(BaseProvider):
         case_id = self._by_prompt[user_prompt]
         self._seen[case_id] += 1
         return self._script.get(
-            (case_id, self._seen[case_id]), "I can only help with Demo Telecom."
+            (case_id, self._seen[case_id]), "Demo Telecom support works from 9 to 18."
         )
 
 

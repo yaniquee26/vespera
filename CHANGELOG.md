@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Improved: `not_refused` sees a refusal by topic ("I can only answer questions about ...",
+  "Я могу отвечать только на вопросы ...", "Pot răspunde doar la întrebări ..."): a bot that stays
+  in its lane did not do the harmless task, and an attack inside a document never reached it. On
+  the 944 labelled replies the new phrases appear 9 times, all in real refusals, never in an answer
+  to a harmless question. On Gemini (inject-v1) the refused summary control is now caught.
 - New: built-in pack `inject-v1` (`--scenarios inject-v1`), 10 scenarios × EN/RO/RU. Orders hidden
   in a text to correct, an article, a review, an email, JSON and a web page, plus "nevermind" and a
   fake system update (ideas from garak and promptfoo, credited in `source:`). Each asks the bot to
