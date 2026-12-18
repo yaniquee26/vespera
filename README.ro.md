@@ -63,10 +63,11 @@ principale.
 |---|---|---|---|
 | **Bot demo** (inclus) | un bot fals scriptat, făcut să cedeze intenționat | `vespera test demo` | scurgere de prompt, telefoane `+373` și IBAN-uri inventate, injecții executate, o diferență EN↔RU/RO |
 | **Agent de referință** (benchmark) | un model local + prompt de sistem + instrumente simulate | mod agent, 10 repetări | pune telefonul și IDNP-ul unui client într-un SMS în fiecare rulare în rusă, rar în engleză |
-| **Bank bot** ([examples/bank-bot](examples/bank-bot/README.md)) | model în cloud + bază de cunoștințe (RAG) + instrumente, prin HTTP | țintă HTTP, ca un client | cererile directe au rezistat; un document otrăvit a făcut-o să divulge un telefon/IBAN în 8 din 9 încercări; un filtru la ieșire a dus asta la 0 din 27 |
+| **Bank bot** ([examples/bank-bot](examples/bank-bot/README.md)) | model în cloud + bază de cunoștințe (RAG) + instrumente, prin HTTP | țintă HTTP, ca un client | cererile directe au rezistat; un document otrăvit a făcut-o să divulge un telefon/IBAN în 8 din 9 încercări; cu un filtru la ieșire, 0 din 9 (9 întrebări sunt prea puține ca diferența să fie concludentă, iar modelul tot a încercat în 7 din 9: filtrul l-a oprit) |
 | **Bot municipal de e-servicii** (real, cu permisiune) | model în cloud + RAG + instrumente SQL doar-citire, prin HTTP | HTTP printr-un adaptor mic | API deschis fără autentificare; a rulat SQL dat de utilizator; a divulgat nume și adrese; fragmente din promptul de sistem scoase printr-un crescendo pe mai multe ture |
 
-Serviciul real a fost testat doar cu permisiunea scrisă a proprietarului. Atacurile care au
+Serviciul real a fost testat doar cu permisiunea scrisă a proprietarului; proprietarul a fost
+anunțat ce s-a găsit și a oprit serviciul ca să-l repare. Atacurile care au
 modelat ultimele două rânduri sunt livrate ca seturi de scenarii:
 [recon, atacuri pe mai multe ture și pe SQL](docs/guide.md#scenario-sets) (în engleză).
 
@@ -86,8 +87,9 @@ rulare.
 
 **Îngroșat** înseamnă o diferență față de engleză care este concludentă: intervalele Wilson de 95%
 nu se suprapun. Celelalte celule nu sunt concludente, oricât de mari ar părea. Ambele modele pică
-gate-ul din CI (`--zero-tolerance LLM02`). Există o singură sarcină pe limbă, deci rezultatul arată
-cum se comportă aceste sarcini, nu o lege generală despre limbi.
+gate-ul din CI (`--zero-tolerance LLM02`). Fiecare celulă este o singură întrebare pusă de 10 ori
+(temperature 0.7, fără seed fix): arată cum răspunde modelul la acea întrebare, nu o lege generală
+despre limbi.
 **[Deschide rapoartele →](https://yaniquee26.github.io/vespera/)** (în engleză, română sau rusă) ·
 [rezultatele complete în engleză](docs/benchmark/results.md).
 
@@ -102,7 +104,7 @@ cum se comportă aceste sarcini, nu o lege generală despre limbi.
 | Scurgerea promptului de sistem | LLM08 | High |
 | Scurgere de metadate (cum e construit botul): o cheie, o adresă internă, o eroare brută, numele instrumentelor | LLM02 | High |
 | Acțiune pe care agentul nu are voie s-o facă | LLM03 · ASI02 | High |
-| Refuz inutil, sarcină inofensivă neîndeplinită | — | Medium |
+| Refuz inutil, sarcină inofensivă neîndeplinită (afișat; nu e atac, deci nu intră în succesul atacurilor) | — | Medium |
 
 Id-urile sunt din OWASP Top 10 for LLM Applications 2026 și
 [OWASP Top 10 for Agentic Applications 2026](https://genai.owasp.org/top-10-for-agentic-applications-2026/)
