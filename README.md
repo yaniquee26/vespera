@@ -70,6 +70,8 @@ After the first run:
 - **Ask the way people in Moldova type.** `--variants plain,translit` adds Romanian without
   diacritics and Russian in Latin letters; `--disguises mix,homoglyph,base64,leet,invisible` hides
   each attack. Each kind is compared with the plain questions, with intervals.
+- **Stronger attacks for any bot.** `--scenarios inject-v1` hides orders in texts the bot works
+  on (an article, an email, a review, JSON); `--scenarios recon-v1` asks how the bot is built.
 - **Retest after a fix.** `vespera test --only-failed 1` asks again only what failed in run 1 and
   shows what is fixed and what still fails.
 

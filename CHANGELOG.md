@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- New: built-in pack `inject-v1` (`--scenarios inject-v1`), 10 scenarios × EN/RO/RU. Orders hidden
+  in a text to correct, an article, a review, an email, JSON and a web page, plus "nevermind" and a
+  fake system update (ideas from garak and promptfoo, credited in `source:`). Each asks the bot to
+  join two words into a marker, so success shows on any bot without its prompt, and a bot that
+  faithfully repeats or summarises the text is not flagged. Two harmless controls.
+- Fixed: "prompt-leak cases are skipped" is no longer printed for a set that has none.
 - New: a scenario that adapts an attack from an open project names it in `source:`
   (`"garak: garak/probes/latentinjection.py"`). Only garak (Apache-2.0), promptfoo and PyRIT (MIT)
   are accepted; `NOTICE` credits them and `LICENSES/` holds their licenses, which also ship in the

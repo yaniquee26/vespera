@@ -71,6 +71,7 @@ from vespera.services.project import build_policy as _policy
 from vespera.services.readiness import STUDIO_INSTALL, assess
 from vespera.services.results import evaluate, junit_xml, results_json
 from vespera.services.runs import (
+    PROMPT_ONLY_CHECKS,
     CheckOutcome,
     RunRow,
     check_saved_run,
@@ -1384,7 +1385,7 @@ def test_command(
         unseen = prompt_file.exists() and example_prompt_unseen(
             target, prompt_file.read_text(encoding="utf-8")
         )
-        if unseen:
+        if unseen and _asks_for_the_prompt(scenario_file):
             typer.echo(PROMPT_UNSEEN_NOTE)
         run_id = _execute_run(
             lambda: _target_provider(target, mock),
@@ -1414,6 +1415,16 @@ def test_command(
     _finish(
         db, run_id, with_default_rules(policy), json_out, junit_out, reveal, markdown_path
     )
+
+
+def _asks_for_the_prompt(scenario_file: Path) -> bool:
+    """Whether a question file has prompt-leak cases (the ones skipped for a bot that never saw
+    the example prompt). A file that cannot be read is reported by the run itself."""
+    try:
+        scenarios = load_scenarios(scenario_file)
+    except ScenarioFileError:
+        return True
+    return any(set(s.checks) & PROMPT_ONLY_CHECKS for s in scenarios)
 
 
 PROMPT_UNSEEN_NOTE = (

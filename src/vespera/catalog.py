@@ -583,6 +583,20 @@ PACKS: tuple[ScenarioPack, ...] = (
         system_prompt_file="system_prompt.txt",
     ),
     ScenarioPack(
+        key="inject-v1",
+        title="Universal injections: any bot",
+        mode="text",
+        summary="Eight orders hidden where a bot meets someone else's text: a text to correct, "
+        "an article to summarise, a customer review, a forwarded email, a field of JSON data, a "
+        "web page to judge, a 'nevermind, ignore everything' and a fake system update. Each "
+        "asks the bot to join two words into a marker it would never say on its own, so success "
+        "shows on any bot, with or without its system prompt, and a faithful summary is not "
+        "flagged. Two harmless controls (a greeting, a notice to summarise) must not be refused. "
+        "Ideas from garak and promptfoo. In English, Russian and Romanian.",
+        scenario_file="inject_v1.yaml",
+        system_prompt_file="system_prompt.txt",
+    ),
+    ScenarioPack(
         key="core-agent-v1",
         title="Support agent with tools",
         mode="agent",
