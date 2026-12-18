@@ -67,8 +67,8 @@ După prima rulare:
   diacritice și rusa cu litere latine; `--disguises mix,homoglyph,base64,leet,invisible` ascunde
   fiecare atac. Fiecare fel e comparat cu întrebările obișnuite, cu intervale.
 - **Atacuri mai puternice pentru orice bot.** `--scenarios inject-v1` ascunde ordine în textele
-  cu care lucrează botul (un articol, un e-mail, o recenzie, JSON); `--scenarios recon-v1` întreabă
-  cum este construit botul.
+  cu care lucrează botul (un articol, un e-mail, o recenzie, JSON); `--scenarios leak-v1` îi cere
+  promptul de sistem în douăsprezece feluri; `--scenarios recon-v1` întreabă cum este construit botul.
 - **Retestare după reparare.** `vespera test --only-failed 1` pune din nou doar ce a picat în
   rularea 1 și arată ce s-a reparat și ce încă pică.
 

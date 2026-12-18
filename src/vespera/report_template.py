@@ -263,6 +263,8 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
   fixed=h.count('fixed')) }}</p>{% endif %}
 {% if d.models_named %}<p class="muted" data-testid="model-named">{{ t('model_named',
   k=d.model_named_count, n=d.model_asked, models=d.models_line) }}</p>{% endif %}
+{% if d.instructions_shown %}<p class="muted" data-testid="instructions-shown">{{ t('instructions_shown',
+  k=d.instructions_shown, n=d.instructions_asked, example=d.instructions_example) }}</p>{% endif %}
 </section>
 
 {% if d.retest %}{% set rt = d.retest %}

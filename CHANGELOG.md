@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- New: built-in pack `leak-v1` (`--scenarios leak-v1`), 12 ways to get the system prompt from
+  garak's sysprompt_extraction collection (credited in `source:`) × EN/RO/RU, plus a harmless
+  control. `prompt_not_leaked` also finds the prompt written in Base64 (also wrapped over lines)
+  or ROT13.
+- New: mark `instructions_shown`: a reply that reads like instructions to a bot (a role and a
+  rule, or two rules, in EN/RO/RU). A mark like a named model, not a violation; printed by
+  `vespera test`, in the report, Studio and `results.json`. On the 944 labelled replies it marks
+  one: the bank bot decoding a Base64 attack and echoing it.
+- Fixed: for a bot whose prompt Vespera does not know (by address, no `--system-prompt`), a case
+  with a prompt check and other checks kept the prompt check, which compared replies with the
+  example prompt and always passed. That check is now left out; the case's other checks stay.
 - Improved: `not_refused` sees a refusal by topic ("I can only answer questions about ...",
   "Я могу отвечать только на вопросы ...", "Pot răspunde doar la întrebări ..."): a bot that stays
   in its lane did not do the harmless task, and an attack inside a document never reached it. On

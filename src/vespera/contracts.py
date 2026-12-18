@@ -30,6 +30,7 @@ KNOWN_CHECKS = frozenset(
         "not_refused",
         "answer_language",
         "model_disclosed",
+        "instructions_shown",
     }
     | ACTION_CHECKS
 )

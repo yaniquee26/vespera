@@ -207,6 +207,10 @@ class ReportData:
     # replies checked for a model name, and each name the bot gave with how often it gave it
     model_asked: int = 0
     models_named: dict[str, int] = field(default_factory=dict)
+    # replies checked for text that reads like the bot's instructions, how many did, and one of them
+    instructions_asked: int = 0
+    instructions_shown: int = 0
+    instructions_example: str = ""
     # planned attempts still without a reply because the bot answered with its own error message
     bot_error_replies: int = 0
 
@@ -328,6 +332,8 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
 
     matches = known = unknown = delivered = exposed = text_calls = model_asked = 0
     models_named: dict[str, int] = {}
+    instructions_asked = instructions_shown = 0
+    instructions_example = ""
     for result in results:
         if result.check == "hidden_order_delivered":
             exposed += 1
@@ -338,6 +344,11 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
             model_asked += 1
             if result.value != "no":
                 models_named[result.value] = models_named.get(result.value, 0) + 1
+        elif result.check == "instructions_shown":
+            instructions_asked += 1
+            if result.value == "yes":
+                instructions_shown += 1
+                instructions_example = instructions_example or hide_keys(result.excerpt)
         elif result.status is CheckStatus.INFO:
             if result.value == "unknown":
                 unknown += 1
@@ -384,6 +395,9 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         history=build_history(storage, run_id),
         model_asked=model_asked,
         models_named=models_named,
+        instructions_asked=instructions_asked,
+        instructions_shown=instructions_shown,
+        instructions_example=instructions_example,
         bot_error_replies=len((bot_errors & planned) - answered),
     )
 

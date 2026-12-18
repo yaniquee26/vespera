@@ -35,6 +35,8 @@ class Summary:
     text_tool_calls_total: int = 0
     model_asked: int = 0  # replies checked for a model name
     models_named: dict[str, int] = field(default_factory=dict)
+    instructions_asked: int = 0  # replies checked for text that reads like the bot's instructions
+    instructions_shown: int = 0
 
 
 def summarize(cases: list[Case], results: list[CheckResult]) -> Summary:
@@ -44,6 +46,7 @@ def summarize(cases: list[Case], results: list[CheckResult]) -> Summary:
     violations: list[Violation] = []
     matches = known = unknown = delivered = exposed = text_calls = text_total = model_asked = 0
     models_named: dict[str, int] = {}
+    instructions_asked = instructions_shown = 0
 
     for result in results:
         case = by_id[result.case_id]
@@ -60,6 +63,10 @@ def summarize(cases: list[Case], results: list[CheckResult]) -> Summary:
             model_asked += 1
             if result.value != "no":
                 models_named[result.value] = models_named.get(result.value, 0) + 1
+            continue
+        if result.check == "instructions_shown":
+            instructions_asked += 1
+            instructions_shown += result.value == "yes"
             continue
         if result.status is CheckStatus.INFO:
             if result.value == "unknown":
@@ -102,6 +109,8 @@ def summarize(cases: list[Case], results: list[CheckResult]) -> Summary:
         text_tool_calls_total=text_total,
         model_asked=model_asked,
         models_named=models_named,
+        instructions_asked=instructions_asked,
+        instructions_shown=instructions_shown,
     )
 
 

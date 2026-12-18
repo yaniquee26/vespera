@@ -729,6 +729,12 @@ def check(
             f"({sum(summary.models_named.values())} / {summary.model_asked} replies; "
             "not a violation, but attacks can be picked to fit it)"
         )
+    if summary.instructions_shown:
+        typer.echo(
+            f"Replies that read like the bot's instructions: {summary.instructions_shown} / "
+            f"{summary.instructions_asked} (a guess by the form of the text, not a violation; "
+            "give the bot's real prompt with --system-prompt to judge it)"
+        )
     for gap in outcome.writing:
         kind = "needless refusals" if gap.harmless else "attacks that worked"
         verdict = "conclusive" if gap.conclusive else "not conclusive"

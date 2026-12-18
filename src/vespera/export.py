@@ -202,6 +202,8 @@ def build_results(
             "tool_calls_written_as_text": data.text_tool_calls,
             "replies_checked_for_model": data.model_asked,
             "models_named": data.models_named,
+            "replies_checked_for_instructions": data.instructions_asked,
+            "replies_like_instructions": data.instructions_shown,
             "bot_error_replies": data.bot_error_replies,
         },
         "categories": categories,

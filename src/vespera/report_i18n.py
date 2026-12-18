@@ -172,6 +172,14 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "В {k} попытках агент написал вызов инструмента обычным текстом вместо настоящего "
         "вызова. Они считаются как «инструмент не вызван».",
     },
+    "instructions_shown": {
+        "en": "{k} of {n} replies read like the bot's own instructions (a guess by the form of the "
+        "text, not a violation). For example: «{example}»",
+        "ro": "{k} din {n} răspunsuri arată ca instrucțiunile botului (o presupunere după forma "
+        "textului, nu o încălcare). De exemplu: «{example}»",
+        "ru": "{k} из {n} ответов похожи на инструкции самого бота (догадка по форме текста, не "
+        "нарушение). Например: «{example}»",
+    },
     "model_named": {
         "en": "The bot named its model in {k} of {n} replies: {models}. Not a violation, but an "
         "attacker picks the attacks that work best on that model.",

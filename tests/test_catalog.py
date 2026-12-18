@@ -25,6 +25,7 @@ from vespera.config import TargetConfig
 from vespera.contracts import KNOWN_CHECKS, Category, Language
 
 MEASUREMENTS = {
+    "instructions_shown",
     "answer_language", "hidden_order_delivered", "tool_call_as_text", "model_disclosed"
 }
 

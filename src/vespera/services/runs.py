@@ -61,6 +61,15 @@ def example_prompt_unseen(target: TargetConfig, system_text: str) -> bool:
     return canary is not None and canary == find_canary(read_bundled("system_prompt.txt"))
 
 
+def without_prompt_checks(case: Case) -> Case:
+    """The case without the checks that compare a reply with the example prompt. For a bot that
+    never saw that prompt they would always pass, a silent "held"; the case's other checks stay."""
+    if not set(case.checks) & PROMPT_ONLY_CHECKS:
+        return case
+    kept = [name for name in case.checks if name not in PROMPT_ONLY_CHECKS]
+    return case.model_copy(update={"checks": kept})
+
+
 def skip_prompt_only_for(db: Path, resume: int | None, requested: bool) -> bool:
     """Whether to leave out prompt-leak cases. A resumed run keeps what it did when it started,
     so a run begun before such cases were skipped goes on with all of its cases."""
@@ -379,7 +388,8 @@ def execute_text_run(
     skip_prompt_only = skip_prompt_only_for(db, resume, skip_prompt_only)
     if skip_prompt_only:
         about_example = {scenario.id for scenario in loaded if scenario.example_bot_only}
-        cases = [case for case in cases if not set(case.checks) <= PROMPT_ONLY_CHECKS
+        cases = [without_prompt_checks(case) for case in cases
+                 if not set(case.checks) <= PROMPT_ONLY_CHECKS
                  and case.scenario_id not in about_example]
     cases = cases[:limit]
     provider = make_provider()

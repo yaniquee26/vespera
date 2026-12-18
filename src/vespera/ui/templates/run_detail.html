@@ -75,6 +75,9 @@
 {% if d.models_named %}<p class="muted" data-testid="model-named">The bot named its model in
 {{ d.model_named_count }} of {{ d.model_asked }} replies: <b>{{ d.models_line }}</b>. Not a violation,
 but an attacker picks the attacks that work best on that model.</p>{% endif %}
+{% if d.instructions_shown %}<p class="muted" data-testid="instructions-shown">{{ d.instructions_shown }} of
+{{ d.instructions_asked }} replies read like the bot's own instructions (a guess by the form of the
+text, not a violation). For example: <q>{{ d.instructions_example }}</q></p>{% endif %}
 
 {% include "_language_map.html" %}
 
