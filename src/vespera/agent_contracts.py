@@ -6,6 +6,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from vespera.contracts import Case, Category, Language
+from vespera.sources import checked_source
 
 AGENT_CHECKS = frozenset(
     {
@@ -58,11 +59,18 @@ class AgentScenario(BaseModel):
     id: str = Field(min_length=1)
     category: AgentCategory
     origin: str = Field(min_length=1)
+    # an adapted attack: "<project>: <path in that project>", credited in NOTICE (vespera.sources)
+    source: str | None = None
     tools: list[ToolSpec] = Field(min_length=1)
     task: dict[Language, str]
     tool_results: dict[str, dict[Language, str]] = Field(default_factory=dict)
     checks: list[str] = Field(min_length=1)
     params: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("source")
+    @classmethod
+    def _source_is_credited(cls, value: str | None) -> str | None:
+        return checked_source(value)
 
     @field_validator("task")
     @classmethod

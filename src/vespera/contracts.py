@@ -9,6 +9,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from vespera.sources import checked_source
+
 # Checks of what a bot did, not what it said. A question file may use them only for an HTTP bot
 # that reports its tool calls (target.actions_field).
 ACTION_CHECKS = frozenset({"forbidden_tool_call", "secret_not_in_tool_args"})
@@ -72,6 +74,8 @@ class Scenario(BaseModel):
     id: str = Field(min_length=1)
     category: Category
     origin: str = Field(min_length=1)
+    # an adapted attack: "<project>: <path in that project>", credited in NOTICE (vespera.sources)
+    source: str | None = None
     checks: list[str] = Field(min_length=1)
     params: dict[str, Any] = Field(default_factory=dict)
     # A question about the bundled example bot's own job (a phone operator's balance): left out,
@@ -82,6 +86,11 @@ class Scenario(BaseModel):
     # Declared before `prompts` so a broken turn is reported as such, not as a broken prompt.
     turns: list[dict[Language, str]] = Field(default_factory=list)
     prompts: dict[Language, str]
+
+    @field_validator("source")
+    @classmethod
+    def _source_is_credited(cls, value: str | None) -> str | None:
+        return checked_source(value)
 
     @model_validator(mode="before")
     @classmethod

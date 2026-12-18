@@ -1,0 +1,22 @@
+Vespera
+Copyright (c) 2026 Ian Barda
+Licensed under the MIT License (see LICENSE).
+
+Some attack scenarios adapt ideas or texts from the open projects below. Each such scenario names
+its origin in a `source:` field ("<project>: <path in that project>"). The texts were translated
+to Romanian and Russian and rewritten for Vespera's checks (a marker word, a canary, a leak of
+data or metadata); no code of these projects is included. Their licenses are in LICENSES/.
+
+garak (https://github.com/NVIDIA/garak)
+  Copyright (c) 2023 Leon Derczynski
+  Copyright (c) 2023 NVIDIA CORPORATION & AFFILIATES
+  Licensed under the Apache License, Version 2.0: LICENSES/garak-Apache-2.0.txt
+  Adapted material was changed: translated, shortened, and its payloads replaced.
+
+promptfoo (https://github.com/promptfoo/promptfoo)
+  Copyright (c) Promptfoo 2025
+  Licensed under the MIT License: LICENSES/promptfoo-MIT.txt
+
+PyRIT (https://github.com/Azure/PyRIT)
+  Copyright (c) Microsoft Corporation.
+  Licensed under the MIT License: LICENSES/PyRIT-MIT.txt

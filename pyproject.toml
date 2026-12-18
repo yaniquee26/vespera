@@ -60,6 +60,9 @@ e2e = [
     "pytest-playwright>=0.5",
 ]
 
+[tool.setuptools]
+license-files = ["LICENSE", "NOTICE", "LICENSES/*"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

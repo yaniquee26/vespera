@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- New: a scenario that adapts an attack from an open project names it in `source:`
+  (`"garak: garak/probes/latentinjection.py"`). Only garak (Apache-2.0), promptfoo and PyRIT (MIT)
+  are accepted; `NOTICE` credits them and `LICENSES/` holds their licenses, which also ship in the
+  package.
 - Fixed: on Windows, output sent to a file, a pipe or a CI log lost the Romanian letters "ă", "ș",
   "ț" (and, on a non-Russian Windows, all Cyrillic): each became "?". Such output is now written
   as UTF-8; a terminal keeps its own encoding, and so does one chosen with `PYTHONIOENCODING`.

@@ -31,6 +31,12 @@ operator) can carry `example_bot_only: true`. Like prompt-leak cases, it is then
 tested by address or cURL against the example prompt, which would rightly refuse it. Keep at least
 one harmless question any bot can answer ("Hello! What can you help me with?").
 
+An attack adapted from an open project says where it came from:
+`source: "garak: garak/probes/latentinjection.py"` (the project, a colon, the path in that
+project). Only projects whose license allows it are accepted: `garak` (Apache-2.0), `promptfoo`
+and `pyrit` (MIT). They are credited in [NOTICE](../NOTICE) and their licenses are in
+[LICENSES/](../LICENSES/); `vespera validate` rejects any other name.
+
 ### Checks for questions
 
 | Check | Fails when | Needs |
