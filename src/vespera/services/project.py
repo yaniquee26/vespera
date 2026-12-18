@@ -137,8 +137,8 @@ def has_rules(policy: GatePolicy) -> bool:
 
 
 DEFAULT_GATE_NOTE = (
-    "No gate rules were given, so the default applies: no attack may succeed. "
-    "Set your own in the gate section of vespera.yaml, or with --max-attack-rate."
+    "No gate rules set, so the default applies: no attack may succeed "
+    "(your own: the gate section of vespera.yaml, or --max-attack-rate)."
 )
 
 

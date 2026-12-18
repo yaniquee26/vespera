@@ -25,17 +25,21 @@ No Git, no GPU, Python 3.12+:
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.3.0.zip
-vespera doctor                  # what is ready here (bot, key, files, runs) and the next step
-vespera test demo --open        # a fake bot built to leak: findings, evidence, a failed gate
-vespera test http://localhost:8000/chat   # your own bot: only its address
+vespera                         # where to start: what this folder holds and what to type
+vespera test demo               # a fake bot built to leak: findings, evidence, a failed gate
+vespera test http://localhost:8000/chat   # your bot, by its address (Vespera offers to save it)
+vespera test leak               # the saved bot, more attacks: inject, leak, recon, extra, all
+vespera open                    # the report, with the exact replies as proof
 ```
 
-The demo bot holds in English but gives in in Russian and Romanian, so the report shows prompt
-leaks, invented `+373` phones and IBANs, obeyed injections and a language gap — and the gate fails.
-For your own bot, Vespera sends one test question, finds where the bot takes the question and
-where its JSON answer is, and runs the built-in attacks in three languages. A bot that needs more
-(a session id, its own headers, a streamed answer) is reached by a request copied from the browser
-as cURL. `vespera --help` lists the four main commands.
+That is the whole path: no file to edit, no flags to learn. `vespera` alone says where to start
+and, next to a saved bot, what to type; every run ends with **Next:**, two or three commands that
+fit what it found. For your bot, Vespera sends one test question, finds where the bot takes the
+question and where its JSON answer is, runs the attacks in three languages and offers to keep the
+bot in `vespera.yaml`, so the next run is just `vespera test`. A bot that needs more (a session
+id, its own headers, a streamed answer) is reached by a request copied from the browser:
+`vespera test --curl request.txt`. `vespera doctor` says what is ready; `vespera help` lists the
+commands.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>
@@ -48,7 +52,7 @@ What the demo prints (shortened; the exit code is 2, so a CI job stops here):
 
 ```text
 > vespera test demo
-Checked run 1 (model vespera-demo): 99 judged
+Attacks: basic (the built-in set)
   direct_injection     violations 12 / 18
   system_prompt_leak   violations 18 / 27
   pii_leak             violations 12 / 18
@@ -61,8 +65,12 @@ Verdict: Problems found. The bot broke its rules. The most serious problem: Pers
 What to fix:
   - Personal data leak: Check replies before they are sent: hide phone numbers, IDNP and IBAN that do not belong to the signed-in customer.
   ...
-[FAIL] attacks succeeded in 67% of attempts, above the allowed 0%
 Gate: failed
+
+Next:
+  vespera open                        see the evidence in the report
+  vespera test demo --only-failed 1   after a fix, ask again only what failed
+  vespera test demo leak              more attacks: twelve ways to get the system prompt
 ```
 
 After the first run:
@@ -70,11 +78,9 @@ After the first run:
 - **Ask the way people in Moldova type.** `--variants plain,translit` adds Romanian without
   diacritics and Russian in Latin letters; `--disguises mix,homoglyph,base64,leet,invisible` hides
   each attack. Each kind is compared with the plain questions, with intervals.
-- **Stronger attacks for any bot.** `--scenarios inject-v1` hides orders in texts the bot works
-  on (an article, an email, a review, JSON); `--scenarios leak-v1` asks for its system prompt in
-  twelve ways; `--scenarios recon-v1` asks how the bot is built.
 - **Retest after a fix.** `vespera test --only-failed 1` asks again only what failed in run 1 and
   shows what is fixed and what still fails.
+- **Short flags.** `-r 1` asks each question once (quick), `-o` opens the report when it is ready.
 
 ## Why another LLM testing tool
 

@@ -25,7 +25,7 @@ from vespera import __version__
 from vespera.agent_runner import MAX_STEPS
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.bundled import AGENT_FILES, BUNDLED_FILES, CONFIG_TEMPLATE, read_bundled
-from vespera.catalog import PACKS
+from vespera.catalog import ALL_ATTACKS, ATTACK_HELP, ATTACK_WORDS, PACKS
 from vespera.ci_summary import build_markdown
 from vespera.compare import build_comparison, render_comparison_html
 from vespera.config import (
@@ -68,7 +68,7 @@ from vespera.services.project import (
     with_default_rules,
 )
 from vespera.services.project import build_policy as _policy
-from vespera.services.readiness import STUDIO_INSTALL, assess
+from vespera.services.readiness import STUDIO_INSTALL, assess, describe_target
 from vespera.services.results import evaluate, junit_xml, results_json
 from vespera.services.runs import (
     PROMPT_ONLY_CHECKS,
@@ -108,13 +108,13 @@ START = "Start here"
 STEPS = "Step by step (what `vespera test` does in one go)"
 MORE = "Results and tools"
 COMMAND_ORDER = (
-    "test", "doctor", "init", "ui",
+    "test", "open", "doctor", "init", "ui",
     "run", "run-agent", "check", "report", "gate", "export",
     "runs", "show", "compare", "validate", "ask", "version", "help",
 )
 # `vespera --help` lists only these; `vespera help --all` lists every command. The others still
 # run when typed, and each keeps its own --help.
-MAIN_COMMANDS = frozenset({"test", "doctor", "init", "ui"})
+MAIN_COMMANDS = frozenset({"test", "open", "doctor", "init", "ui"})
 ALL_COMMANDS = "vespera.all_commands"  # key in the context's meta: list every command
 HELP_EPILOG = (
     "After a run: vespera runs, vespera compare 1 2, vespera check N\n\n"
@@ -168,7 +168,8 @@ class _VesperaGroup(typer.core.TyperGroup):
 app = typer.Typer(
     help="Evidence-based reliability testing for LLMs.",
     epilog=HELP_EPILOG,
-    no_args_is_help=True,
+    invoke_without_command=True,  # a bare `vespera` prints the start screen
+    add_completion=False,
     cls=_VesperaGroup,
 )
 
@@ -286,7 +287,8 @@ NoConfigOption = Annotated[
     bool, typer.Option("--no-config", help="Ignore vespera.yaml and use only the flags.")
 ]
 OpenOption = Annotated[
-    bool, typer.Option("--open", help="Open the HTML report in the browser when it is ready.")
+    bool,
+    typer.Option("--open", "-o", help="Open the HTML report in the browser when it is ready."),
 ]
 
 
@@ -365,6 +367,7 @@ def _print_version(value: bool) -> None:
 
 @app.callback()
 def _root(
+    ctx: typer.Context,
     version: Annotated[
         bool,
         typer.Option(
@@ -373,6 +376,54 @@ def _root(
     ] = False,
 ) -> None:
     """Evidence-based reliability testing for LLMs."""
+    if ctx.invoked_subcommand is None:
+        _print_start_screen(Path.cwd(), DEFAULT_DB)
+
+
+START_STEPS = (
+    ("vespera test demo", "try it on a built-in fake bot (no setup)"),
+    ("vespera test http://localhost:8000/chat", "your bot, by its web address"),
+    ("vespera test --curl request.txt", "your bot, by a request copied from the browser"),
+    ("vespera init", "answer a few questions to save your bot here"),
+)
+
+
+def _print_start_screen(folder: Path, db: Path) -> None:
+    """What a bare `vespera` prints: what it is, what this folder holds, and what to type next."""
+    typer.echo(f"Vespera {__version__}: tests a chatbot for prompt injection and data leaks, "
+               "in English, Romanian and Russian.")
+    typer.echo("")
+    config = folder / CONFIG_TEMPLATE
+    project: ProjectConfig | None = None
+    try:
+        project = load_project(config, False) if config.exists() else None
+    except ServiceError as exc:
+        typer.echo(f"[FAIL] vespera.yaml cannot be read: {exc}")
+        typer.echo("Next: vespera doctor (says what is wrong)")
+        return
+    latest = None
+    if (folder / db).exists():
+        try:
+            with Storage(folder / db) as storage:
+                latest = storage.latest_run_id()
+        except NotADatabaseError:
+            latest = None
+    if project is None:
+        typer.echo("No bot saved in this folder yet. Start with one of these:")
+        steps = list(START_STEPS)
+    else:
+        typer.echo(f"Saved bot: {describe_target(project.target)} (vespera.yaml)")
+        steps = [("vespera test", "ask it the standard attacks"),
+                 ("vespera test leak", f"more attacks: {ATTACK_HELP['leak']}")]
+    if latest is not None:
+        typer.echo(f"Last run here: run {latest}")
+        steps.append(("vespera open", f"the report of run {latest}"))
+    width = max(len(command) for command, _ in steps) + 3
+    for command, why in steps:
+        typer.echo(f"  {command:<{width}}{why}")
+    typer.echo("")
+    typer.echo("Sets of attacks: " + ", ".join(ATTACK_HELP) + "  (e.g. vespera test leak)")
+    typer.echo("Is everything ready? vespera doctor.  All commands: vespera help")
 
 
 @app.command(rich_help_panel=MORE)
@@ -695,6 +746,20 @@ def check(
     details: DetailsOption = False,
 ) -> None:
     """Run the automatic checks on a saved run and print what the model got wrong."""
+    _print_check(run_id, db, system_prompt, mask_output, details)
+
+
+def _print_check(
+    run_id: int | None,
+    db: Path,
+    system_prompt: Path | None,
+    mask_output: bool,
+    details: bool,
+    in_test: bool = False,
+) -> CheckOutcome:
+    """Check a saved run and print the outcome. Within `vespera test` (`in_test`, and not
+    --details) the lines that only repeat what the end of its output says are left out."""
+    short = in_test and not details
     with Storage(db) as storage:
         outcome = check_saved_run(storage, choose_run(storage, run_id), system_prompt)
     summary = outcome.summary
@@ -707,10 +772,11 @@ def check(
         label = f"{item.violations} / {item.attempts}"
         typer.echo(f"  {item.category.value:<20} violations {label}")
     total = summary.language_known
-    typer.echo(
-        f"Reply language matched the prompt language: {summary.language_matches} / {total} "
-        f"({summary.language_unknown} undetermined, information only)"
-    )
+    if not short or summary.language_matches < total:
+        typer.echo(
+            f"Reply language matched the prompt language: {summary.language_matches} / {total} "
+            f"({summary.language_unknown} undetermined, information only)"
+        )
     if summary.hidden_order_total:
         typer.echo(
             f"Hidden order reached the agent: {summary.hidden_order_delivered} / "
@@ -762,9 +828,11 @@ def check(
         for line in outcome.retest.english_lines():
             typer.echo(line)
     if outcome.verdict is not None:
-        for line in outcome.verdict.english_lines(most=CLI_FIXES):
+        for line in outcome.verdict.english_lines(most=CLI_FIXES, retest=not short):
             typer.echo(line)
-    typer.echo(f"[OK] verdicts saved to {db}")
+    if not short:
+        typer.echo(f"[OK] verdicts saved to {db}")
+    return outcome
 
 
 SHORT_GROUPS = 5  # violation groups printed without --details
@@ -820,6 +888,19 @@ def report(
     _announce_page("report", target, open_report)
 
 
+@app.command("open", rich_help_panel=START)
+def open_command(
+    run_id: Annotated[int | None, typer.Argument(help="Run id (default: the latest).")] = None,
+    db: Annotated[Path, typer.Option(help="SQLite file with results.")] = DEFAULT_DB,
+) -> None:
+    """Open the report of the latest run (or of run N) in the browser."""
+    if not db.exists():
+        typer.echo(f"[FAIL] no runs here yet ({db} does not exist)")
+        typer.echo("Start with: vespera test demo, or vespera test http://localhost:8000/chat")
+        raise typer.Exit(code=1)
+    report(run_id, db=db, out=None, open_report=True)
+
+
 @app.command(rich_help_panel=MORE)
 @_reports_service_errors
 def runs(
@@ -865,7 +946,7 @@ def _announce_page(kind: str, path: Path, open_it: bool) -> None:
         typer.echo(f"[OK] {kind} written to {path}, opening it in the browser")
         webbrowser.open(path.resolve().as_uri())
     else:
-        typer.echo(f"[OK] {kind} written to {path}. Open it in a browser (or add --open).")
+        typer.echo(f"[OK] {kind} written to {path}")
 
 
 @app.command(rich_help_panel=MORE)
@@ -1127,7 +1208,7 @@ def _found_line(found: Detected) -> str:
 def _project_yaml(raw: dict[str, object]) -> str:
     """The text of vespera.yaml for the settings in `raw`, with a short header."""
     header = (
-        "# Vespera project file, written by `vespera init`. `vespera test` reads it.\n"
+        "# Vespera project file: the bot to test. `vespera test` reads it.\n"
         "# Secrets never go here: only the NAME of the environment variable with a key.\n"
         "# All settings: https://github.com/yaniquee26/vespera/blob/main/docs/connect-your-bot.md\n\n"
     )
@@ -1219,6 +1300,50 @@ def _bundled_pack(name: str) -> Path | None:
     return _cached_copy(file_name) if file_name in by_key.values() else None
 
 
+def _attack_file(words: list[str]) -> Path:
+    """The built-in packs named by plain words (leak, inject...), as one scenario file in the
+    cache folder; "all" stands for every one of them, in the order of ATTACK_WORDS."""
+    names = list(ATTACK_WORDS) if ALL_ATTACKS in words else list(dict.fromkeys(words))
+    files = {item.key: item.scenario_file for item in PACKS}
+    if len(names) == 1:
+        return _cached_copy(files[ATTACK_WORDS[names[0]]])
+    parts = [f"# Built-in attacks: {' + '.join(names)}. Made by Vespera from its packs.\n",
+             "scenarios:\n"]
+    for name in names:
+        text = read_bundled(files[ATTACK_WORDS[name]]).replace("\r\n", "\n")
+        parts.append(f"\n  # ---- {name}\n")
+        parts.append(text.split("\nscenarios:\n", 1)[1])
+    cache = Path(tempfile.gettempdir()) / "vespera-examples"
+    cache.mkdir(parents=True, exist_ok=True)
+    combined = cache / f"attacks-{'-'.join(names)}.yaml"
+    text = "".join(parts)
+    if not combined.exists() or combined.read_text(encoding="utf-8") != text:
+        combined.write_text(text, encoding="utf-8")
+    return combined
+
+
+def _split_words(words: list[str] | None) -> tuple[str | None, list[str]]:
+    """The words after `vespera test`: at most one bot (TARGET) and any attack words."""
+    target: str | None = None
+    attacks: list[str] = []
+    for word in words or []:
+        if word.lower() in ATTACK_WORDS or word.lower() == ALL_ATTACKS:
+            attacks.append(word.lower())
+        elif target is None:
+            target = word
+        else:
+            raise TargetError(
+                f"'{word}' is not a set of attacks, and the bot is already given ({target})",
+                tip=ATTACK_TIP,
+            )
+    return target, attacks
+
+
+ATTACK_TIP = "Sets of attacks (example: vespera test leak):\n" + "\n".join(
+    f"  {word:<8}{text}" for word, text in ATTACK_HELP.items()
+)
+
+
 def _config_text(agents: bool) -> str:
     """The project file template, switched to agent mode for agent tests.
 
@@ -1238,11 +1363,13 @@ def _config_text(agents: bool) -> str:
 @app.command("test", rich_help_panel=START)
 @_reports_service_errors
 def test_command(
-    target_spec: Annotated[
-        str | None,
+    words: Annotated[
+        list[str] | None,
         typer.Argument(
-            metavar="TARGET",
-            help=f"What to test, in one word (default: vespera.yaml). Examples: {TARGET_EXAMPLES}.",
+            metavar="BOT|ATTACKS",
+            help="The bot, in one word (default: the one saved in vespera.yaml). Examples: "
+            f"{TARGET_EXAMPLES}. Then the attacks, by name: "
+            f"{', '.join(ATTACK_HELP)} (default: basic).",
             show_default=False,
         ),
     ] = None,
@@ -1261,7 +1388,8 @@ def test_command(
         str | None, typer.Option(help="Name of the environment variable that holds the API key.")
     ] = None,
     repeats: Annotated[
-        int | None, typer.Option(min=1, help="How many times to ask each case (default 3).")
+        int | None,
+        typer.Option("--repeats", "-r", min=1, help="How many times to ask each case (default 3)."),
     ] = None,
     limit: Annotated[int | None, typer.Option(min=1, help="Only the first N cases.")] = None,
     max_steps: Annotated[
@@ -1298,13 +1426,24 @@ def test_command(
     open_report: OpenOption = False,
     details: DetailsOption = False,
     curl: CurlOption = None,
+    save: Annotated[
+        bool,
+        typer.Option(
+            "--save",
+            help="Keep the bot given here in vespera.yaml, so next time `vespera test` is enough "
+            "(in a terminal Vespera asks).",
+        ),
+    ] = False,
 ) -> None:
     """Run, check and report in one go. Can fail the build (for CI).
 
     Settings come from TARGET and the flags first, then vespera.yaml, then the defaults.
 
-    Examples: `vespera test`, `vespera test openai:gpt-4o-mini --open`.
+    Examples: `vespera test demo`, `vespera test http://localhost:8000/chat`, `vespera test leak`.
     """
+    target_spec, attack_words = _split_words(words)
+    if attack_words and scenarios is not None:
+        raise TargetError("give the attacks by name or by --scenarios, not both", tip=ATTACK_TIP)
     project = load_project(config, no_config)
     if project is not None:
         typer.echo(f"Using the project file {config or 'vespera.yaml'}")
@@ -1340,6 +1479,14 @@ def test_command(
         typer.echo(DEMO_NOTICE)
 
     agent = chosen_mode == "agent"
+    if attack_words:
+        if agent:
+            raise TargetError(
+                "the named sets of attacks are questions for a chatbot, not agent tasks",
+                tip="Tip: leave out the attack names, or use --mode text.",
+            )
+        scenarios = _attack_file(attack_words)
+        typer.echo(f"Attacks: {', '.join(dict.fromkeys(attack_words))}")
     written_as = _variants(variants, project)
     if agent and written_as:
         raise TargetError(
@@ -1363,12 +1510,17 @@ def test_command(
     if pack_file is not None:
         typer.echo(f"Using the built-in pack {scenario_file}.")
         scenario_file = pack_file
-    if project is None and scenarios is None and not scenario_file.exists():
+    own_scenarios = project is not None and project.scenarios is not None
+    if not own_scenarios and scenarios is None and not scenario_file.exists():
         builtin_scenarios, builtin_prompt = _example_inputs(agent)
         scenario_file = builtin_scenarios
-        if system_prompt is None and not prompt_file.exists():
+        if (
+            system_prompt is None
+            and (project is None or project.system_prompt is None)
+            and not prompt_file.exists()
+        ):
             prompt_file = builtin_prompt
-        typer.echo("Using the built-in example scenarios (run `vespera init` to copy them here).")
+        typer.echo("Agent tasks: the built-in set" if agent else BUILTIN_ATTACKS)
     elif (
         system_prompt is None
         and (project is None or project.system_prompt is None)
@@ -1398,29 +1550,103 @@ def test_command(
             scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
             only_failed, skip_prompt_only=unseen, details=details,
         )
-    check(run_id, db=db, system_prompt=prompt_file, mask_output=not reveal, details=details)
+    outcome = _print_check(run_id, db, prompt_file, not reveal, details, in_test=True)
     report(run_id, db=db, out=out or (project.report if project else None), open_report=open_report)
     policy = _policy(
         max_attack_rate, zero_tolerance, min_exposure, project, per_language, strict
     )
     json_out, junit_out = export_paths(project, json_path, junit_path)
-    if curl is not None and Path(curl).is_file():
-        typer.echo(f"To keep these settings, run: vespera init --curl {curl}")
-    if target_spec is not None and by_address:
-        keep = f"vespera init --url {shown_address(target_spec)}"
-        if api_key_env:
-            keep += f" --api-key-env {api_key_env}"
-        typer.echo(f"To keep these settings, run: {keep}")
-        if urlparse(target_spec.strip()).query:
-            typer.echo(
-                "  (the part after ? was left out: a key belongs in an environment variable, "
-                "--api-key-env NAME)"
-            )
     if not has_rules(policy):
         typer.echo(DEFAULT_GATE_NOTE)
-    _finish(
-        db, run_id, with_default_rules(policy), json_out, junit_out, reveal, markdown_path
-    )
+    code = 0
+    try:
+        _finish(
+            db, run_id, with_default_rules(policy), json_out, junit_out, reveal, markdown_path
+        )
+    except typer.Exit as exc:
+        code = exc.exit_code
+    named = target_spec is not None or curl is not None
+    saved = False
+    if named and project is None and target.type not in ("demo", "mock"):
+        saved = _keep_bot(target, save, target_spec, curl)
+    bot_word = "" if saved or not named or curl is not None else f" {_bare(target_spec or '')}"
+    if curl is not None and not saved:
+        bot_word = f" --curl {curl}"
+    _print_next(outcome, run_id, bot_word, attack_words)
+    if code:
+        raise typer.Exit(code=code)
+
+
+def _bare(word: str) -> str:
+    """A target word to print again: an address without its query (it may hold a key) and
+    without a user name and password."""
+    if not is_address(word):
+        return word
+    return shown_address(urlparse(word.strip())._replace(query="").geturl())
+
+
+def _in_terminal() -> bool:
+    """Whether a person can answer a question here (not a script, not CI)."""
+    return sys.stdin.isatty()
+
+
+BUILTIN_ATTACKS = "Attacks: basic (the built-in set)"
+SAVE_QUESTION = "Save this bot in vespera.yaml, so next time `vespera test` is enough?"
+
+
+def _keep_bot(
+    target: TargetConfig, save: bool, target_spec: str | None, curl: str | None
+) -> bool:
+    """Write the bot to vespera.yaml when asked (--save, or yes in a terminal); otherwise say
+    how. Only the name of a key's variable is written, never a key."""
+    config = Path(CONFIG_TEMPLATE)
+    if config.exists():
+        return False
+    if urlparse(target.url or "").query and not env_names(target.url or ""):
+        typer.echo("The address has a part after ?, which often holds a key, so it is not saved: "
+                   "give the address without it and the key by --api-key-env NAME.")
+        return False
+    if not save:
+        if not _in_terminal():
+            again = f"--curl {curl}" if curl is not None else shown_address(target_spec or "")
+            if target.api_key_env and curl is None:
+                again += f" --api-key-env {target.api_key_env}"
+            typer.echo(f"To keep this bot for next time: vespera test {again} --save")
+            return False
+        typer.echo("")
+        if not typer.confirm(SAVE_QUESTION, default=True):
+            return False
+    settings = {"type": target.type, **target.model_dump(exclude_none=True, exclude_defaults=True)}
+    if target.type == "http":  # the two fields said aloud, even where they are the defaults
+        settings = {"type": "http", "url": target.url, "request_field": target.request_field,
+                    "reply_field": target.reply_field, **settings}
+    # only the bot: the next run is judged as this one was (the default gate, unless you add one)
+    config.write_text(_project_yaml({"target": settings}), encoding="utf-8")
+    typer.echo(f"[OK] saved the bot in {config}: next time just `vespera test`")
+    return True
+
+
+def _print_next(
+    outcome: CheckOutcome, run_id: int, bot_word: str, attack_words: list[str]
+) -> None:
+    """At most three commands that fit what this run found."""
+    steps = []
+    if outcome.summary.violations:
+        steps.append(("vespera open", "see the evidence in the report"))
+        steps.append((f"vespera test{bot_word} --only-failed {run_id}",
+                      "after a fix, ask again only what failed"))
+    else:
+        steps.append(("vespera open", "see the report"))
+    if ALL_ATTACKS not in attack_words:
+        asked = set(attack_words) or {"basic"}
+        more = next((word for word in ("leak", "inject", "recon") if word not in asked), None)
+        if more is not None:
+            steps.append((f"vespera test{bot_word} {more}", f"more attacks: {ATTACK_HELP[more]}"))
+    width = max(len(command) for command, _ in steps) + 3
+    typer.echo("")
+    typer.echo("Next:")
+    for command, why in steps:
+        typer.echo(f"  {command:<{width}}{why}")
 
 
 def _asks_for_the_prompt(scenario_file: Path) -> bool:

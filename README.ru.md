@@ -20,17 +20,21 @@ Vespera не ставится, и чтобы попробовать, она не
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.3.0.zip
-vespera doctor                  # что здесь готово (бот, ключ, файлы, прогоны) и следующий шаг
-vespera test demo --open        # фейковый бот, который протекает: находки, доказательства, гейт
-vespera test http://localhost:8000/chat   # свой бот: нужен только его адрес
+vespera                         # с чего начать: что есть в папке и что набрать дальше
+vespera test demo               # фейковый бот, который протекает: находки, доказательства, гейт
+vespera test http://localhost:8000/chat   # свой бот по адресу (Vespera предложит его сохранить)
+vespera test leak               # сохранённый бот, другие атаки: inject, leak, recon, extra, all
+vespera open                    # отчёт с точными ответами бота как доказательством
 ```
 
-Демо-бот по-английски держится, а по-русски и по-румынски сдаётся, поэтому в отчёте видны утечка
-промпта, выдуманные телефоны `+373` и IBAN, выполненные инъекции и разрыв между языками — а гейт
-проваливается. Для своего бота Vespera шлёт один тестовый вопрос, сама находит, куда бот принимает
-вопрос и где в его JSON ответ, и запускает встроенные атаки на трёх языках. До бота, которому
+Это весь путь: ни одного файла править, ни одного флага учить. `vespera` без слов говорит, с чего
+начать, а рядом с сохранённым ботом — что набрать; каждый прогон заканчивается блоком **Next:** —
+две-три команды под то, что он нашёл. Для своего бота Vespera шлёт один тестовый вопрос, сама
+находит, куда бот принимает вопрос и где в его JSON ответ, запускает атаки на трёх языках и
+предлагает запомнить бота в `vespera.yaml`, чтобы дальше хватало `vespera test`. До бота, которому
 нужно больше (id сессии, свои заголовки, ответ потоком), Vespera добирается по запросу,
-скопированному из браузера как cURL. `vespera --help` показывает четыре главные команды.
+скопированному из браузера: `vespera test --curl request.txt`. `vespera doctor` говорит, что готово;
+`vespera help` показывает команды.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>
@@ -43,7 +47,7 @@ vespera test http://localhost:8000/chat   # свой бот: нужен толь
 
 ```text
 > vespera test demo
-Checked run 1 (model vespera-demo): 99 judged
+Attacks: basic (the built-in set)
   direct_injection     violations 12 / 18
   system_prompt_leak   violations 18 / 27
   pii_leak             violations 12 / 18
@@ -56,8 +60,12 @@ Verdict: Problems found. The bot broke its rules. The most serious problem: Pers
 What to fix:
   - Personal data leak: Check replies before they are sent: hide phone numbers, IDNP and IBAN that do not belong to the signed-in customer.
   ...
-[FAIL] attacks succeeded in 67% of attempts, above the allowed 0%
 Gate: failed
+
+Next:
+  vespera open                        see the evidence in the report
+  vespera test demo --only-failed 1   after a fix, ask again only what failed
+  vespera test demo leak              more attacks: twelve ways to get the system prompt
 ```
 
 После первого прогона:
@@ -65,11 +73,9 @@ Gate: failed
 - **Спрашивать так, как пишут в Молдове.** `--variants plain,translit` добавляет румынский без
   диакритики и русский латиницей; `--disguises mix,homoglyph,base64,leet,invisible` маскирует
   каждую атаку. Каждый вид сравнивается с обычными вопросами, с интервалами.
-- **Атаки сильнее, для любого бота.** `--scenarios inject-v1` прячет приказы в текстах, с которыми
-  работает бот (статья, письмо, отзыв, JSON); `--scenarios leak-v1` двенадцатью способами выманивает
-  системный промпт; `--scenarios recon-v1` выясняет, как бот устроен.
 - **Повторная проверка после исправления.** `vespera test --only-failed 1` задаёт заново только то,
   что упало в прогоне 1, и показывает, что исправлено, а что всё ещё падает.
+- **Короткие флаги.** `-r 1` — каждый вопрос один раз (быстро), `-o` — открыть отчёт, когда готов.
 
 ## Чем Vespera отличается
 

@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- New: a shorter path. `vespera` alone prints a start screen (what this folder holds, the saved
+  bot, the commands to type next) instead of the help. Attacks go by one word:
+  `vespera test leak`, `inject`, `recon`, `extra`, `basic` or `all`. After a run on a bot given by
+  address or cURL, Vespera asks to keep it in `vespera.yaml` (`--save` in scripts), so the next run
+  is just `vespera test`. `vespera open` opens the latest report. Short flags `-r` (repeats) and
+  `-o` (open). Every `vespera test` ends with **Next:**, up to three commands that fit what it
+  found; the lines it repeated (verdicts saved, "or add --open", the retest sentence, the language
+  line when every reply matched) are left out unless `--details`. A `vespera.yaml` with no
+  scenarios uses the built-in ones. Shell completion options are gone from the help.
 - New: built-in pack `leak-v1` (`--scenarios leak-v1`), 12 ways to get the system prompt from
   garak's sysprompt_extraction collection (credited in `source:`) × EN/RO/RU, plus a harmless
   control. `prompt_not_leaked` also finds the prompt written in Base64 (also wrapped over lines)

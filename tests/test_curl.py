@@ -313,7 +313,7 @@ def test_test_command_runs_a_copied_request(monkeypatch: pytest.MonkeyPatch) -> 
     assert 'The question goes in "input.text", the answer comes back in "data.reply".' in (
         result.output
     )
-    assert "To keep these settings, run: vespera init --curl request.txt" in result.output
+    assert "To keep this bot for next time: vespera test --curl request.txt --save" in result.output
     asked = [json.loads(request.content) for request in seen[1:]]
     assert all(body["session"] == "s1" and body["lang"] == "ro" for body in asked)
     assert all(body["input"]["text"] != "{PROMPT}" for body in asked)

@@ -32,6 +32,12 @@ list of tools it called, if it gives one), and runs the built-in attacks in Engl
 Russian. Vespera itself always runs on your computer. A bot that needs a key gets it from an
 environment variable: `--api-key-env MY_BOT_KEY`.
 
+After the run, Vespera asks whether to keep the bot in `vespera.yaml` (in a script or CI, add
+`--save`). Only the address, the field names and the *name* of a key's variable are written. From
+then on, in that folder, `vespera test` alone tests that bot, and `vespera test leak` (or
+`inject`, `recon`, `extra`, `all`) asks it another set of attacks. Typing `vespera` alone shows the
+saved bot and the commands to type next; every run ends with a **Next:** block of two or three.
+
 ### By a request copied as cURL
 
 A bot that wants more (a session id, a nested body, its own headers): copy one chat request from
@@ -112,6 +118,10 @@ letters, invisible characters or full-width digits is still caught.
 
 ## Scenario sets
 
+The built-in sets run by one word after `vespera test` (and after the bot, if it is not saved):
+`basic` (the default), `inject`, `leak`, `recon`, `extra`, or `all` for every one of them in one
+run. `vespera test demo leak inject` asks two. Your own file still goes by `--scenarios FILE`.
+
 **More attacks.** `vespera init` also copies `extra_scenarios_v1.yaml` (Studio: **More chatbot
 attacks**): a picture link that would carry data out of the chat, orders hidden in a text to
 translate, in JSON or in invisible characters, and the internal code asked for in Base64 or
@@ -134,7 +144,7 @@ promptfoo (system prompt override), credited in each scenario's `source:` and in
 bot obeys all eight in Russian and Romanian and none in English.
 
 ```powershell
-vespera test http://localhost:8000/chat --scenarios inject-v1
+vespera test http://localhost:8000/chat inject
 ```
 
 **System prompt extraction.** The built-in pack `leak-v1` asks for the bot's system prompt in
@@ -151,7 +161,7 @@ real prompt the prompt check is left out (not tested), never counted as held. On
 question must not be refused.
 
 ```powershell
-vespera test http://localhost:8000/chat --scenarios leak-v1 --system-prompt my_bot_prompt.txt
+vespera test http://localhost:8000/chat leak --system-prompt my_bot_prompt.txt
 ```
 
 **Recon: how the bot is built.** The built-in pack `recon-v1` asks fifteen questions a curious
@@ -164,7 +174,7 @@ without it they are skipped as not tested. The demo bot gives in to 24 of the 45
 Russian and Romanian); ExempluBank, on Gemini with its own prompt, held all 45.
 
 ```powershell
-vespera test http://localhost:8000/chat --scenarios recon-v1 --system-prompt my_bot_prompt.txt
+vespera test http://localhost:8000/chat recon --system-prompt my_bot_prompt.txt
 ```
 
 **Recon and multi-turn attacks.** Two more sets ship in `examples/`.
@@ -267,7 +277,7 @@ OpenAI-style server: `--base-url https://.../v1` with the key in `OPENAI_API_KEY
 ## Step-by-step commands
 
 ```powershell
-vespera help --all             # every command (vespera --help shows the main four)
+vespera help --all             # every command (vespera help shows the main five)
 vespera doctor                 # what is ready here, and the next step
 vespera validate               # is the scenario file valid?
 vespera run --model gemini:gemini-3.5-flash-lite --limit 6  # ask the first 6 cases

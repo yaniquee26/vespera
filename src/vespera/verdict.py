@@ -130,8 +130,9 @@ class Verdict:
     def retest(self) -> Words:
         return Words("fix_retest", {"run": self.run_id})
 
-    def english_lines(self, most: int | None = None) -> list[str]:
-        """The verdict for the command line: a sentence, the reasons, then what to fix."""
+    def english_lines(self, most: int | None = None, retest: bool = True) -> list[str]:
+        """The verdict for the command line: a sentence, the reasons, then what to fix (and how
+        to see if a fix worked, unless `retest` is False: `vespera test` says that under Next)."""
         lines = [f"Verdict: {self.title.english()}. {self.summary.english()}"]
         lines += [f"  {reason.english()}" for reason in self.reasons]
         if self.problems:
@@ -141,7 +142,8 @@ class Verdict:
                 lines.append(f"  - {problem.label}: {step}")
             if most is not None and len(steps) > most:
                 lines.append(f"  ({len(steps) - most} more in the report)")
-            lines.append(f"  {self.retest.english()}")
+            if retest:
+                lines.append(f"  {self.retest.english()}")
         return lines
 
 

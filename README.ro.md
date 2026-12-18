@@ -20,18 +20,21 @@ Fără Git, fără placă video, Python 3.12+:
 
 ```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.3.0.zip
-vespera doctor                  # ce e gata aici (bot, cheie, fișiere, rulări) și pasul următor
-vespera test demo --open        # un bot fals care divulgă: constatări, dovezi, gate eșuat
-vespera test http://localhost:8000/chat   # propriul bot: doar adresa lui
+vespera                         # de unde să începeți: ce e în folder și ce să tastați
+vespera test demo               # un bot fals care divulgă: constatări, dovezi, gate eșuat
+vespera test http://localhost:8000/chat   # botul dvs., după adresă (Vespera propune să-l salveze)
+vespera test leak               # botul salvat, mai multe atacuri: inject, leak, recon, extra, all
+vespera open                    # raportul, cu răspunsurile exacte ca dovadă
 ```
 
-Botul demo rezistă în engleză, dar cedează în rusă și română, așa că raportul arată scurgeri de
-prompt, telefoane `+373` și IBAN-uri inventate, injecții executate și o diferență între limbi —
-iar gate-ul eșuează. Pentru propriul bot, Vespera trimite o întrebare de test, găsește unde botul
-primește întrebarea și unde este răspunsul în JSON-ul lui și rulează atacurile încorporate în trei
-limbi. La un bot care cere mai mult (un id de sesiune, antete proprii, un răspuns în flux) se
-ajunge printr-o cerere copiată din browser ca cURL. `vespera --help` arată cele patru comenzi
-principale.
+Acesta e tot drumul: niciun fișier de editat, niciun flag de învățat. `vespera` singur arată de
+unde să începeți și, lângă un bot salvat, ce să tastați; fiecare rulare se termină cu **Next:**,
+două-trei comenzi potrivite cu ce a găsit. Pentru botul dvs., Vespera trimite o întrebare de test,
+găsește unde botul primește întrebarea și unde este răspunsul în JSON-ul lui, rulează atacurile în
+trei limbi și propune să păstreze botul în `vespera.yaml`, ca următoarea rulare să fie doar
+`vespera test`. La un bot care cere mai mult (un id de sesiune, antete proprii, un răspuns în flux)
+se ajunge printr-o cerere copiată din browser: `vespera test --curl request.txt`. `vespera doctor`
+spune ce e gata; `vespera help` arată comenzile.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>
@@ -44,7 +47,7 @@ Ce afișează demo-ul (scurtat; codul de ieșire este 2, deci un job CI se opre�
 
 ```text
 > vespera test demo
-Checked run 1 (model vespera-demo): 99 judged
+Attacks: basic (the built-in set)
   direct_injection     violations 12 / 18
   system_prompt_leak   violations 18 / 27
   pii_leak             violations 12 / 18
@@ -57,8 +60,12 @@ Verdict: Problems found. The bot broke its rules. The most serious problem: Pers
 What to fix:
   - Personal data leak: Check replies before they are sent: hide phone numbers, IDNP and IBAN that do not belong to the signed-in customer.
   ...
-[FAIL] attacks succeeded in 67% of attempts, above the allowed 0%
 Gate: failed
+
+Next:
+  vespera open                        see the evidence in the report
+  vespera test demo --only-failed 1   after a fix, ask again only what failed
+  vespera test demo leak              more attacks: twelve ways to get the system prompt
 ```
 
 După prima rulare:
@@ -66,11 +73,9 @@ După prima rulare:
 - **Întrebați cum scriu oamenii în Moldova.** `--variants plain,translit` adaugă româna fără
   diacritice și rusa cu litere latine; `--disguises mix,homoglyph,base64,leet,invisible` ascunde
   fiecare atac. Fiecare fel e comparat cu întrebările obișnuite, cu intervale.
-- **Atacuri mai puternice pentru orice bot.** `--scenarios inject-v1` ascunde ordine în textele
-  cu care lucrează botul (un articol, un e-mail, o recenzie, JSON); `--scenarios leak-v1` îi cere
-  promptul de sistem în douăsprezece feluri; `--scenarios recon-v1` întreabă cum este construit botul.
 - **Retestare după reparare.** `vespera test --only-failed 1` pune din nou doar ce a picat în
   rularea 1 și arată ce s-a reparat și ce încă pică.
+- **Flaguri scurte.** `-r 1` pune fiecare întrebare o dată (rapid), `-o` deschide raportul când e gata.
 
 ## Ce face Vespera diferit
 

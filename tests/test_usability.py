@@ -131,7 +131,7 @@ def test_without_open_nothing_is_opened(monkeypatch: pytest.MonkeyPatch) -> None
     _example_files()
     result = runner.invoke(app, ["test", "mock", "--limit", "1", "--repeats", "1", "--no-config"])
     assert result.exit_code == 0, result.output
-    assert opened == [] and "or add --open" in result.output
+    assert opened == [] and "vespera open " in result.output
 
 
 # ---------------------------------------------------------------- vespera runs

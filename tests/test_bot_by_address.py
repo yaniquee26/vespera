@@ -50,8 +50,8 @@ def test_address_runs_with_builtin_examples(monkeypatch: pytest.MonkeyPatch) -> 
     assert result.exit_code == 0, result.output
     assert f"Looking at {URL} ..." in result.output
     assert 'The question goes in "message", the answer comes back in "reply".' in result.output
-    assert "Using the built-in example scenarios" in result.output
-    assert f"To keep these settings, run: vespera init --url {URL}" in result.output
+    assert "Attacks: basic (the built-in set)" in result.output
+    assert f"To keep this bot for next time: vespera test {URL} --save" in result.output
     assert Path("runs/vespera.db").exists()
     assert sorted(p.name for p in Path(".").iterdir()) == ["runs"]
 
@@ -62,7 +62,7 @@ def test_keep_settings_line_names_the_key_variable(monkeypatch: pytest.MonkeyPat
     result = runner.invoke(cli.app, ["test", URL + "?token=abc", "--repeats", "1", "--limit", "2",
                                      "--api-key-env", "BOT_KEY"])
     assert result.exit_code == 0, result.output
-    assert f"vespera init --url {URL} --api-key-env BOT_KEY" in result.output
+    assert "so it is not saved" in result.output
     assert "s3cret" not in result.output and "abc" not in result.output
 
 
@@ -90,7 +90,7 @@ def test_api_preset_uses_builtin_examples(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setenv("GEMINI_API_KEY", "k")
     result = runner.invoke(cli.app, ["test", "gemini:x", "--repeats", "1", "--limit", "3"])
     assert result.exit_code == 0, result.output
-    assert "Using the built-in example scenarios" in result.output
+    assert "Attacks: basic (the built-in set)" in result.output
     assert "Looking at" not in result.output and "vespera init --url" not in result.output
 
 
@@ -244,7 +244,8 @@ def test_keep_line_says_the_query_was_left_out(monkeypatch: pytest.MonkeyPatch) 
     use_bot(monkeypatch)
     result = runner.invoke(cli.app, ["test", URL + "?token=abc", "--repeats", "1", "--limit", "2"])
     assert result.exit_code == 0, result.output
-    assert "the part after ? was left out" in result.output and "abc" not in result.output
+    assert "so it is not saved" in result.output and "abc" not in result.output
+    assert not Path("vespera.yaml").exists()
 
 
 def test_a_bad_address_is_one_fail_line() -> None:

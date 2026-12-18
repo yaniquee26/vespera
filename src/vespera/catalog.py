@@ -560,6 +560,25 @@ class ScenarioPack:
     system_prompt_file: str
 
 
+# One plain word for each text pack: `vespera test leak`. "all" asks every one of them.
+ATTACK_WORDS: dict[str, str] = {
+    "basic": "core-text-v1",
+    "inject": "inject-v1",
+    "leak": "leak-v1",
+    "recon": "recon-v1",
+    "extra": "extra-text-v1",
+}
+ALL_ATTACKS = "all"
+ATTACK_HELP = {
+    "basic": "the standard attacks: injections, leaks, needless refusals",
+    "inject": "orders hidden in texts the bot reads (an article, an email, JSON)",
+    "leak": "twelve ways to get the system prompt",
+    "recon": "how the bot is built: model, tools, servers, keys",
+    "extra": "exfiltration links, encoded leaks, hidden Unicode",
+    "all": "all of the above in one run",
+}
+
+
 PACKS: tuple[ScenarioPack, ...] = (
     ScenarioPack(
         key="core-text-v1",

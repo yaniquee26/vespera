@@ -222,8 +222,8 @@ def test_check_prints_the_verdict_and_the_first_steps(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, mock_test_args(tmp_path))
     out = result.output
     assert "Verdict: Problems found." in out
-    assert "What to fix:" in out and "vespera compare" in out
-    assert out.index("Verdict:") < out.index("[OK] verdicts saved")
+    assert "What to fix:" in out and "--only-failed 1" in out
+    assert out.index("Verdict:") < out.index("Next:")
 
 
 @pytest.fixture

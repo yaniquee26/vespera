@@ -226,7 +226,7 @@ def test_a_retest_needs_a_checked_run_with_failures() -> None:
 def test_the_next_step_after_problems_is_the_retest_command() -> None:
     _example_files()
     output = _invoke("test", *DEMO, "--limit", "3", code=2)
-    assert "After a fix, ask the failed cases again: vespera test --only-failed 1." in output
+    assert "--only-failed 1   after a fix, ask again only what failed" in output
 
 
 # ---------------------------------------------------------------- the Markdown summary

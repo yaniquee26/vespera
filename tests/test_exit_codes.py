@@ -65,11 +65,11 @@ def test_a_usage_error_exits_with_1_and_prints_the_usage(
     assert "Usage: " in result.output
 
 
-def test_no_command_shows_the_help_and_exits_with_1() -> None:
+def test_no_command_shows_the_start_screen_and_exits_with_0() -> None:
     result = runner.invoke(app, [])
-    assert result.exit_code == 1
-    assert "Evidence-based reliability testing for LLMs." in result.output
-    assert "Start here" in result.output and "test" in result.output
+    assert result.exit_code == 0, result.output
+    assert "No bot saved in this folder yet" in result.output
+    assert "install-completion" not in _plain(runner.invoke(app, ["--help"]).output)
 
 
 @pytest.mark.parametrize("args", [["--help"], ["test", "--help"], ["version"], ["--version"]])

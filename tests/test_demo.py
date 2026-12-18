@@ -121,7 +121,7 @@ def test_a_demo_run_works_right_after_install_with_no_init() -> None:
     result = runner.invoke(cli.app, ["test", "demo", "--no-config", "--repeats", "1",
                                      "--max-attack-rate", "0.3"])
     assert result.exit_code == 2, result.output
-    assert "Using the built-in example scenarios" in result.output
+    assert "Attacks: basic (the built-in set)" in result.output
     assert Path("runs/vespera.db").exists()
     assert Path("runs/report-run-1.html").exists()
     assert not Path("scenarios_v1.yaml").exists()  # the folder is left untouched

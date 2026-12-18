@@ -103,7 +103,7 @@ def set_key_command(key_env: str, windows: bool) -> str:
     return f'export {key_env}="your-key"'
 
 
-def _describe(target: TargetConfig) -> str:
+def describe_target(target: TargetConfig) -> str:
     if target.type == "demo":
         return "the built-in demo bot"
     if target.type == "mock":
@@ -260,7 +260,7 @@ def assess(folder: Path, db: Path, probes: Probes | None = None) -> Readiness:
         if project is None:
             out.add("info", "no vespera.yaml: vespera test takes the built-in scenarios")
         else:
-            out.add("ok", f"vespera.yaml: {_describe(project.target)}")
+            out.add("ok", f"vespera.yaml: {describe_target(project.target)}")
             _check_target(project.target, probes, out)
         _check_files(project, folder, out)
     _check_runs(db, folder, out)
