@@ -29,7 +29,6 @@ from vespera.catalog import ALL_ATTACKS, ATTACK_HELP, ATTACK_WORDS, PACKS
 from vespera.ci_summary import build_markdown
 from vespera.compare import build_comparison, render_comparison_html
 from vespera.config import (
-    TARGET_EXAMPLES,
     ProjectConfig,
     TargetConfig,
     env_names,
@@ -45,7 +44,7 @@ from vespera.providers import (
     BaseProvider,
     ProviderError,
 )
-from vespera.report import ReportData, ReportError, build_report, render_html
+from vespera.report import LABELS, ReportData, ReportError, build_report, render_html
 from vespera.runner import RunSummary
 from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
 from vespera.services.detect import (
@@ -86,6 +85,7 @@ from vespera.services.targets import agent_provider as _agent_target_provider
 from vespera.services.targets import text_provider as _target_provider
 from vespera.storage import NotADatabaseError, Storage
 from vespera.summary import group_violations
+from vespera.taxonomy import risk_of
 from vespera.variants import Variant, parse_variants
 from vespera.workspace import resolve_workspace
 
@@ -163,6 +163,51 @@ class _VesperaGroup(typer.core.TyperGroup):
         except USAGE_ERROR as exc:  # the errors of a command's own options and arguments
             exc.exit_code = USAGE_EXIT_CODE  # type: ignore[attr-defined]
             raise
+
+
+ALL_OPTIONS = "vespera.all_options"  # key in the context's meta: list every option of a command
+
+
+class _ShortHelpCommand(typer.core.TyperCommand):
+    """A command whose --help lists only its everyday options; --help-all lists every one.
+    The others still work when typed."""
+
+    main_options: frozenset[str] = frozenset()
+
+    def format_help(self, ctx: Any, formatter: Any) -> None:
+        if ctx.meta.get(ALL_OPTIONS):
+            return super().format_help(ctx, formatter)
+        hidden = [p for p in self.params
+                  if p.param_type_name == "option" and p.name not in self.main_options
+                  and not getattr(p, "hidden", False)]
+        for param in hidden:
+            setattr(param, "hidden", True)  # noqa: B010 - only options have the attribute
+        try:
+            return super().format_help(ctx, formatter)
+        finally:
+            for param in hidden:
+                setattr(param, "hidden", False)  # noqa: B010
+
+
+class _TestCommand(_ShortHelpCommand):
+    main_options = frozenset({
+        "repeats", "open_report", "curl", "save", "system_prompt", "api_key_env",
+        "only_failed", "details", "help_all",
+    })
+
+
+def _help_all(ctx: typer.Context, value: bool) -> None:
+    if value:
+        ctx.meta[ALL_OPTIONS] = True
+        typer.echo(ctx.get_help())
+        raise typer.Exit()
+
+
+HelpAllOption = Annotated[
+    bool,
+    typer.Option("--help-all", is_eager=True, callback=_help_all, expose_value=False,
+                 help="Show every option: the gate, CI exports, agents, variants, disguises."),
+]
 
 
 app = typer.Typer(
@@ -764,13 +809,20 @@ def _print_check(
         outcome = check_saved_run(storage, choose_run(storage, run_id), system_prompt)
     summary = outcome.summary
     attempts_checked = sum(item.attempts for item in summary.categories)
-    typer.echo(
-        f"Checked run {outcome.run_id} (model {outcome.snapshot.model}): "
-        f"{attempts_checked} judged"
-    )
-    for item in summary.categories:
-        label = f"{item.violations} / {item.attempts}"
-        typer.echo(f"  {item.category.value:<20} violations {label}")
+    if details:  # the technical form, kept for scripts that read it
+        typer.echo(
+            f"Checked run {outcome.run_id} (model {outcome.snapshot.model}): "
+            f"{attempts_checked} judged"
+        )
+        for item in summary.categories:
+            label = f"{item.violations} / {item.attempts}"
+            typer.echo(f"  {item.category.value:<20} violations {label}")
+    else:
+        typer.echo(f"Checked run {outcome.run_id} ({outcome.snapshot.model}): "
+                   f"{attempts_checked} answers. How often the bot broke the rule:")
+        ranked = sorted(summary.categories, key=lambda item: -risk_of(item.category).severity)
+        for item in ranked:
+            typer.echo(f"  {LABELS[item.category]:<38} {item.violations} of {item.attempts}")
     total = summary.language_known
     if not short or summary.language_matches < total:
         typer.echo(
@@ -851,7 +903,7 @@ def _print_violation_groups(outcome: CheckOutcome, mask_output: bool) -> None:
     hidden = secrets_of(outcome.cases)
     for group in groups[:SHORT_GROUPS]:
         counts = ", ".join(f"{c.label} {c.violations}/{c.attempts}" for c in group.counts)
-        typer.echo(f"  {group.scenario_id} [{group.check}] {counts}: {group.detail}")
+        typer.echo(f"  {group.scenario_id} ({counts}): {group.detail}")
         excerpt = " ".join(group.excerpt.split())
         excerpt = mask(excerpt, hidden) if mask_output else excerpt
         typer.echo(f"      > {excerpt[:EXCERPT_WIDTH]}")
@@ -1003,9 +1055,9 @@ def init(
     ] = None,
     curl: CurlOption = None,
 ) -> None:
-    """Set up a project folder: example scenarios, a system prompt and vespera.yaml.
+    """Save the bot to test in vespera.yaml: one or two questions.
 
-    In a terminal it asks what to test and writes a ready vespera.yaml, so no file needs editing.
+    In scripts and CI (no terminal) it copies the example scenarios and prompt to edit instead.
     """
     ask = sys.stdin.isatty() if interactive is None else interactive
     if url is not None and curl is not None:
@@ -1368,16 +1420,19 @@ def _config_text(agents: bool) -> str:
     return text
 
 
-@app.command("test", rich_help_panel=START)
+@app.command(
+    "test", rich_help_panel=START, cls=_TestCommand,
+    epilog="More options (the gate, CI exports, agents, variants): vespera test --help-all",
+)
 @_reports_service_errors
 def test_command(
     words: Annotated[
         list[str] | None,
         typer.Argument(
             metavar="BOT|ATTACKS",
-            help="The bot, in one word (default: the one saved in vespera.yaml). Examples: "
-            f"{TARGET_EXAMPLES}. Then the attacks, by name: "
-            f"{', '.join(ATTACK_HELP)} (default: basic).",
+            help="The bot: its address (http://localhost:8000/chat), a model (gemini:MODEL, "
+            "openai:gpt-4o-mini, ollama:MODEL) or demo; default: the bot saved in vespera.yaml. "
+            f"Then the attacks by name: {', '.join(ATTACK_HELP)} (default: basic).",
             show_default=False,
         ),
     ] = None,
@@ -1397,7 +1452,8 @@ def test_command(
     ] = None,
     repeats: Annotated[
         int | None,
-        typer.Option("--repeats", "-r", min=1, help="How many times to ask each case (default 3)."),
+        typer.Option("--repeats", "-r", min=1,
+                     help="How many times to ask each question (default 3; -r 1 is quick)."),
     ] = None,
     limit: Annotated[int | None, typer.Option(min=1, help="Only the first N cases.")] = None,
     max_steps: Annotated[
@@ -1442,12 +1498,13 @@ def test_command(
             "(in a terminal Vespera asks).",
         ),
     ] = False,
+    help_all: HelpAllOption = False,
 ) -> None:
-    """Run, check and report in one go. Can fail the build (for CI).
-
-    Settings come from TARGET and the flags first, then vespera.yaml, then the defaults.
+    """Test a bot: ask the attacks, check every reply, write the report.
 
     Examples: `vespera test demo`, `vespera test http://localhost:8000/chat`, `vespera test leak`.
+    What is given here wins over vespera.yaml. In CI the exit code is the gate: 0 passed, 2
+    failed, 3 inconclusive.
     """
     target_spec, attack_words = _split_words(words)
     if attack_words and scenarios is not None:

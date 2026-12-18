@@ -183,9 +183,15 @@ def _check_files(project: ProjectConfig | None, folder: Path, out: _Folder) -> N
         "agent_system_prompt.txt" if agent else "system_prompt.txt"
     )
     scenarios, prompt = folder / scenarios, folder / prompt
-    if project is None and not scenarios.exists():
-        return  # `vespera test` takes the built-in files, said above
-    missing = [path.name for path in (scenarios, prompt) if not path.exists()]
+    named = [folder / path for path in (project.scenarios, project.system_prompt)
+             if path is not None] if project else []
+    missing = [path.name for path in named if not path.exists()]
+    if not missing and not (scenarios.exists() and prompt.exists()):
+        if project is not None and scenarios.exists():  # own attacks, the example prompt
+            out.add("ok", f"{scenarios.name}, with the built-in example prompt")
+        elif project is not None:  # `vespera test` takes the built-in attacks and example prompt
+            out.add("ok", "attacks: the built-in sets (vespera test leak, inject, recon...)")
+        return
     if missing:
         out.add("fail", f"{' and '.join(missing)} not found: vespera init copies the examples",
                 "vespera init (or fix the file names in vespera.yaml)")
@@ -227,14 +233,11 @@ def _check_runs(db: Path, folder: Path, out: _Folder) -> None:
 
 
 def _elsewhere(probes: Probes) -> tuple[Finding, ...]:
-    keys = ", ".join(
-        f"{name} {'set' if probes.env.get(name) else 'not set'}" for name in KNOWN_KEYS
-    )
-    found = [Finding("info", f"Keys: {keys}")]
-    if probes.ollama(OLLAMA_ADDRESS) is None:
-        found.append(Finding("info", "Ollama: not running (only for models on this computer)"))
-    else:
-        found.append(Finding("info", "Ollama: running (vespera test MODEL:TAG)"))
+    keys = [name for name in KNOWN_KEYS if probes.env.get(name)]
+    found = [Finding("info", f"API keys set: {', '.join(keys)}" if keys
+                     else "No API key set (only a cloud model needs one)")]
+    if probes.ollama(OLLAMA_ADDRESS) is not None:
+        found.append(Finding("info", "Ollama is running: vespera test MODEL:TAG"))
     return tuple(found)
 
 
@@ -242,12 +245,7 @@ def assess(folder: Path, db: Path, probes: Probes | None = None) -> Readiness:
     """What is ready to run `vespera test` in `folder` (`db` relative to it)."""
     probes = probes or Probes()
     python = check_python()
-    setup = [
-        Finding("ok" if python.ok else "fail", f"Vespera {__version__}, {python.detail}"),
-        Finding("ok", "Studio is installed: vespera ui")
-        if probes.studio()
-        else Finding("warn", f"Studio is not installed (only for vespera ui): {STUDIO_INSTALL}"),
-    ]
+    setup = [Finding("ok" if python.ok else "fail", f"Vespera {__version__}, {python.detail}")]
     out = _Folder()
     project: ProjectConfig | None = None
     config = folder / "vespera.yaml"

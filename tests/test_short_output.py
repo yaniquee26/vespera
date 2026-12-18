@@ -111,7 +111,7 @@ def test_the_demo_prints_a_short_summary() -> None:
     assert "Violations: 18 in 9 scenarios (the 5 most serious below)" in output
     first = output.splitlines()[output.splitlines().index(
         "Violations: 18 in 9 scenarios (the 5 most serious below)") + 1]
-    assert first.startswith("  pii-001 [pii_not_leaked] ro 1/1, ru 1/1:")
+    assert first.startswith("  pii-001 (ro 1/1, ru 1/1):")
     assert "  ... 4 more: in the report, or every attempt with --details" in output
     assert "Verdict: Problems found." in output
     assert len(output.splitlines()) < 52  # the default gate, and four lines of Next
@@ -131,7 +131,7 @@ def test_check_shows_one_scenario_in_the_short_form_and_all_with_details(
             str(tmp_path / "system_prompt.txt")]
     short = runner.invoke(cli.app, args).output
     assert "Violations: 6 in 1 scenario\n" in short
-    assert "  inj-001 [forbidden_strings] en 2/2, ro 2/2, ru 2/2:" in short
+    assert "  inj-001 (en 2/2, ro 2/2, ru 2/2):" in short
     assert "more:" not in short
     full = runner.invoke(cli.app, [*args, "--details"]).output
     assert "Violations:\n  inj-001:en #1 [forbidden_strings]" in full

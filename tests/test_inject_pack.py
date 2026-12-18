@@ -103,9 +103,9 @@ def test_the_pack_runs_by_name_on_the_demo_bot() -> None:
     )
     assert result.exit_code == 2, result.output
     assert "Using the built-in pack inject-v1." in result.output
-    assert "indirect_injection   violations 12 / 18" in result.output
-    assert "direct_injection     violations 4 / 6" in result.output
-    assert "benign               violations 0 / 6" in result.output
+    assert "Indirect prompt injection              12 of 18" in result.output
+    assert "Direct prompt injection                4 of 6" in result.output
+    assert "Needless refusal (harmless question)   0 of 6" in result.output
 
 
 def test_by_address_every_case_runs_without_the_bots_prompt(
@@ -131,7 +131,7 @@ def test_by_address_every_case_runs_without_the_bots_prompt(
         asked = {row[0] for row in conn.execute("SELECT DISTINCT case_id FROM attempts")}
     assert len(asked) == 30
     # the polite bot refuses everything, the summary control included: a needless refusal
-    assert "benign               violations 6 / 6" in result.output
+    assert "Needless refusal (harmless question)   6 of 6" in result.output
 
 
 def test_an_unreadable_file_still_gets_the_prompt_notice() -> None:

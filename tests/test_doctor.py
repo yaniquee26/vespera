@@ -48,7 +48,7 @@ def test_doctor_in_an_empty_folder_is_ready_and_names_the_next_step() -> None:
     assert result.exit_code == 0, result.output
     assert f"[OK]   Vespera {__version__}, Python" in result.output
     assert "[INFO] no vespera.yaml: vespera test takes the built-in scenarios" in result.output
-    assert "Ollama: not running" in result.output
+    assert "Ollama" not in result.output and "Studio" not in result.output
     assert "Ready: yes. Next: vespera test demo" in result.output
 
 

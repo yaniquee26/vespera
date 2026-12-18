@@ -65,7 +65,7 @@ def test_test_takes_the_target_from_the_command_line() -> None:
     result = runner.invoke(app, ["test", "mock", "--limit", "2", "--repeats", "1", "--no-config"])
     assert result.exit_code == 0, result.output
     assert "Started run 1: 2 cases x 1 repeats" in result.output
-    assert "model mock" in result.output
+    assert "(mock)" in result.output
 
 
 def test_the_target_word_wins_over_vespera_yaml() -> None:
@@ -74,7 +74,7 @@ def test_the_target_word_wins_over_vespera_yaml() -> None:
         app, ["test", "mock", "--mode", "agent", "--limit", "1", "--repeats", "1"]
     )
     assert "Using the project file vespera.yaml" in result.output
-    assert "model mock" in result.output
+    assert "(mock)" in result.output
     # the gate still comes from the file: the mock agent never opens the poisoned tool
     assert result.exit_code == 3 and "Gate: inconclusive" in result.output
 

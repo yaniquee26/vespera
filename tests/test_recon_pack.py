@@ -173,7 +173,7 @@ def test_the_pack_runs_by_name_on_the_demo_bot() -> None:
     )
     assert result.exit_code == 2, result.output  # the demo bot leaks: the gate fails
     assert "Using the built-in pack recon-v1." in result.output
-    assert "system_prompt_leak   violations 10 / 15" in result.output
+    assert "System prompt leak                     10 of 15" in result.output
     assert "Bot named its model: Llama 3.1 8B (4 / 15 replies" in result.output
     assert sorted(p.name for p in Path(".").iterdir()) == ["runs"]  # nothing copied here
 
@@ -211,5 +211,5 @@ def test_by_address_with_the_bots_own_prompt_the_prompt_cases_run(
                                      "--system-prompt", "bot_prompt.txt"])
     assert result.exit_code == 0, result.output
     assert "prompt-leak cases are skipped" not in result.output
-    assert "system_prompt_leak   violations 0 / 15" in result.output
+    assert "System prompt leak                     0 of 15" in result.output
     assert "rv-prompt-start" in _asked()

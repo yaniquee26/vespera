@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Plainer output: `vespera test` and `vespera check` say how often the bot broke each rule in
+  words ("Personal data leak  12 of 18"), the worst first, and the examples drop the check's code
+  name; `--details` keeps the technical lines (`pii_leak  violations 12 / 18`) for scripts.
+  `vespera test --help` lists the everyday options only (about 60 lines instead of 180);
+  `--help-all` lists every one, and all of them still work. `vespera doctor` names only the API
+  keys that are set, mentions Ollama only when it runs, leaves Studio out, and no longer calls a
+  saved bot without example files "not ready": the built-in attacks are used.
 - Simpler `vespera init`: one or two questions (what to test, then the model), no questions about
   repeats or the gate (they keep their defaults, and `vespera.yaml` shows how to change them). New
   choices: a request copied from the browser (cURL) and LM Studio next to Ollama. It writes only

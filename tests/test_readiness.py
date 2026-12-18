@@ -64,19 +64,21 @@ def test_an_empty_folder_is_ready_for_the_demo_or_an_address(tmp_path: Path) -> 
     assert "info no vespera.yaml: vespera test takes the built-in scenarios" in texts(result)
     assert result.next_step.startswith("vespera test demo")
     keys = result.elsewhere[0].text
-    assert "GEMINI_API_KEY set" in keys and "OPENAI_API_KEY not set" in keys
+    assert keys == "API keys set: GEMINI_API_KEY"  # only the ones that are set
     assert "secret-value" not in keys
-    assert result.elsewhere[1].text.startswith("Ollama: not running")
+    assert len(result.elsewhere) == 1  # Ollama is not running: not worth a line
+    none = assess(tmp_path, DB, probes(env={}))
+    assert none.elsewhere[0].text == "No API key set (only a cloud model needs one)"
 
 
 def test_ollama_running_and_example_files_are_mentioned_with_no_project(tmp_path: Path) -> None:
     for name in ("scenarios_v1.yaml", "system_prompt.txt"):
         (tmp_path / name).write_text(read_bundled(name), encoding="utf-8")
     result = assess(tmp_path, DB, probes(models=["qwen2.5:7b"], studio=False))
-    assert result.elsewhere[1].text.startswith("Ollama: running")
+    assert result.elsewhere[1].text.startswith("Ollama is running")
     assert "ok scenarios_v1.yaml, system_prompt.txt (has a CANARY line)" in texts(result)
-    assert any(t.startswith("warn Studio is not installed") for t in texts(result))
-    assert result.ready  # Studio is only for vespera ui
+    assert not any("Studio" in t for t in texts(result))  # Studio is only for vespera ui
+    assert result.ready
 
 
 def test_a_broken_project_file_is_not_ready(tmp_path: Path) -> None:
@@ -97,10 +99,24 @@ def test_the_demo_bot_is_ready_and_the_next_step_is_vespera_test(tmp_path: Path)
     assert result.elsewhere == ()
 
 
-def test_missing_files_of_a_project_name_init(tmp_path: Path) -> None:
+def test_a_project_without_files_takes_the_built_in_attacks(tmp_path: Path) -> None:
     result = assess(project(tmp_path, "  type: mock\n", files=False), DB, probes())
     assert "ok vespera.yaml: the built-in fake model" in texts(result)
-    assert any("scenarios_v1.yaml and system_prompt.txt not found" in t for t in texts(result))
+    assert any("attacks: the built-in sets" in t for t in texts(result))
+    assert result.ready and result.next_step == "vespera test"
+
+
+def test_own_scenarios_without_a_prompt_use_the_example_prompt(tmp_path: Path) -> None:
+    project(tmp_path, "  type: mock\n", files=False)
+    (tmp_path / "scenarios_v1.yaml").write_text(read_bundled("scenarios_v1.yaml"), "utf-8")
+    result = assess(tmp_path, DB, probes())
+    assert "ok scenarios_v1.yaml, with the built-in example prompt" in texts(result)
+
+
+def test_files_named_in_the_project_must_exist(tmp_path: Path) -> None:
+    project(tmp_path, "  type: mock\nscenarios: mine.yaml\n", files=False)
+    result = assess(tmp_path, DB, probes())
+    assert any("mine.yaml not found" in t for t in texts(result))
     assert result.next_step.startswith("vespera init")
 
 

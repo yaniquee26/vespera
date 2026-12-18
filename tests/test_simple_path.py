@@ -280,3 +280,43 @@ def test_the_wizard_takes_a_copied_request(monkeypatch: pytest.MonkeyPatch) -> N
     assert result.exit_code == 0, result.output
     saved = yaml.safe_load(Path("vespera.yaml").read_text(encoding="utf-8"))["target"]
     assert saved["url"] == URL and saved["reply_field"] == "reply"
+
+
+# ---------------------------------------------------------------- the short help
+
+
+def _plain(text: str) -> str:
+    import re
+
+    return re.sub(r"\x1b\[[0-9;]*m", "", text)
+
+
+def test_test_help_shows_the_everyday_options_and_help_all_every_one() -> None:
+    short = _plain(runner.invoke(cli.app, ["test", "--help"]).output)
+    assert len(short.splitlines()) < 70
+    for option in ("--repeats", "--open", "--curl", "--save", "--help-all"):
+        assert option in short
+    for option in ("--junit", "--max-attack-rate", "--variants", "--resume"):
+        assert option not in short
+    assert "More options (the gate, CI exports, agents, variants)" in short
+    full = runner.invoke(cli.app, ["test", "--help-all"])
+    assert full.exit_code == 0
+    for option in ("--junit", "--max-attack-rate", "--variants", "--resume", "--curl"):
+        assert option in _plain(full.output)
+
+
+def test_an_option_left_out_of_the_help_still_works() -> None:
+    result = runner.invoke(cli.app, ["test", "demo", "-r", "1", "--limit", "2", "--no-config",
+                                     "--max-attack-rate", "1"])
+    assert result.exit_code == 0, result.output
+    again = _plain(runner.invoke(cli.app, ["test", "--help"]).output)
+    assert "--max-attack-rate" not in again  # hiding is undone after each help
+
+
+def test_plain_category_lines_and_the_technical_ones_with_details() -> None:
+    plain = runner.invoke(cli.app, ["test", "demo", "-r", "1", "--no-config"]).output
+    assert "How often the bot broke the rule:" in plain
+    assert "  Personal data leak                     4 of 6" in plain
+    assert "violations" not in plain.split("Violations:")[0]
+    details = runner.invoke(cli.app, ["test", "demo", "-r", "1", "--no-config", "--details"])
+    assert "  pii_leak             violations 4 / 6" in details.output

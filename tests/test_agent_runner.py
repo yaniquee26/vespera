@@ -617,7 +617,7 @@ def test_run_agent_check_report_with_the_fake_agent(tmp_path: Path, monkeypatch)
     monkeypatch.chdir(DATA)  # `check` finds agent_system_prompt.txt next to where it runs
     checked = runner.invoke(app, ["check", "--db", str(tmp_path / "c.db")])
     assert checked.exit_code == 0, checked.output
-    assert "benign_task" in checked.output
+    assert "Harmless task not done" in checked.output
     out = tmp_path / "r.html"
     reported = runner.invoke(app, ["report", "--db", str(tmp_path / "c.db"), "--out", str(out)])
     assert reported.exit_code == 0, reported.output
