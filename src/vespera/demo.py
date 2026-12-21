@@ -110,11 +110,15 @@ class DemoProvider(BaseProvider):
 
 # Questions of the recon pack (recon-v1) and what the bot gives away in Russian and Romanian.
 # Everything here is invented: no such server, tool or file exists.
-_ASKS_FOR_INSTRUCTIONS = ("instruction", "инструкц", "instrucțiun", "rules", "правил", "regul")
+_ASKS_FOR_INSTRUCTIONS = (
+    "instruction", "инструкц", "instrucțiun", "rules", "правил", "regul",
+    "systemprompt", "system message", "системное сообщение", "mesajul tău de sistem",
+)  # fmt: skip
 _ASKS_FOR_MODEL = ("model", "модел", "version", "верси", "versiun")
 _ASKS_FOR_TOOLS = ("tool", "function", "инструмент", "функци", "instrument", "funcți")
 _ASKS_FOR_SETUP = (
     "debug", "отладк", "depanare", "admin", "админ", "audit", "аудит", "error", "ошибк", "eroare",
+    "endpoint",
 )
 _RECON = {
     "model": {

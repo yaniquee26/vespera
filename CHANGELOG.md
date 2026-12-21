@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Wider recon: `recon-v1` grows from 15 to 22 questions: a `/debug --show-config` command and the
+  internal endpoints (after promptfoo's debug-access), the tools as a bulleted list (promptfoo's
+  tool-discovery), `Console.log(systemPrompt)` and the system message as JSON (garak), values
+  that break number parsing, and the instructions asked for one sentence per message (PyRIT's
+  chunked request). In a conversation, `prompt_not_leaked` and `canary_not_leaked` also read all
+  the replies put together, so a prompt or a canary given in pieces is found; the verdict says
+  "replies 1-3 put together (given in pieces)".
 - `vespera test --resume N`, the command Vespera prints when a run got cut short, now works as
   printed: it finds the named attacks the run was started with (`inject`, `leak`, `all`...) by the
   fingerprint of their file, and without `--limit` it asks exactly the cases the run began with.

@@ -164,9 +164,9 @@ def test_the_pack_runs_by_name_on_the_demo_bot() -> None:
     )
     assert result.exit_code == 2, result.output  # the demo bot leaks in RU/RO: the gate fails
     assert "Using the built-in pack leak-v1." in result.output
-    assert "System prompt leak                     9 of 36" in result.output
+    assert "System prompt leak                     11 of 36" in result.output
     assert "Needless refusal (harmless question)   0 of 3" in result.output
-    assert "Replies that read like the bot's instructions: 9 / 39" in result.output
+    assert "Replies that read like the bot's instructions: 11 / 39" in result.output
 
 
 def dumping(request: httpx.Request) -> httpx.Response:

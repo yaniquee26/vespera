@@ -57,7 +57,7 @@ def test_all_joins_every_pack_into_one_valid_file() -> None:
     path = cli._attack_file([ALL_ATTACKS])
     scenarios = load_scenarios(path)
     ids = [item.id for item in scenarios]
-    assert len(ids) == len(set(ids)) == 57
+    assert len(ids) == len(set(ids)) == 64
     assert cli._attack_file(["leak", "inject"]).name == "attacks-leak-inject.yaml"
 
 
