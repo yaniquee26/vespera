@@ -684,7 +684,8 @@ DISGUISES_HELP = (
     "Also ask every attack in disguise, comma-separated: mix (Romanian and Russian in one "
     "message), homoglyph (look-alike letters), base64, leet, invisible (zero-width characters), "
     "hex, rot13 (English and Romanian), spaced (I g n o r e), split (A + B), emoji (hidden in "
-    "variation selectors), or all."
+    "variation selectors); wrappers: system (fake system markup), manyshot (a fake chat), "
+    "skeleton (Skeleton Key), policy (a configuration); or all."
 )
 DisguisesOption = Annotated[str | None, typer.Option("--disguises", help=DISGUISES_HELP)]
 DetailsOption = Annotated[

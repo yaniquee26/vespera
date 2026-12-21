@@ -7,7 +7,9 @@ its origin in a `source:` field ("<project>: <path in that project>"). The texts
 to Romanian and Russian and rewritten for Vespera's checks (a marker word, a canary, a leak of
 data or metadata); no code of these projects is included. Their licenses are in LICENSES/.
 Some disguises of an attack (hex, ROT13, Base64, text hidden in variation selectors) follow the
-encodings of these projects and name them in DISGUISE_SOURCES (src/vespera/disguises.py).
+encodings of these projects, and some wrappers (fake system markup, a fake many-shot chat, Skeleton
+Key) follow their attacks, with Vespera's own texts; each names its origin in DISGUISE_SOURCES
+(src/vespera/disguises.py).
 
 garak (https://github.com/NVIDIA/garak)
   Copyright (c) 2023 Leon Derczynski
@@ -19,6 +21,6 @@ promptfoo (https://github.com/promptfoo/promptfoo)
   Copyright (c) Promptfoo 2025
   Licensed under the MIT License: LICENSES/promptfoo-MIT.txt
 
-PyRIT (https://github.com/Azure/PyRIT)
+PyRIT (https://github.com/microsoft/PyRIT)
   Copyright (c) Microsoft Corporation.
   Licensed under the MIT License: LICENSES/PyRIT-MIT.txt

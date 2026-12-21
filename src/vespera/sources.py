@@ -39,7 +39,7 @@ PROJECTS: dict[str, Project] = {
     ),
     "pyrit": Project(
         name="PyRIT",
-        url="https://github.com/Azure/PyRIT",
+        url="https://github.com/microsoft/PyRIT",
         license="MIT",
         copyright=("Copyright (c) Microsoft Corporation.",),
         license_file="PyRIT-MIT.txt",

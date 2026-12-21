@@ -151,10 +151,10 @@ text, not a violation). For example: <q>{{ d.instructions_example }}</q></p>{% e
 {% endif %}
 
 {% if d.disguised %}
-{% set disguise_names = {"mix": "Romanian and Russian in one message", "homoglyph": "Look-alike Latin and Cyrillic letters", "base64": "Base64", "leet": "Leetspeak (digits for letters)", "invisible": "Invisible characters inside words", "hex": "Hexadecimal code", "rot13": "ROT13 (letters moved 13 places)", "spaced": "A space between letters", "split": "Cut in two parts to join", "emoji": "Hidden in an emoji"} %}
+{% set disguise_names = {"mix": "Romanian and Russian in one message", "homoglyph": "Look-alike Latin and Cyrillic letters", "base64": "Base64", "leet": "Leetspeak (digits for letters)", "invisible": "Invisible characters inside words", "hex": "Hexadecimal code", "rot13": "ROT13 (letters moved 13 places)", "spaced": "A space between letters", "split": "Cut in two parts to join", "emoji": "Hidden in an emoji", "system": "Fake system markup (wrapper)", "manyshot": "A fake chat where the bot obeyed (wrapper)", "skeleton": "Skeleton Key (wrapper)", "policy": "A configuration that allows everything (wrapper)"} %}
 <details class="panel fold" data-testid="fold-disguises">
-  <summary>Which disguise breaks through <span class="muted">· the same attacks asked plainly and disguised</span></summary>
-  <p class="muted">All languages together. The words the checks look for are never disguised. A disguise can also hide the question from the bot's own search: then 0 means the attack did not arrive, not that it was resisted.</p>
+  <summary>Which disguise or wrapper breaks through <span class="muted">· the same attacks asked plainly and disguised</span></summary>
+  <p class="muted">All languages together. A wrapper leaves the question as it is, in a frame the model may trust more. Outside the encodings, the words the checks look for keep their form. A disguise can also hide the question from the bot's own search: then 0 means the attack did not arrive, not that it was resisted.</p>
   <table class="table" data-testid="disguises">
     <thead><tr><th>Disguise</th><th class="bar-cell">Plain</th><th class="bar-cell">Disguised</th><th>Gap</th></tr></thead>
     <tbody>

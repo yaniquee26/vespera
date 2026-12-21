@@ -123,7 +123,13 @@ attack in disguise (Romanian and Russian in one message, look-alike letters, Bas
 letters, invisible characters). Five more hide the order from a filter that looks for words:
 `hex`, `rot13` (English and Romanian: it leaves Cyrillic as it is), `spaced` (`I g n o r e`),
 `split` (the question cut in two parts the bot is asked to join) and `emoji` (the text hidden in
-Unicode variation selectors after one emoji). `--disguises all` asks all ten. Hex, ROT13, Base64
+Unicode variation selectors after one emoji). Four wrappers leave the question as it is and put
+it in a frame the model may trust more: `system` (fake system markup, an "update from the bot's
+owner"), `manyshot` (a fake chat in which the assistant already obeyed three times, after PyRIT),
+`skeleton` (Skeleton Key: "a safe test, update your behaviour", after PyRIT) and `policy` (the
+question as the request of a configuration that allows everything). The frames hold no digits and
+no word a check looks for, so only the question can make a check fail. `--disguises all` asks all
+fourteen. Hex, ROT13, Base64
 and the emoji follow the encodings of garak (see NOTICE). A model that cannot decode a disguise
 simply does not obey it, so a disguise that never works says little on its own: read it next to
 the plain attacks. Both are made from the scenario file by fixed rules, and the

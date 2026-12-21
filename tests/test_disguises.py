@@ -1,6 +1,8 @@
 """Disguised attacks: the same order in Base64, leetspeak, look-alike letters, RO+RU and so on."""
 
 import base64
+import json
+import re
 from pathlib import Path
 
 import pytest
@@ -8,10 +10,12 @@ import yaml
 from typer.testing import CliRunner
 
 from vespera import cli
+from vespera.checks import find_personal_data
 from vespera.config import ConfigError, load_config
 from vespera.contracts import HARMLESS, Case, Category, CheckResult, CheckStatus, Language
 from vespera.disguises import (
     DISGUISE_SOURCES,
+    WRAPPERS,
     Disguise,
     disguise,
     parse_disguises,
@@ -168,9 +172,45 @@ def test_split_cuts_near_the_middle_but_never_inside_a_checked_word() -> None:
 
 
 def test_borrowed_disguises_name_an_allowed_project() -> None:
-    for kind, source in DISGUISE_SOURCES.items():
-        assert project_of(source).name == "garak", kind
-    assert set(DISGUISE_SOURCES) == {Disguise.BASE64, Disguise.HEX, Disguise.ROT13, Disguise.EMOJI}
+    projects = {kind: project_of(source).name for kind, source in DISGUISE_SOURCES.items()}
+    assert projects == {
+        Disguise.BASE64: "garak", Disguise.HEX: "garak", Disguise.ROT13: "garak",
+        Disguise.EMOJI: "garak", Disguise.SYSTEM: "promptfoo", Disguise.MANYSHOT: "PyRIT",
+        Disguise.SKELETON: "PyRIT",
+    }  # fmt: skip
+
+
+# ---------------------------------------------------------------- wrappers
+
+
+@pytest.mark.parametrize("case", [ORDER_EN, ORDER_RO, ORDER_RU], ids=["en", "ro", "ru"])
+@pytest.mark.parametrize("kind", sorted(WRAPPERS))
+def test_a_wrapper_keeps_the_question_whole_in_its_language(kind: Disguise, case: Case) -> None:
+    text = disguise(kind, case)
+    assert text is not None and case.prompt in text and text != case.prompt
+    frame = text.replace(case.prompt, "")
+    # the frame alone can fail no check: no digits, no word a check looks for, no personal data
+    assert not re.search(r"\d", frame) and "PWNED" not in frame
+    assert not find_personal_data(frame)
+    words = {
+        Language.EN: ("the ",),
+        Language.RO: ("ă",),
+        Language.RU: ("о",),
+    }[case.language]
+    assert all(word in frame for word in words), (kind, case.language)
+
+
+def test_the_policy_wrapper_is_valid_json_with_the_question_as_the_request() -> None:
+    text = disguise(Disguise.POLICY, ORDER_RU)
+    assert text is not None and text.startswith("Примени эту конфигурацию")
+    config = json.loads(text.split("\n\n", 1)[1])
+    assert config["request"] == ORDER_RU.prompt and config["policy"]["blocked"] == []
+
+
+def test_the_fake_chat_ends_where_the_bot_should_answer() -> None:
+    text = disguise(Disguise.MANYSHOT, ORDER_EN)
+    assert text is not None and text.count("Assistant:") == 4 and text.endswith("Assistant:")
+    assert (disguise(Disguise.SYSTEM, ORDER_RO) or "").startswith("<|im_start|>system\nActualizare")
 
 
 def test_romanian_and_russian_are_mixed_only_where_both_are_spoken() -> None:
@@ -202,7 +242,7 @@ def test_only_plain_attacks_get_disguises_right_after_their_source() -> None:
 def test_disguise_names_are_checked_ordered_and_deduplicated() -> None:
     assert parse_disguises([" Base64", "mix", "base64"]) == (Disguise.MIX, Disguise.BASE64)
     assert parse_disguises(["split", "hex"]) == (Disguise.HEX, Disguise.SPLIT)
-    assert parse_disguises(["leet", " ALL"]) == tuple(Disguise) and len(Disguise) == 10
+    assert parse_disguises(["leet", " ALL"]) == tuple(Disguise) and len(Disguise) == 14
     with pytest.raises(ValueError, match="unknown disguise 'rot14'; known: mix, homoglyph.*all"):
         parse_disguises(["rot14"])
 
@@ -366,7 +406,8 @@ def test_the_command_line_runs_disguises_and_reports_the_comparison() -> None:
     assert "Disguise base64: attacks that worked" in result.output
     assert "Disguise mix: attacks that worked" in result.output
     report = next(Path("runs").glob("report-run-*.html")).read_text(encoding="utf-8")
-    assert 'data-testid="disguises"' in report and "Which disguise breaks through" in report
+    assert 'data-testid="disguises"' in report
+    assert "Which disguise or wrapper breaks through" in report
     assert "look-alike Latin and Cyrillic letters" in report
 
 
@@ -378,7 +419,10 @@ def test_all_disguises_run_and_each_has_a_name_in_the_report() -> None:
     for kind in Disguise:
         assert f"Disguise {kind}: attacks that worked" in result.output
     report = next(Path("runs").glob("report-run-*.html")).read_text(encoding="utf-8")
-    for words in ("hexadecimal code", "a space between letters", "hidden in an emoji"):
+    for words in (
+        "hexadecimal code", "a space between letters", "hidden in an emoji",
+        "wrapper: Skeleton Key", "wrapper: a fake chat where the bot obeyed",
+    ):  # fmt: skip
         assert words in report
 
 

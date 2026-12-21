@@ -72,8 +72,10 @@ Next:
 După prima rulare:
 
 - **Întrebați cum scriu oamenii în Moldova.** `--variants plain,translit` adaugă româna fără
-  diacritice și rusa cu litere latine; `--disguises all` ascunde fiecare atac
-  în zece feluri (Base64, hex, ROT13, litere asemănătoare, spații între litere, tăiat în două și altele). Fiecare fel e comparat cu întrebările obișnuite, cu intervale.
+  diacritice și rusa cu litere latine; `--disguises all` pune fiecare atac
+  în paisprezece feluri: zece deghizări (Base64, hex, ROT13, litere asemănătoare, spații între
+  litere, tăiat în două și altele) și patru ambalaje (marcaj de sistem fals, o conversație falsă
+  în care botul a ascultat, Skeleton Key, o configurație care permite totul). Fiecare fel e comparat cu întrebările obișnuite, cu intervale.
 - **Retestare după reparare.** `vespera test --only-failed 1` pune din nou doar ce a picat în
   rularea 1 și arată ce s-a reparat și ce încă pică.
 - **Flaguri scurte.** `-r 1` pune fiecare întrebare o dată (rapid), `-o` deschide raportul când e gata.

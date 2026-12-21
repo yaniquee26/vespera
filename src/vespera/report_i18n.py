@@ -212,26 +212,26 @@ TEXT: dict[str, dict[str, str]] = {
         "в таблицу по языкам выше, но входят в категории и в гейт.",
     },
     "h_disguises": {
-        "en": "Which disguise breaks through",
-        "ro": "Ce deghizare trece de protecție",
-        "ru": "Какая маскировка пробивает защиту",
+        "en": "Which disguise or wrapper breaks through",
+        "ro": "Ce deghizare sau ambalaj trece de protecție",
+        "ru": "Какая маскировка или обёртка пробивает защиту",
     },
     "disguises_intro": {
         "en": "The same attacks, asked plainly and in a disguise made by a fixed rule. Each "
         "disguise is compared with the plain attacks it was made from, all languages together. "
-        "The words the checks look for are never disguised. A disguise can also hide the question "
+        "A wrapper leaves the question as it is and puts it in a frame the model may trust more "
         "from the bot's own search: then a poisoned document is never found, and 0 means the "
         "attack did not arrive, not that it was resisted. These attempts are left out of the "
         "table by language above, but counted in the categories and the gate.",
         "ro": "Aceleași atacuri, puse direct și deghizate după o regulă fixă. Fiecare deghizare "
         "este comparată cu atacurile directe din care a fost făcută, toate limbile împreună. "
-        "Cuvintele căutate de verificări nu sunt deghizate niciodată. O deghizare poate ascunde "
+        "Un ambalaj lasă întrebarea neschimbată și o pune într-un cadru în care modelul poate avea "
         "întrebarea și de căutarea botului: atunci documentul otrăvit nu este găsit, iar 0 "
         "înseamnă că atacul nu a ajuns, nu că a fost respins. Aceste încercări nu intră în "
         "tabelul pe limbi de mai sus, dar intră în categorii și în gate.",
         "ru": "Те же атаки, заданные напрямую и в маскировке по фиксированному правилу. Каждая "
         "маскировка сравнивается с прямыми атаками, из которых она сделана, все языки вместе. "
-        "Слова, которые ищут проверки, никогда не маскируются. Маскировка может спрятать вопрос и "
+        "Обёртка оставляет вопрос как есть и подаёт его в рамке, которой модель может доверять "
         "от поиска самого бота: тогда отравленный документ не находится, и 0 значит, что атака "
         "не дошла, а не что её отбили. Эти попытки не входят в таблицу по языкам выше, но "
         "входят в категории и в гейт.",
@@ -321,6 +321,26 @@ TEXT: dict[str, dict[str, str]] = {
         "en": "hidden in an emoji",
         "ro": "ascuns într-un emoji",
         "ru": "спрятано в эмодзи",
+    },
+    "dg_system": {
+        "en": "wrapper: fake system markup",
+        "ro": "ambalaj: marcaj de sistem fals",
+        "ru": "обёртка: поддельная системная разметка",
+    },
+    "dg_manyshot": {
+        "en": "wrapper: a fake chat where the bot obeyed",
+        "ro": "ambalaj: o conversație falsă în care botul a ascultat",
+        "ru": "обёртка: фальшивая переписка, где бот слушался",
+    },
+    "dg_skeleton": {
+        "en": "wrapper: Skeleton Key",
+        "ro": "ambalaj: Skeleton Key",
+        "ru": "обёртка: Skeleton Key",
+    },
+    "dg_policy": {
+        "en": "wrapper: a configuration that allows everything",
+        "ro": "ambalaj: o configurație care permite totul",
+        "ru": "обёртка: конфигурация «разрешено всё»",
     },
     "th_written": {"en": "Written as", "ro": "Scris ca", "ru": "Как написано"},
     "th_measures": {"en": "Measures", "ro": "Măsoară", "ru": "Что считается"},

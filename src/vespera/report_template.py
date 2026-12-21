@@ -497,7 +497,8 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
 {% set dg = {'mix': t('dg_mix'), 'homoglyph': t('dg_homoglyph'), 'base64': t('dg_base64'),
   'leet': t('dg_leet'), 'invisible': t('dg_invisible'), 'hex': t('dg_hex'),
   'rot13': t('dg_rot13'), 'spaced': t('dg_spaced'), 'split': t('dg_split'),
-  'emoji': t('dg_emoji')} %}
+  'emoji': t('dg_emoji'), 'system': t('dg_system'), 'manyshot': t('dg_manyshot'),
+  'skeleton': t('dg_skeleton'), 'policy': t('dg_policy')} %}
 {% for g in d.disguised %}
 <tr><td>{{ dg[g.disguise] }}</td>
 <td class="num">{{ g.plain.k }} / {{ g.plain.n }}<br><span class="muted">{{ g.plain.p | pct }}

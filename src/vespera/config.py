@@ -214,7 +214,8 @@ class ProjectConfig(BaseModel):
     disguises: list[
         Literal[
             "mix", "homoglyph", "base64", "leet", "invisible",
-            "hex", "rot13", "spaced", "split", "emoji", "all",
+            "hex", "rot13", "spaced", "split", "emoji",
+            "system", "manyshot", "skeleton", "policy", "all",
         ]
     ] = Field(default_factory=list)  # fmt: skip
     scenarios: Path | None = None

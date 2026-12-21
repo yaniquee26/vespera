@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Four wrappers for an attack, next to the disguises: `system` (fake system markup), `manyshot` (a
+  fake chat in which the assistant already obeyed), `skeleton` (Skeleton Key) and `policy` (a
+  configuration that allows everything). The question stays as it is inside; the frames hold no
+  digits and no checked word. They follow promptfoo's authoritative markup and PyRIT's many-shot
+  and Skeleton Key attacks (credited in NOTICE). `--disguises all` now asks fourteen kinds; the
+  report table is called "Which disguise or wrapper breaks through". PyRIT's address in NOTICE is
+  now github.com/microsoft/PyRIT, where the project moved.
 - Five more disguises for an attack, made by fixed rules: `hex`, `rot13` (English and Romanian),
   `spaced` (a space between letters), `split` (the question cut in two parts to join) and `emoji`
   (the text hidden in Unicode variation selectors). `--disguises all` (or `disguises: [all]`) asks
