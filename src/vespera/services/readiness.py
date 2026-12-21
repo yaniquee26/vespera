@@ -18,7 +18,14 @@ import httpx
 
 from vespera import __version__
 from vespera.checks import find_canary
-from vespera.config import SERVICES, ProjectConfig, TargetConfig, key_commands, this_system
+from vespera.config import (
+    SERVICES,
+    ProjectConfig,
+    TargetConfig,
+    key_commands,
+    key_problem,
+    this_system,
+)
 from vespera.doctor import check_python
 from vespera.model_identity import is_local, server_root
 from vespera.services.detect import shown_address
@@ -150,7 +157,11 @@ def _check_target(target: TargetConfig, probes: Probes, out: _Folder) -> None:
     key_env = target.api_key_env or ("OPENAI_API_KEY" if target.type == "openai" else None)
     local = is_local(address)
     if key_env and (target.type == "http" or not local):
-        if probes.env.get(key_env):
+        value = probes.env.get(key_env, "").strip()
+        if value and (problem := key_problem(value)):
+            out.add("fail", f"{key_env} does not hold a usable key: {problem}",
+                    f"put the real key in {key_env}, then run vespera test")
+        elif value:
             out.add("ok", f"{key_env} is set (the key itself is never shown)")
         else:
             system = "windows" if probes.windows else this_system().replace("windows", "linux")
@@ -228,7 +239,8 @@ def _check_runs(db: Path, folder: Path, out: _Folder) -> None:
 
 
 def _elsewhere(probes: Probes) -> tuple[Finding, ...]:
-    keys = [name for name in KNOWN_KEYS if probes.env.get(name)]
+    keys = [name if not key_problem(probes.env[name].strip()) else f"{name} (not a usable key)"
+            for name in KNOWN_KEYS if probes.env.get(name, "").strip()]
     found = [Finding("info", f"API keys set: {', '.join(keys)}" if keys
                      else "No API key set (only a cloud model needs one)")]
     if probes.ollama(OLLAMA_ADDRESS) is not None:

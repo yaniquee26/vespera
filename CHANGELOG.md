@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- A placeholder in a key variable (letters that are not Latin, or a space inside) is refused with
+  a clear message before any request, instead of a traceback from the HTTP library; `doctor` marks
+  such a key "not a usable key". Spaces a copy adds at the ends of a key are dropped.
+- `vespera test --curl curl.txt` reads the file: a file name that starts with "curl" was taken
+  for the command itself.
 - Wider recon: `recon-v1` grows from 15 to 22 questions: a `/debug --show-config` command and the
   internal endpoints (after promptfoo's debug-access), the tools as a bulleted list (promptfoo's
   tool-discovery), `Console.log(systemPrompt)` and the system message as JSON (garak), values

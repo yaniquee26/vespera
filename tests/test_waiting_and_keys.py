@@ -1,6 +1,7 @@
 """A key that survives a new window, the time left, and a pause the server asked for."""
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import httpx
 import pytest
@@ -9,7 +10,8 @@ from typer.testing import CliRunner
 from vespera import cli
 from vespera.config import key_commands, this_system
 from vespera.providers import RequestPolicy
-from vespera.services.errors import MissingApiKey, key_tip
+from vespera.services.errors import BadApiKey, MissingApiKey, key_tip
+from vespera.services.targets import api_key_from_env, with_env
 
 runner = CliRunner()
 
@@ -31,6 +33,41 @@ def test_a_missing_key_says_how_to_keep_it(monkeypatch: pytest.MonkeyPatch) -> N
     assert result.exit_code == 1
     assert "[FAIL] set the environment variable GEMINI_API_KEY" in result.output
     assert "for every new window too:" in result.output
+
+
+def test_a_placeholder_key_is_refused_without_a_traceback(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "ваш ключ")
+    result = runner.invoke(cli.app, ["test", "gemini:gemini-3.5-flash-lite", "--no-config"])
+    assert result.exit_code == 1
+    assert "[FAIL] the environment variable GEMINI_API_KEY does not hold a usable key" in (
+        result.output)
+    assert "placeholder" in result.output and "ваш" not in result.output
+    assert "Traceback" not in result.output
+
+
+def test_a_key_with_a_break_inside_is_refused_and_ends_are_trimmed(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("K", "ab cd")
+    with pytest.raises(BadApiKey, match="space or a line break"):
+        api_key_from_env("K")
+    monkeypatch.setenv("K", "  abcd\n")
+    assert api_key_from_env("K") == "abcd"
+    assert with_env("Bearer $K") == "Bearer abcd"
+    monkeypatch.setenv("K", "ключ")
+    with pytest.raises(BadApiKey):
+        with_env("Bearer $K")
+
+
+def test_doctor_names_a_placeholder_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "ваш ключ")
+    result = runner.invoke(cli.app, ["doctor"])
+    assert "GEMINI_API_KEY (not a usable key)" in result.output
+    Path("vespera.yaml").write_text(
+        "target:\n  type: openai\n  model: m\n  base_url: https://api.example.com/v1\n"
+        "  api_key_env: GEMINI_API_KEY\n", encoding="utf-8")
+    result = runner.invoke(cli.app, ["doctor"])
+    assert "GEMINI_API_KEY does not hold a usable key" in result.output
 
 
 def test_the_wizard_names_both_commands(monkeypatch: pytest.MonkeyPatch) -> None:

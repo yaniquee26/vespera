@@ -18,7 +18,7 @@ import yaml
 from pydantic import ValidationError
 
 from vespera.agent_contracts import AgentTurn
-from vespera.config import TargetConfig, expand_env
+from vespera.config import TargetConfig, env_names, expand_env, key_problem
 from vespera.demo import DemoProvider
 from vespera.providers import (
     AgentProvider,
@@ -34,7 +34,7 @@ from vespera.providers import (
     drop,
     put,
 )
-from vespera.services.errors import MissingApiKey, TargetError
+from vespera.services.errors import BadApiKey, MissingApiKey, TargetError
 from vespera.workspace import Workspace
 
 OLLAMA_ADDRESS = "http://localhost:11434"
@@ -55,7 +55,7 @@ def api_key_from_env(name: str | None) -> str | None:
     """The key in the variable `name`. No name means the target needs no key."""
     if name is None:
         return None
-    key = os.environ.get(name)
+    key = _usable_key(name)
     if not key:
         raise MissingApiKey(name)
     return key
@@ -63,16 +63,27 @@ def api_key_from_env(name: str | None) -> str | None:
 
 def api_key_for(address: str, api_key_env: str) -> str | None:
     """The key for an API address. A server on this computer needs none, any other server does."""
-    key = os.environ.get(api_key_env)
+    key = _usable_key(api_key_env)
     if not key and "localhost" not in address and "127.0.0.1" not in address:
         raise MissingApiKey(api_key_env)
     return key
 
 
+def _usable_key(name: str) -> str | None:
+    """The key in `name` without the spaces a copy may add at its ends; a placeholder is refused
+    here, before a request fails deep inside the HTTP library."""
+    key = os.environ.get(name, "").strip()
+    if key and (problem := key_problem(key)):
+        raise BadApiKey(name, problem)
+    return key or None
+
+
 def with_env(text: str) -> str:
     """A header value or address with its $NAME parts filled from the environment."""
+    for name in env_names(text):
+        _usable_key(name)
     try:
-        return expand_env(text, os.environ)
+        return expand_env(text, {name: value.strip() for name, value in os.environ.items()})
     except KeyError as exc:
         raise MissingApiKey(str(exc.args[0])) from exc
 

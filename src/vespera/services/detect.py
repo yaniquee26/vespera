@@ -361,7 +361,8 @@ def read_curl(source: str) -> str:
     """The cURL text: from a file, from standard input ('-'), or given as it is."""
     if source == "-":
         return sys.stdin.read()
-    if source.lstrip("﻿").lstrip().lower().startswith("curl"):
+    words = source.lstrip("﻿").split(maxsplit=1)
+    if len(words) == 2 and words[0].lower() in ("curl", "curl.exe"):  # curl.txt is a file name
         return source
     try:
         return Path(source).read_text(encoding="utf-8-sig")

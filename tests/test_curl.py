@@ -300,6 +300,12 @@ def test_read_curl_sources(monkeypatch: pytest.MonkeyPatch) -> None:
         detect.read_curl("missing.txt")
 
 
+def test_a_file_named_curl_is_read_as_a_file() -> None:
+    Path("curl.txt").write_text("curl http://in-file", encoding="utf-8")
+    assert detect.read_curl("curl.txt") == "curl http://in-file"
+    assert detect.read_curl("curl.exe http://x") == "curl.exe http://x"
+
+
 # ------------------------------------------------------------------ commands
 
 

@@ -124,6 +124,16 @@ def expand_env(text: str, environ: Mapping[str, str]) -> str:
     return ENV_REFERENCE.sub(value, text)
 
 
+def key_problem(value: str) -> str | None:
+    """Why a key cannot be sent, or None. Never repeats the value: keys stay out of messages."""
+    if not value.isascii():
+        return ("it has letters that are not Latin, so it looks like a placeholder, not a key: "
+                "copy the real key from the service")
+    if any(char.isspace() for char in value):
+        return "it has a space or a line break inside: copy the key again, in one piece"
+    return None
+
+
 def looks_secret(name: str) -> bool:
     """A header or parameter whose value is likely a key, a token or a login cookie."""
     return any(word in name.lower() for word in SECRET_WORDS)

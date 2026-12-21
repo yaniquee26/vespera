@@ -32,6 +32,15 @@ class MissingApiKey(ServiceError):
         self.env_name = env_name
 
 
+class BadApiKey(ServiceError):
+    """The variable holds something that cannot be a key (a placeholder, a key with a break)."""
+
+    def __init__(self, env_name: str, problem: str) -> None:
+        super().__init__(f"the environment variable {env_name} does not hold a usable key: "
+                         f"{problem}", tip=key_tip(env_name))
+        self.env_name = env_name
+
+
 def key_tip(env_name: str, system: str | None = None) -> str:
     """Two commands: the key for this window, and for every new one (setx on Windows)."""
     now, always = key_commands(env_name, system or this_system())
