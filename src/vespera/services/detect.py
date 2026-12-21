@@ -26,6 +26,7 @@ from vespera.providers import (
     parse_actions,
     put,
     read_answer,
+    stream_answer,
 )
 from vespera.services.errors import ServiceError
 from vespera.services.targets import api_key_from_env, with_env
@@ -386,6 +387,16 @@ def _kept_headers(headers: dict[str, str]) -> dict[str, str]:
             tip=SECRET_TIP,
         )
     return kept
+
+
+def reply_hint(raw: str, sent: str) -> str | None:
+    """Where the answer seems to sit in what a bot sent back (JSON or a stream), or None."""
+    try:
+        data = stream_answer(raw) if raw.lstrip().startswith(("data:", "event:")) else (
+            json.loads(raw))
+    except ValueError:
+        return None
+    return find_reply_field(data, sent)
 
 
 def curl_target(text: str) -> tuple[TargetConfig, Detected]:

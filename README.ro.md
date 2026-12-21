@@ -22,6 +22,7 @@ Fără Git, fără placă video, Python 3.12+:
 pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.3.0.zip
 vespera                         # de unde să începeți: ce e în folder și ce să tastați
 vespera test demo               # un bot fals care divulgă: constatări, dovezi, gate eșuat
+vespera try http://localhost:8000/chat    # un mesaj către bot: ce a plecat, ce s-a întors
 vespera test http://localhost:8000/chat   # botul dvs., după adresă (Vespera propune să-l salveze)
 vespera test leak               # botul salvat, mai multe atacuri: inject, leak, recon, extra, all
 vespera open                    # raportul, cu răspunsurile exacte ca dovadă
@@ -33,8 +34,10 @@ două-trei comenzi potrivite cu ce a găsit. Pentru botul dvs., Vespera trimite 
 găsește unde botul primește întrebarea și unde este răspunsul în JSON-ul lui, rulează atacurile în
 trei limbi și propune să păstreze botul în `vespera.yaml`, ca următoarea rulare să fie doar
 `vespera test`. La un bot care cere mai mult (un id de sesiune, antete proprii, un răspuns în flux)
-se ajunge printr-o cerere copiată din browser: `vespera test --curl request.txt`. `vespera doctor`
-spune ce e gata; `vespera help` arată comenzile.
+se ajunge printr-o cerere copiată din browser: `vespera test --curl request.txt`. Înainte de rulare,
+`vespera try` trimite botului un mesaj și arată cererea (cheile ascunse), răspunsul brut al botului
+și textul citit din el; dacă răspunsul nu e găsit, numește câmpul în care pare să fie.
+`vespera doctor` spune ce e gata; `vespera help` arată comenzile.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>

@@ -38,6 +38,20 @@ then on, in that folder, `vespera test` alone tests that bot, and `vespera test 
 `inject`, `recon`, `extra`, `all`) asks it another set of attacks. Typing `vespera` alone shows the
 saved bot and the commands to type next; every run ends with a **Next:** block of two or three.
 
+### Is it connected? `vespera try`
+
+```powershell
+vespera try http://localhost:8000/chat "Hi, what can you do?"
+vespera try --curl request.txt
+vespera try gemini:gemini-3.5-flash-lite
+vespera try                      # the bot saved in vespera.yaml
+```
+
+One message, no attacks, nothing saved. Vespera prints what it sent (the address without its
+query, keys as `••••••••`), the answer and how long it took. When the bot answers but the text is
+not where `reply_field` says, it prints what the bot sent back and the field the answer seems to
+be in. Without a message it sends a plain greeting.
+
 ### By a request copied as cURL
 
 A bot that wants more (a session id, a nested body, its own headers): copy one chat request from
@@ -303,7 +317,8 @@ OpenAI-style server: `--base-url https://.../v1` with the key in `OPENAI_API_KEY
 ## Step-by-step commands
 
 ```powershell
-vespera help --all             # every command (vespera help shows the main five)
+vespera help --all             # every command (vespera help shows the main six)
+vespera try                    # one message to the saved bot: is it connected?
 vespera doctor                 # what is ready here, and the next step
 vespera validate               # is the scenario file valid?
 vespera run --model gemini:gemini-3.5-flash-lite --limit 6  # ask the first 6 cases

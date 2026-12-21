@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- `vespera try [BOT] [MESSAGE]`: one message to a bot (an address, `--curl FILE`, a model such as
+  `gemini:NAME`, or the saved bot) and what came back: the request with keys hidden, the answer and
+  its time. When the bot answers but the text is not at `reply_field`, it shows the raw answer and
+  the field the text seems to be in. On the start screen and in the tip of a run that got no
+  answer (which used to point to Studio).
 - A placeholder in a key variable (letters that are not Latin, or a space inside) is refused with
   a clear message before any request, instead of a traceback from the HTTP library; `doctor` marks
   such a key "not a usable key". Spaces a copy adds at the ends of a key are dropped.

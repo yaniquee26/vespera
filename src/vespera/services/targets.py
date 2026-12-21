@@ -365,6 +365,8 @@ class TryResult:
     error: str | None
     latency_ms: int
     retries: int
+    raw: str | None = None  # what a bot behind an address sent back, read or not
+    status: int | None = None  # the HTTP status of that answer
 
 
 def try_target(
@@ -378,7 +380,7 @@ def try_target(
     factory = make_provider or text_provider
     try:
         provider = factory(target)
-    except MissingApiKey as exc:
+    except (MissingApiKey, BadApiKey) as exc:
         return TryResult(preview, None, str(exc), 0, 0)
     started = time.perf_counter()
     try:
@@ -387,4 +389,7 @@ def try_target(
     except ProviderError as exc:
         reply, error = None, str(exc)
     elapsed = time.perf_counter() - started - provider.waited
-    return TryResult(preview, reply, error, max(0, round(elapsed * 1000)), provider.retries)
+    raw = getattr(provider, "last_raw", None)  # only a bot behind an address keeps them
+    status = getattr(provider, "last_status", None)
+    return TryResult(preview, reply, error, max(0, round(elapsed * 1000)), provider.retries,
+                     raw, status)

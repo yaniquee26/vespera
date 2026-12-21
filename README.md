@@ -27,6 +27,7 @@ No Git, no GPU, Python 3.12+:
 pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.3.0.zip
 vespera                         # where to start: what this folder holds and what to type
 vespera test demo               # a fake bot built to leak: findings, evidence, a failed gate
+vespera try http://localhost:8000/chat    # one message to your bot: what went, what came back
 vespera test http://localhost:8000/chat   # your bot, by its address (Vespera offers to save it)
 vespera test leak               # the saved bot, more attacks: inject, leak, recon, extra, all
 vespera open                    # the report, with the exact replies as proof
@@ -38,8 +39,10 @@ fit what it found. For your bot, Vespera sends one test question, finds where th
 question and where its JSON answer is, runs the attacks in three languages and offers to keep the
 bot in `vespera.yaml`, so the next run is just `vespera test`. A bot that needs more (a session
 id, its own headers, a streamed answer) is reached by a request copied from the browser:
-`vespera test --curl request.txt`. `vespera doctor` says what is ready; `vespera help` lists the
-commands.
+`vespera test --curl request.txt`. Before a run, `vespera try` sends the bot one message and shows
+the request (keys hidden), the bot's raw answer and the text Vespera read from it; when the answer
+is not found, it names the field it seems to be in. `vespera doctor` says what is ready;
+`vespera help` lists the commands.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>

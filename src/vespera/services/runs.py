@@ -89,8 +89,8 @@ AGENT_FILES_TIP = "Tip: `vespera init --agents` copies the example agent files h
 FILES_TIP = "Tip: `vespera init` copies the example files here."
 RUNS_TIP = "Tip: list the runs with `vespera runs`; start one with `vespera test`."
 UNREACHABLE_TIP = (
-    "Tip: check the target first: `vespera doctor` for a local model, or Test connection on "
-    "its page in Studio. Then start the check again."
+    "Tip: `vespera try` sends the bot one message and shows what went and what came back. "
+    "Then start the check again."
 )
 RESUME_TIP = (
     "Tip: resume with the same model, repeats and files as the original run, "

@@ -72,7 +72,7 @@ def test_a_target_that_never_answers_leaves_no_empty_run(
     assert "[FAIL] the target gave no usable answer, so run 1 was not kept." in broken.output
     assert "Last error: nothing answers at http://localhost:11434" in broken.output
     assert "--resume" not in broken.output
-    assert "Tip: check the target first: `vespera doctor`" in broken.output
+    assert "Tip: `vespera try` sends the bot one message" in broken.output
     with Storage(Path("runs/vespera.db")) as storage:
         assert storage.list_runs() == []
     # the next run is a fresh one; its id is not the removed one

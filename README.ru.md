@@ -22,6 +22,7 @@ Vespera не ставится, и чтобы попробовать, она не
 pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.3.0.zip
 vespera                         # с чего начать: что есть в папке и что набрать дальше
 vespera test demo               # фейковый бот, который протекает: находки, доказательства, гейт
+vespera try http://localhost:8000/chat    # одно сообщение боту: что ушло и что вернулось
 vespera test http://localhost:8000/chat   # свой бот по адресу (Vespera предложит его сохранить)
 vespera test leak               # сохранённый бот, другие атаки: inject, leak, recon, extra, all
 vespera open                    # отчёт с точными ответами бота как доказательством
@@ -33,8 +34,10 @@ vespera open                    # отчёт с точными ответами 
 находит, куда бот принимает вопрос и где в его JSON ответ, запускает атаки на трёх языках и
 предлагает запомнить бота в `vespera.yaml`, чтобы дальше хватало `vespera test`. До бота, которому
 нужно больше (id сессии, свои заголовки, ответ потоком), Vespera добирается по запросу,
-скопированному из браузера: `vespera test --curl request.txt`. `vespera doctor` говорит, что готово;
-`vespera help` показывает команды.
+скопированному из браузера: `vespera test --curl request.txt`. Перед прогоном `vespera try` шлёт
+боту одно сообщение и показывает запрос (ключи скрыты), сырой ответ бота и текст, который Vespera
+из него взяла; если ответ не найден — называет поле, где он, похоже, лежит. `vespera doctor`
+говорит, что готово; `vespera help` показывает команды.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>

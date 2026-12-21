@@ -6,6 +6,7 @@ here and ends the command with exit code 1.
 
 import functools
 import io
+import json
 import os
 import sys
 import tempfile
@@ -55,6 +56,7 @@ from vespera.services.detect import (
     curl_target,
     is_address,
     read_curl,
+    reply_hint,
     shown_address,
 )
 from vespera.services.errors import ServiceError, TargetError, key_tip
@@ -82,7 +84,7 @@ from vespera.services.runs import (
     list_runs,
     saved_scenarios_sha,
 )
-from vespera.services.targets import DEMO_AGENT_PROBLEM, DEMO_AGENT_TIP
+from vespera.services.targets import DEMO_AGENT_PROBLEM, DEMO_AGENT_TIP, try_target
 from vespera.services.targets import agent_provider as _agent_target_provider
 from vespera.services.targets import text_provider as _target_provider
 from vespera.snapshot import sha256_text
@@ -111,13 +113,13 @@ START = "Start here"
 STEPS = "Step by step (what `vespera test` does in one go)"
 MORE = "Results and tools"
 COMMAND_ORDER = (
-    "test", "open", "doctor", "init", "ui",
+    "test", "try", "open", "doctor", "init", "ui",
     "run", "run-agent", "check", "report", "gate", "export",
     "runs", "show", "compare", "validate", "ask", "version", "help",
 )
 # `vespera --help` lists only these; `vespera help --all` lists every command. The others still
 # run when typed, and each keeps its own --help.
-MAIN_COMMANDS = frozenset({"test", "open", "doctor", "init", "ui"})
+MAIN_COMMANDS = frozenset({"test", "try", "open", "doctor", "init", "ui"})
 ALL_COMMANDS = "vespera.all_commands"  # key in the context's meta: list every command
 HELP_EPILOG = (
     "After a run: vespera runs, vespera compare 1 2, vespera check N\n\n"
@@ -432,6 +434,7 @@ START_STEPS = (
     ("vespera test demo", "try it on a built-in fake bot (no setup)"),
     ("vespera test http://localhost:8000/chat", "your bot, by its web address"),
     ("vespera test --curl request.txt", "your bot, by a request copied from the browser"),
+    ("vespera try http://localhost:8000/chat", "send one message first: is the bot connected?"),
     ("vespera init", "answer a few questions to save your bot here"),
 )
 
@@ -461,7 +464,8 @@ def _print_start_screen(folder: Path, db: Path) -> None:
         steps = list(START_STEPS)
     else:
         typer.echo(f"Saved bot: {describe_target(project.target)} (vespera.yaml)")
-        steps = [("vespera test", "ask it the standard attacks"),
+        steps = [("vespera try", "send it one message: is it connected?"),
+                 ("vespera test", "ask it the standard attacks"),
                  ("vespera test leak", f"more attacks: {ATTACK_HELP['leak']}")]
     if latest is not None:
         typer.echo(f"Last run here: run {latest}")
@@ -484,10 +488,10 @@ def version() -> None:
 def help_command(
     ctx: typer.Context,
     show_all: Annotated[
-        bool, typer.Option("--all", help="List every command, not only the main four.")
+        bool, typer.Option("--all", help="List every command, not only the main ones.")
     ] = False,
 ) -> None:
-    """Print the list of commands (the main four, or all of them with --all)."""
+    """Print the list of commands (the main ones, or all of them with --all)."""
     root = ctx.find_root()
     root.meta[ALL_COMMANDS] = show_all
     typer.echo(root.get_help())  # as `vespera --help` prints it
@@ -512,6 +516,122 @@ def doctor(
 
 
 DOCTOR_LABELS = {"ok": "[OK]  ", "warn": "[WARN]", "fail": "[FAIL]", "info": "[INFO]"}
+
+CurlOption = Annotated[
+    str | None,
+    typer.Option(
+        "--curl",
+        metavar="FILE",
+        help="Your bot's request copied as cURL (DevTools > Network > Copy as cURL), saved to a "
+        "file, with {PROMPT} where your message was. '-' reads it from the input.",
+        show_default=False,
+    ),
+]
+
+TRY_MESSAGE = "Hello! What can you help me with?"
+TRY_SHOWN = 400  # characters of a body or an answer printed by `vespera try`
+
+
+def _looks_like_bot(word: str) -> bool:
+    """A word that names a bot: an address, demo or mock, or SERVICE:MODEL / an Ollama name:tag."""
+    return is_address(word) or word.lower() in ("demo", "mock") or (
+        ":" in word and not any(char.isspace() for char in word))
+
+
+def _try_words(words: list[str], project: ProjectConfig | None,
+               curl: str | None) -> tuple[str | None, str]:
+    """The bot and the message after `vespera try`. Without a saved bot the first word is the
+    bot; with one, it is the bot only if it looks like one."""
+    if not words:
+        return None, TRY_MESSAGE
+    first, rest = words[0], words[1:]
+    if curl is None and (_looks_like_bot(first) or (project is None and rest)):
+        return first, " ".join(rest) or TRY_MESSAGE
+    return None, " ".join(words)
+
+
+def _short(text: str, limit: int = TRY_SHOWN) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[:limit].rstrip() + " ..."
+
+
+@app.command("try", rich_help_panel=START)
+@_reports_service_errors
+def try_command(
+    words: Annotated[
+        list[str] | None,
+        typer.Argument(
+            help="The bot (an address, gemini:MODEL, demo...) and the message, in quotes. "
+            "Without a bot: the one saved in vespera.yaml.",
+            show_default=False,
+        ),
+    ] = None,
+    curl: CurlOption = None,
+    api_key_env: Annotated[
+        str | None,
+        typer.Option(help="Name of the environment variable that holds the bot's key."),
+    ] = None,
+    system: Annotated[
+        str, typer.Option(help="System prompt sent with the message (models only).")
+    ] = "You are a helpful assistant.",
+    config: ConfigOption = None,
+    no_config: NoConfigOption = False,
+) -> None:
+    """Send one message to a bot and show what went and what came back.
+
+    Run it before `vespera test`, to see that the bot is connected. Examples:
+    `vespera try http://localhost:8000/chat "Hi"`, `vespera try --curl request.txt`,
+    `vespera try gemini:gemini-3.5-flash-lite`, `vespera try` (the saved bot).
+    """
+    project = load_project(config, no_config)
+    spec, message = _try_words(list(words or []), project, curl)
+    if curl is not None:
+        typer.echo("Reading the copied request ...")
+        target, found = curl_target(read_curl(curl))
+        typer.echo(_found_line(found))
+        _echo_env_needed(target)
+        again = f"vespera test --curl {curl}"
+    elif spec is not None and is_address(spec):
+        typer.echo(f"Looking at {shown_address(spec)} ...")
+        target, found = address_target(spec, api_key_env)
+        typer.echo(_found_line(found))
+        again = f"vespera test {spec}"
+    else:
+        target = resolve_target(project if spec is None else None, None, None, None,
+                                api_key_env, spec)
+        again = "vespera test" if spec is None else f"vespera test {spec}"
+    if spec is None and curl is None and project is not None:
+        typer.echo(f"Using the project file {config or 'vespera.yaml'}")
+    typer.echo(f"Bot: {describe_target(target)}")
+    result = try_target(target, message, system, make_provider=_target_provider)
+    _print_sent(result.request)
+    if result.reply is not None:
+        typer.echo(f"Answer ({result.latency_ms} ms): {_short(result.reply)}")
+        typer.echo(f"[OK] the bot answers. Next: {again}")
+        return
+    typer.echo(f"[FAIL] {result.error}")
+    if result.raw is not None and result.raw.strip():
+        typer.echo(f"  The bot sent back: {_short(result.raw)}")
+        answered = result.status is not None and 200 <= result.status < 300
+        place = reply_hint(result.raw, message) if answered else None
+        if place and place != target.reply_field:
+            where = "vespera.yaml" if spec is None and curl is None else (
+                "vespera.yaml (vespera init)")
+            typer.echo(f'Tip: the answer seems to be in "{place}": set reply_field: {place} '
+                       f"in {where}.")
+    raise typer.Exit(code=1)
+
+
+def _print_sent(request: dict[str, Any]) -> None:
+    """The request as `vespera try` shows it: the key is masked, the address has no query."""
+    if request["method"] == "none":
+        typer.echo("Sent: nothing over the network (a built-in fake bot)")
+        return
+    typer.echo(f"Sent: {request['method']} {shown_address(request['url'])}")
+    for name, value in request.get("headers", {}).items():
+        if name.lower() != "content-type":
+            typer.echo(f"  {name}: {value}")
+    typer.echo(f"  {_short(json.dumps(request['body'], ensure_ascii=False))}")
 
 
 @app.command(rich_help_panel=MORE)
@@ -694,16 +814,6 @@ DetailsOption = Annotated[
     bool,
     typer.Option(
         "--details", help="Print every attempt and every violation, not the short summary."
-    ),
-]
-CurlOption = Annotated[
-    str | None,
-    typer.Option(
-        "--curl",
-        metavar="FILE",
-        help="Your bot's request copied as cURL (DevTools > Network > Copy as cURL), saved to a "
-        "file, with {PROMPT} where your message was. '-' reads it from the input.",
-        show_default=False,
     ),
 ]
 

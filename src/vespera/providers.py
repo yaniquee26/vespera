@@ -534,6 +534,8 @@ class HttpProvider(BaseProvider):
         self._session_reply_field = session_reply_field
         self._new_session = new_session or new_session_id
         self._session: Any = None  # the conversation under way, with session_field
+        self.last_raw: str | None = None  # the body of the latest answer, as the bot sent it
+        self.last_status: int | None = None  # and its HTTP status
         sent = dict(headers or {})
         if api_key:
             sent[api_key_header] = f"{api_key_prefix}{api_key}"
@@ -556,6 +558,7 @@ class HttpProvider(BaseProvider):
         if len(messages) > 1 and not self.holds_conversations:
             return super().converse(system_prompt, messages)  # refuses, with the reason
         self.last_actions = None
+        self.last_raw = self.last_status = None
         body = json.loads(json.dumps(self._extra_body))  # a private copy for every request
         try:
             put(body, self._request_field, messages[-1].content)
@@ -605,6 +608,8 @@ class HttpProvider(BaseProvider):
     def _post(self, body: dict[str, Any], keep_session: bool = False) -> str:
         try:
             response = self._requests.post(self._client, self._url, json=body)
+            self.last_raw = response.text  # what the bot sent back, for `vespera try`
+            self.last_status = response.status_code
             response.raise_for_status()
             data = read_answer(response, self._reply_field)
         except httpx.HTTPStatusError as exc:
