@@ -169,6 +169,27 @@ def begin_run(
     return resume, True
 
 
+def resume_limit(db: Path, resume: int | None, limit: int | None, asked: list[str]) -> int | None:
+    """The limit a resume without --limit means: the number of cases the run was started with,
+    when those are the first cases asked now (the run was started with --limit N). Otherwise the
+    limit as given, and _refuse_other_cases explains any difference."""
+    if resume is None or limit is not None or not db.exists():
+        return limit
+    with Storage(db) as storage:
+        if not storage.run_exists(resume):
+            return limit
+        saved = [case.id for case in storage.get_cases(resume)]
+    return len(saved) if asked[: len(saved)] == saved else limit
+
+
+def saved_scenarios_sha(db: Path, run_id: int) -> str | None:
+    """The fingerprint of the scenario file a saved run asked, or None when there is no such run."""
+    if not db.exists():
+        return None
+    with Storage(db) as storage:
+        return storage.get_snapshot(run_id).scenarios_sha256 if storage.run_exists(run_id) else None
+
+
 def _refuse_other_cases(storage: Storage, run_id: int, cases: list[Case]) -> None:
     """A resume must ask exactly the cases the run was started with, in the same order.
 
@@ -395,6 +416,7 @@ def execute_text_run(
     provider = make_provider()
     _refuse_unseen_actions(cases, provider)
     cases, conversations_skipped = skip_conversations(cases, provider)
+    cases = cases[: resume_limit(db, resume, limit, [case.id for case in cases])]
     snapshot = snapshot_for(
         provider,
         repeats,
@@ -445,6 +467,7 @@ def execute_agent_run(
         plan = plan_retest(db, base, scenarios_text, agent=True)
         cases = [case for case in cases if case.id in plan.failed]
     cases = cases[:limit]
+    cases = cases[: resume_limit(db, resume, limit, [case.id for case in cases])]
     provider = make_provider()
     snapshot = snapshot_for(
         provider, repeats, system_text, scenarios_text, max_steps, retest_of=base

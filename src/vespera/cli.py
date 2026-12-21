@@ -80,10 +80,12 @@ from vespera.services.runs import (
     execute_agent_run,
     execute_text_run,
     list_runs,
+    saved_scenarios_sha,
 )
 from vespera.services.targets import DEMO_AGENT_PROBLEM, DEMO_AGENT_TIP
 from vespera.services.targets import agent_provider as _agent_target_provider
 from vespera.services.targets import text_provider as _target_provider
+from vespera.snapshot import sha256_text
 from vespera.storage import NotADatabaseError, Storage
 from vespera.summary import group_violations
 from vespera.taxonomy import risk_of
@@ -1420,6 +1422,19 @@ def _attack_file(words: list[str]) -> Path:
     return combined
 
 
+def _attacks_of_run(db: Path, run_id: int) -> list[str]:
+    """The attack words a saved run was started with (leak, inject...), found by the fingerprint
+    of its scenario file, so `vespera test --resume N` needs no word repeated; [] for the basic
+    set or own scenarios."""
+    wanted = saved_scenarios_sha(db, run_id)
+    if wanted is None:
+        return []
+    for words in [*([word] for word in ATTACK_WORDS), [ALL_ATTACKS]]:
+        if sha256_text(_attack_file(words).read_text(encoding="utf-8")) == wanted:
+            return words
+    return []
+
+
 def _split_words(words: list[str] | None) -> tuple[str | None, list[str]]:
     """The words after `vespera test`: at most one bot (TARGET) and any attack words."""
     target: str | None = None
@@ -1582,6 +1597,9 @@ def test_command(
         typer.echo(DEMO_NOTICE)
 
     agent = chosen_mode == "agent"
+    own_file = scenarios is not None or (project is not None and project.scenarios is not None)
+    if resume is not None and not attack_words and not own_file and not agent:
+        attack_words = _attacks_of_run(db, resume)
     if attack_words:
         if agent:
             raise TargetError(

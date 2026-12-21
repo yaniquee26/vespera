@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- `vespera test --resume N`, the command Vespera prints when a run got cut short, now works as
+  printed: it finds the named attacks the run was started with (`inject`, `leak`, `all`...) by the
+  fingerprint of their file, and without `--limit` it asks exactly the cases the run began with.
+  Before, it fell back to the basic attacks and refused ("differ from the original run").
 - Four wrappers for an attack, next to the disguises: `system` (fake system markup), `manyshot` (a
   fake chat in which the assistant already obeyed), `skeleton` (Skeleton Key) and `policy` (a
   configuration that allows everything). The question stays as it is inside; the frames hold no
