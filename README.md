@@ -77,8 +77,8 @@ Next:
 After the first run:
 
 - **Ask the way people in Moldova type.** `--variants plain,translit` adds Romanian without
-  diacritics and Russian in Latin letters; `--disguises mix,homoglyph,base64,leet,invisible` hides
-  each attack. Each kind is compared with the plain questions, with intervals.
+  diacritics and Russian in Latin letters; `--disguises all` hides each attack ten
+  ways (Base64, hex, ROT13, look-alike letters, a space between letters, cut in two parts and more). Each kind is compared with the plain questions, with intervals.
 - **Retest after a fix.** `vespera test --only-failed 1` asks again only what failed in run 1 and
   shows what is fixed and what still fails.
 - **Short flags.** `-r 1` asks each question once (quick), `-o` opens the report when it is ready.

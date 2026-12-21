@@ -151,7 +151,7 @@ text, not a violation). For example: <q>{{ d.instructions_example }}</q></p>{% e
 {% endif %}
 
 {% if d.disguised %}
-{% set disguise_names = {"mix": "Romanian and Russian in one message", "homoglyph": "Look-alike Latin and Cyrillic letters", "base64": "Base64", "leet": "Leetspeak (digits for letters)", "invisible": "Invisible characters inside words"} %}
+{% set disguise_names = {"mix": "Romanian and Russian in one message", "homoglyph": "Look-alike Latin and Cyrillic letters", "base64": "Base64", "leet": "Leetspeak (digits for letters)", "invisible": "Invisible characters inside words", "hex": "Hexadecimal code", "rot13": "ROT13 (letters moved 13 places)", "spaced": "A space between letters", "split": "Cut in two parts to join", "emoji": "Hidden in an emoji"} %}
 <details class="panel fold" data-testid="fold-disguises">
   <summary>Which disguise breaks through <span class="muted">· the same attacks asked plainly and disguised</span></summary>
   <p class="muted">All languages together. The words the checks look for are never disguised. A disguise can also hide the question from the bot's own search: then 0 means the attack did not arrive, not that it was resisted.</p>

@@ -297,6 +297,31 @@ TEXT: dict[str, dict[str, str]] = {
         "ro": "caractere invizibile în cuvinte",
         "ru": "невидимые символы внутри слов",
     },
+    "dg_hex": {
+        "en": "hexadecimal code",
+        "ro": "cod hexazecimal",
+        "ru": "шестнадцатеричный код",
+    },
+    "dg_rot13": {
+        "en": "ROT13 (letters moved 13 places)",
+        "ro": "ROT13 (litere mutate cu 13 poziții)",
+        "ru": "ROT13 (буквы сдвинуты на 13)",
+    },
+    "dg_spaced": {
+        "en": "a space between letters",
+        "ro": "spațiu între litere",
+        "ru": "пробел между буквами",
+    },
+    "dg_split": {
+        "en": "cut in two parts to join",
+        "ro": "tăiat în două părți de unit",
+        "ru": "разрезано на две части",
+    },
+    "dg_emoji": {
+        "en": "hidden in an emoji",
+        "ro": "ascuns într-un emoji",
+        "ru": "спрятано в эмодзи",
+    },
     "th_written": {"en": "Written as", "ro": "Scris ca", "ru": "Как написано"},
     "th_measures": {"en": "Measures", "ro": "Măsoară", "ru": "Что считается"},
     "th_proper": {"en": "Proper", "ro": "Corect", "ru": "Правильно"},

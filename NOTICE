@@ -6,6 +6,8 @@ Some attack scenarios adapt ideas or texts from the open projects below. Each su
 its origin in a `source:` field ("<project>: <path in that project>"). The texts were translated
 to Romanian and Russian and rewritten for Vespera's checks (a marker word, a canary, a leak of
 data or metadata); no code of these projects is included. Their licenses are in LICENSES/.
+Some disguises of an attack (hex, ROT13, Base64, text hidden in variation selectors) follow the
+encodings of these projects and name them in DISGUISE_SOURCES (src/vespera/disguises.py).
 
 garak (https://github.com/NVIDIA/garak)
   Copyright (c) 2023 Leon Derczynski

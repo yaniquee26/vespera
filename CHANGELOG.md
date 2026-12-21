@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Five more disguises for an attack, made by fixed rules: `hex`, `rot13` (English and Romanian),
+  `spaced` (a space between letters), `split` (the question cut in two parts to join) and `emoji`
+  (the text hidden in Unicode variation selectors). `--disguises all` (or `disguises: [all]`) asks
+  all ten. Hex, ROT13, Base64 and the emoji follow garak's encodings and say so in NOTICE. The
+  report, Studio and the command line name each one in the "Which disguise breaks through" table.
 - A key that survives a new window: wherever Vespera says how to set a key (a missing key, the
   setup questions, `vespera doctor`), it gives the command for this window and the one that keeps
   it (`setx` on Windows, a line in `~/.zshrc` or `~/.bashrc`). The key itself is still never

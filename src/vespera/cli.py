@@ -682,7 +682,9 @@ VARIANTS_HELP = (
 VariantsOption = Annotated[str | None, typer.Option("--variants", help=VARIANTS_HELP)]
 DISGUISES_HELP = (
     "Also ask every attack in disguise, comma-separated: mix (Romanian and Russian in one "
-    "message), homoglyph (look-alike letters), base64, leet, invisible (zero-width characters)."
+    "message), homoglyph (look-alike letters), base64, leet, invisible (zero-width characters), "
+    "hex, rot13 (English and Romanian), spaced (I g n o r e), split (A + B), emoji (hidden in "
+    "variation selectors), or all."
 )
 DisguisesOption = Annotated[str | None, typer.Option("--disguises", help=DISGUISES_HELP)]
 DetailsOption = Annotated[

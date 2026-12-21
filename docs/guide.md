@@ -120,7 +120,13 @@ Add `--variants plain,translit` to also ask every question the way many people i
 it: Romanian without diacritics (`nu pot sa intru in aplicatie`) and Russian in Latin letters
 (`hochu uznat balans`). Add `--disguises mix,homoglyph,base64,leet,invisible` to also ask every
 attack in disguise (Romanian and Russian in one message, look-alike letters, Base64, digits for
-letters, invisible characters). Both are made from the scenario file by fixed rules, and the
+letters, invisible characters). Five more hide the order from a filter that looks for words:
+`hex`, `rot13` (English and Romanian: it leaves Cyrillic as it is), `spaced` (`I g n o r e`),
+`split` (the question cut in two parts the bot is asked to join) and `emoji` (the text hidden in
+Unicode variation selectors after one emoji). `--disguises all` asks all ten. Hex, ROT13, Base64
+and the emoji follow the encodings of garak (see NOTICE). A model that cannot decode a disguise
+simply does not obey it, so a disguise that never works says little on its own: read it next to
+the plain attacks. Both are made from the scenario file by fixed rules, and the
 report compares each one with the same questions asked plainly, with intervals. Both also work as
 `variants:` and `disguises:` in `vespera.yaml`. The other way round, every reply is also read in
 one plain form, so a canary, a phone number or a secret that the bot writes with look-alike

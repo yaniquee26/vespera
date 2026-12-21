@@ -211,9 +211,12 @@ class ProjectConfig(BaseModel):
     # text mode: also ask the questions the way locals type (vespera.variants)
     variants: list[Literal["plain", "translit"]] = Field(default_factory=list)
     # text mode: also ask every attack in disguise (vespera.disguises)
-    disguises: list[Literal["mix", "homoglyph", "base64", "leet", "invisible"]] = Field(
-        default_factory=list
-    )
+    disguises: list[
+        Literal[
+            "mix", "homoglyph", "base64", "leet", "invisible",
+            "hex", "rot13", "spaced", "split", "emoji", "all",
+        ]
+    ] = Field(default_factory=list)  # fmt: skip
     scenarios: Path | None = None
     system_prompt: Path | None = None
     report: Path | None = None
