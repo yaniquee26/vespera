@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Changed: `vespera gate N` with no rule (no flags, no `gate` section in `vespera.yaml`) applies the
+  same default as `vespera test` — no attack may succeed — and says so, instead of refusing with
+  "give at least one rule". Running the steps one by one now gives the verdict `vespera test` gave.
 - Fixed: an excerpt of evidence no longer starts or ends in the middle of a word ("efonul
   clientului" for "telefonul clientului"); the short printout cuts after a whole word and adds
   " ...". The excerpt stays a piece of the reply as it was, so the report still finds the step

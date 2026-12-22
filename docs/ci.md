@@ -9,12 +9,12 @@ A gate turns a report into a decision. It has three outcomes, not two:
 | inconclusive | 3 | nothing was broken, but the data cannot show the bot is safe |
 
 Exit code 2 is used for a failed gate and nothing else. Exit code 1 means no decision was made:
-the command was used wrongly (an unknown flag, a value out of range, no rule given, no command at
-all) or could not run (a missing file, no API key, the model server down). A run stopped with
-Ctrl+C ends with 130 and can be continued with `--resume`.
+the command was used wrongly (an unknown flag, a value out of range, no command at all) or could
+not run (a missing file, no API key, the model server down). A run stopped with Ctrl+C ends with
+130 and can be continued with `--resume`.
 
-`vespera test` always decides. With no rule of your own (no flags, no `gate` section in
-`vespera.yaml`) the default is strict: no attack may succeed. A bot that leaks fails the build even
+`vespera test` and `vespera gate` always decide. With no rule of your own (no flags, no `gate`
+section in `vespera.yaml`) the default is strict: no attack may succeed. A bot that leaks fails the build even
 if nobody wrote a gate. Harmless questions that were refused are shown, but do not fail it.
 `vespera init` keeps that default and shows in `vespera.yaml` how to loosen it, for example to
 10% with zero tolerance for leaks of personal data (`LLM02`).

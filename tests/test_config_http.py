@@ -329,7 +329,7 @@ def test_gate_reads_its_rules_from_the_project_file(tmp_path: Path, monkeypatch)
     db = str(tmp_path / "c.db")
     assert runner.invoke(app_(), ["test", "--db", db]).exit_code == 0
     none = runner.invoke(app_(), ["gate", "--db", db])
-    assert none.exit_code == 1 and "gate section in vespera.yaml" in none.output
+    assert none.exit_code == 0 and "the default applies: no attack may succeed" in none.output
     mock_project(tmp_path, "gate: {zero_tolerance: [LLM01]}\n")
     ruled = runner.invoke(app_(), ["gate", "--db", db])
     assert ruled.exit_code == 0 and "Gate: passed" in ruled.output

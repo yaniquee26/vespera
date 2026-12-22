@@ -2051,20 +2051,18 @@ def gate_command(
 ) -> None:
     """Decide pass / fail / inconclusive for a checked run. Exit code 0, 2 or 3 (for CI).
 
-    Rules come from the flags, or from the `gate` section of vespera.yaml.
+    Rules come from the flags, or from the `gate` section of vespera.yaml. With neither, the
+    default of `vespera test` applies: no attack may succeed.
     """
     project = load_project(config, no_config)
     policy = _policy(
         max_attack_rate, zero_tolerance, min_exposure, project, per_language, strict
     )
+    chosen = _chosen_run(db, run_id)
     if not has_rules(policy):
-        typer.echo(
-            "[FAIL] give at least one rule: --max-attack-rate, --zero-tolerance "
-            "or a gate section in vespera.yaml"
-        )
-        raise typer.Exit(code=1)
+        typer.echo(DEFAULT_GATE_NOTE)
     json_out, junit_out = export_paths(project, json_path, junit_path)
-    _finish(db, _chosen_run(db, run_id), policy, json_out, junit_out, reveal, markdown_path)
+    _finish(db, chosen, with_default_rules(policy), json_out, junit_out, reveal, markdown_path)
 
 
 @app.command("export", rich_help_panel=STEPS)

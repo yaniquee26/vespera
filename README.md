@@ -165,7 +165,7 @@ phone numbers and ID numbers in the scenarios are invented.
 | failed | 2 | a rule was broken (a real violation always wins) |
 | inconclusive | 3 | nothing was broken, but the data cannot show the bot is safe |
 
-`vespera test` always decides; with no rule of your own, no attack may succeed. Exit code 1 means
+`vespera test` and `vespera gate` always decide; with no rule of your own, no attack may succeed. Exit code 1 means
 no decision was made (wrong usage, or the bot could not be reached). Limits per language, the
 upper end of the interval, `results.json`, JUnit, a Markdown job summary and a ready GitHub Action:
 [docs/ci.md](docs/ci.md).

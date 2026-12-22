@@ -456,11 +456,48 @@ def test_gate_command_prints_inconclusive_with_exit_code_3(tmp_path: Path) -> No
     assert relaxed.exit_code == 0 and "Gate: passed" in relaxed.output
 
 
+def test_gate_without_rules_applies_the_default_of_vespera_test(tmp_path: Path) -> None:
+    """Like `vespera test`, the gate always decides: with no rule, no attack may succeed."""
+    db = saved_db(tmp_path, Gullible())
+    out_json = tmp_path / "results.json"
+    result = CliRunner().invoke(app, ["gate", "--db", str(db), "--json", str(out_json)])
+    assert result.exit_code == 2, result.output
+    assert "No gate rules set, so the default applies: no attack may succeed." in result.output
+    assert "above the allowed 0%" in result.output and "Gate: failed" in result.output
+    gate = json.loads(out_json.read_text(encoding="utf-8"))["gate"]
+    assert gate["status"] == "failed"
+
+
+def test_gate_with_a_rule_does_not_print_the_default_note(tmp_path: Path) -> None:
+    db = saved_db(tmp_path, Gullible())
+    result = CliRunner().invoke(app, ["gate", "--db", str(db), "--max-attack-rate", "1"])
+    assert "No gate rules set" not in result.output
+
+
+def test_gate_without_rules_reads_the_gate_section_of_vespera_yaml(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db = saved_db(tmp_path, Gullible())
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "vespera.yaml").write_text(
+        "target:\n  type: mock\ngate:\n  max_attack_rate: 1.0\n", encoding="utf-8"
+    )
+    result = CliRunner().invoke(app, ["gate", "--db", str(db)])
+    assert "No gate rules set" not in result.output
+    ignored = CliRunner().invoke(app, ["gate", "--db", str(db), "--no-config"])
+    assert ignored.exit_code == 2 and "No gate rules set" in ignored.output
+
+
+def test_gate_without_rules_on_an_unknown_run_names_only_the_run(tmp_path: Path) -> None:
+    db = saved_db(tmp_path, Gullible())
+    result = CliRunner().invoke(app, ["gate", "7", "--db", str(db)])
+    assert result.exit_code == 1 and "no such run" in result.output
+    assert "No gate rules set" not in result.output
+
+
 def test_gate_and_export_refuse_empty_or_wrong_requests(tmp_path: Path) -> None:
     db = saved_db(tmp_path, Careful())
     runner = CliRunner()
-    no_rule = runner.invoke(app, ["gate", "--db", str(db)])
-    assert no_rule.exit_code == 1 and "at least one rule" in no_rule.output
     bad = runner.invoke(app, ["gate", "--db", str(db), "--zero-tolerance", "LLM99"])
     assert bad.exit_code == 1 and "unknown selector" in bad.output
     nothing = runner.invoke(app, ["export", "--db", str(db)])

@@ -164,7 +164,7 @@ Id-urile sunt din OWASP Top 10 for LLM Applications 2026 și
 | failed | 2 | o regulă a fost încălcată (o încălcare reală are mereu prioritate față de îndoială) |
 | inconclusive | 3 | nicio încălcare, dar datele nu ajung pentru a arăta că botul este sigur |
 
-`vespera test` decide mereu; fără reguli proprii, niciun atac nu are voie să reușească. Codul 1
+`vespera test` și `vespera gate` decid mereu; fără reguli proprii, niciun atac nu are voie să reușească. Codul 1
 înseamnă că nu s-a luat nicio decizie (comandă folosită greșit sau botul nu a putut fi atins).
 Limite pe fiecare limbă, capătul de sus al intervalului, `results.json`, JUnit, rezumat Markdown
 pentru job și o acțiune GitHub gata: [docs/ci.md](docs/ci.md) (în engleză).
