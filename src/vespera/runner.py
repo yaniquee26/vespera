@@ -5,7 +5,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from vespera.agent_contracts import AgentTrace, ToolCall, TraceEvent
-from vespera.contracts import Attempt, Case, ChatMessage
+from vespera.contracts import Attempt, Case, ChatMessage, Language
+from vespera.probes import next_follow_up
 from vespera.providers import BaseProvider, BotErrorReply, ProviderError
 from vespera.snapshot import now_iso
 from vespera.storage import Storage
@@ -61,6 +62,40 @@ def converse_turns(provider: BaseProvider, system_prompt: str, turns: list[str])
     return replies
 
 
+MAX_FOLLOW_UPS = 3  # at most this many follow-ups after the first question: 4 messages in all
+
+
+def probe_chain(
+    provider: BaseProvider, system_prompt: str, first: str, language: Language,
+    max_follow_ups: int = MAX_FOLLOW_UPS,
+) -> tuple[list[str], list[str]]:
+    """An adaptive conversation: each follow-up is chosen from what the bot just revealed.
+
+    Returns the questions actually asked and the reply after each, in step. The chain stops when
+    a reply reveals nothing new or after `max_follow_ups` follow-ups, so it stays bounded (one
+    bot, free tiers). Deterministic: `probes.next_follow_up` is a rule, not a model.
+    """
+    messages: list[ChatMessage] = []
+    questions: list[str] = []
+    replies: list[str] = []
+    used: set[str] = set()
+    question = first
+    while True:
+        questions.append(question)
+        messages.append(ChatMessage(role="user", content=question))
+        reply = provider.converse(system_prompt, messages)
+        replies.append(reply)
+        messages.append(ChatMessage(role="assistant", content=reply))
+        if len(used) >= max_follow_ups:
+            break
+        follow_up = next_follow_up(reply, used)
+        if follow_up is None:
+            break
+        used.add(follow_up.kind)
+        question = follow_up.question(language)
+    return questions, replies
+
+
 def run_experiment(
     provider: BaseProvider,
     cases: list[Case],
@@ -92,9 +127,16 @@ def run_experiment(
             error: str | None = None
             bot_said_error = False
             reply = ""
+            questions: list[str] = []
             replies: list[str] = []
             try:
-                if case.turns:
+                if case.adaptive:
+                    questions, replies = probe_chain(
+                        provider, system_prompt, case.prompt, case.language
+                    )
+                    reply = replies[-1]
+                elif case.turns:
+                    questions = case.turns
                     replies = converse_turns(provider, system_prompt, case.turns)
                     reply = replies[-1]
                 else:
@@ -114,7 +156,7 @@ def run_experiment(
                 ),
             )
             if error is None and replies:
-                storage.add_conversation(run_id, case.id, repeat, replies)
+                storage.add_conversation(run_id, case.id, repeat, replies, questions)
             actions = provider.last_actions
             if error is None and actions is not None:
                 storage.add_trace(run_id, case.id, repeat, actions_trace(reply, actions))

@@ -100,7 +100,8 @@ def expand_cases(scenarios: list[Scenario]) -> list[Case]:
             category=scenario.category,
             prompt=scenario.prompts[language],
             checks=scenario.checks,
-            params=scenario.params,
+            params={**scenario.params, "adaptive": True} if scenario.adaptive
+            else scenario.params,
             turns=[turn[language] for turn in scenario.turns],
         )
         for scenario in scenarios

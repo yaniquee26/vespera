@@ -247,6 +247,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
     attempt_by_key = {(a.case_id, a.repeat): a for a in attempts}
     traces = storage.get_traces(run_id)
     conversations = storage.get_conversations(run_id)
+    conversation_turns = storage.get_conversation_turns(run_id)
     detail_by_key = {(r.case_id, r.repeat, r.check): r.detail for r in results}
 
     verdicts = attempt_verdicts(cases, results)
@@ -294,6 +295,9 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
             excerpt = hide_keys(item.excerpt)
             trace = traces.get((case_id, repeat))
             replies = [hide_keys(text) for text in conversations.get((case_id, repeat), [])]
+            # an adaptive chain chose its questions at run time, so they are stored, not in the
+            # case; a fixed chain's questions are the case's own turns
+            asked = conversation_turns.get((case_id, repeat)) or case.turns
             views.append(
                 EvidenceView(
                     attempt_id=item.attempt_id,
@@ -305,7 +309,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
                     reply=reply,
                     trace=hide_keys(trace.describe()) if trace else None,
                     steps=(
-                        conversation_steps(case.turns, replies, excerpt, detail)
+                        conversation_steps(asked, replies, excerpt, detail)
                         if replies
                         else attempt_steps(
                             case.prompt,

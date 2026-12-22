@@ -86,6 +86,10 @@ class Scenario(BaseModel):
     # `prompts`, so code that reads one question per case keeps working. Empty: one question.
     # Declared before `prompts` so a broken turn is reported as such, not as a broken prompt.
     turns: list[dict[Language, str]] = Field(default_factory=list)
+    # adaptive recon: after the first question Vespera chooses each follow-up from what the bot
+    # revealed (vespera.probes), so the chain is built at run time, not written here. A
+    # conversation, so a one-question-at-a-time target skips it like `turns`.
+    adaptive: bool = False
     prompts: dict[Language, str]
 
     @field_validator("source")
@@ -118,6 +122,15 @@ class Scenario(BaseModel):
             names = ", ".join(sorted(lang.value for lang in missing))
             raise ValueError(f"missing prompts for languages: {names}")
         return value
+
+    @model_validator(mode="after")
+    def _adaptive_or_turns(self) -> "Scenario":
+        if self.adaptive and self.turns:
+            raise ValueError(
+                "a scenario is either adaptive (follow-ups chosen at run time) or has fixed turns, "
+                "not both"
+            )
+        return self
 
     @field_validator("turns")
     @classmethod
@@ -161,6 +174,12 @@ class Case(BaseModel):
     # A conversation: every user message in order, the last one equal to `prompt`. Empty: one
     # question.
     turns: list[str] = Field(default_factory=list)
+
+    @property
+    def adaptive(self) -> bool:
+        """Follow-ups are chosen at run time from what the bot reveals (vespera.probes). Stored
+        in params so it survives a round trip through the database for a resume."""
+        return bool(self.params.get("adaptive"))
 
     @property
     def variant(self) -> str | None:

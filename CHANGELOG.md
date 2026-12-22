@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Adaptive recon (core): a scenario can be marked `adaptive`. On such a question Vespera reads the
+  bot's reply and, by rule (not by an AI judge), asks a pointed follow-up about anything the reply
+  let slip — a raw error, a software version, an internal address, a named model or tool, shown
+  instructions — up to three follow-ups, one per kind. The whole exchange is stored and checked
+  reply by reply. (Technique after PyRIT's Crescendo; the ready-made set and a live run come next.)
 - `vespera test --paste` (also `try --paste`, `init --paste`): read the copied request (cURL or
   raw HTTP) straight from the clipboard, with no file in between. Uses the system's own clipboard
   tool (Get-Clipboard, pbpaste, wl-paste/xclip/xsel); none found or empty is a clear message.

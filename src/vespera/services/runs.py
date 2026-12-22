@@ -363,8 +363,9 @@ def skip_conversations(
     """
     if provider.holds_conversations:
         return cases, ()
-    skipped = tuple(sorted({case.scenario_id for case in cases if case.turns}))
-    kept = [case for case in cases if not case.turns]
+    conversation = [case for case in cases if case.turns or case.adaptive]
+    skipped = tuple(sorted({case.scenario_id for case in conversation}))
+    kept = [case for case in cases if not (case.turns or case.adaptive)]
     if skipped and not kept:
         raise InputFileError(
             f"scenarios {', '.join(skipped)} are conversations (several turns), but this "

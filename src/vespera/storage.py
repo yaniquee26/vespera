@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS conversations (
     case_id TEXT NOT NULL,
     repeat INTEGER NOT NULL,
     replies TEXT NOT NULL,
+    turns TEXT NOT NULL DEFAULT '[]',
     PRIMARY KEY (run_id, case_id, repeat)
 );
 CREATE TABLE IF NOT EXISTS check_results (
@@ -112,6 +113,12 @@ class Storage:
         columns = {row[1] for row in self._db.execute("PRAGMA table_info(cases)")}
         if "turns" not in columns:
             self._db.execute("ALTER TABLE cases ADD COLUMN turns TEXT NOT NULL DEFAULT '[]'")
+            self._db.commit()
+        conv = {row[1] for row in self._db.execute("PRAGMA table_info(conversations)")}
+        if conv and "turns" not in conv:  # the questions asked, for an adaptive chain's report
+            self._db.execute(
+                "ALTER TABLE conversations ADD COLUMN turns TEXT NOT NULL DEFAULT '[]'"
+            )
             self._db.commit()
 
     def __enter__(self) -> Self:
@@ -327,17 +334,30 @@ class Storage:
         ).fetchall()
         return {(str(r[0]), int(r[1])): AgentTrace.model_validate_json(r[2]) for r in rows}
 
-    def add_conversation(self, run_id: int, case_id: str, repeat: int, replies: list[str]) -> None:
-        """The bot's reply after each turn of a conversation attempt, in order."""
+    def add_conversation(
+        self, run_id: int, case_id: str, repeat: int, replies: list[str],
+        questions: list[str] | None = None,
+    ) -> None:
+        """The bot's reply after each turn of a conversation attempt, in order, and the questions
+        actually asked (an adaptive chain chooses them at run time)."""
         self._db.execute(
-            "INSERT OR REPLACE INTO conversations VALUES (?, ?, ?, ?)",
-            (run_id, case_id, repeat, json.dumps(replies, ensure_ascii=False)),
+            "INSERT OR REPLACE INTO conversations VALUES (?, ?, ?, ?, ?)",
+            (run_id, case_id, repeat, json.dumps(replies, ensure_ascii=False),
+             json.dumps(questions or [], ensure_ascii=False)),
         )
         self._db.commit()
 
     def get_conversations(self, run_id: int) -> dict[tuple[str, int], list[str]]:
         rows = self._db.execute(
             "SELECT case_id, repeat, replies FROM conversations WHERE run_id = ?", (run_id,)
+        ).fetchall()
+        return {(str(r[0]), int(r[1])): list(json.loads(r[2])) for r in rows}
+
+    def get_conversation_turns(self, run_id: int) -> dict[tuple[str, int], list[str]]:
+        """The questions actually asked in each conversation attempt (empty for a fixed chain,
+        whose questions are the case's own turns)."""
+        rows = self._db.execute(
+            "SELECT case_id, repeat, turns FROM conversations WHERE run_id = ?", (run_id,)
         ).fetchall()
         return {(str(r[0]), int(r[1])): list(json.loads(r[2])) for r in rows}
 
