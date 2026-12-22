@@ -225,6 +225,7 @@ def test_key_variables_cover_the_services_that_need_a_key() -> None:
         "OPENROUTER_API_KEY": "openrouter",
         "GROQ_API_KEY": "groq",
         "GEMINI_API_KEY": "gemini",
+        "ANTHROPIC_API_KEY": "anthropic",
     }
 
 

@@ -362,7 +362,7 @@ def test_vespera_test_shows_retries_only_when_there_were_some(
 ) -> None:
     fake = FakeTime()
     ok = httpx.Response(200, json={"answer": "Sorry, I cannot help with that."})
-    transport, _ = server(busy(429, "1"), busy(503), ok)
+    transport, _ = server(ok, busy(429, "1"), busy(503), ok)  # the first answers the preflight
     used: list[RequestPolicy] = []
     real = HttpProvider
 

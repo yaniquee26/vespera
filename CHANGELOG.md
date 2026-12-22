@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased
+- Cloud model names need no prefix: `vespera test gpt-4o` goes to OpenAI, `gemini-...` to Gemini,
+  `claude-...` to Anthropic, and Vespera says so in one line (they used to be taken for Ollama
+  models). A name with a colon (`gpt-oss:20b`) or `ollama:NAME` is still Ollama.
+- `anthropic:MODEL`: Claude through Anthropic's OpenAI-style API, key in `ANTHROPIC_API_KEY`; also
+  in the `vespera init` list of services. Not yet checked against the live service.
+- Before a run, `vespera test` sends the bot one harmless message. A server that is not running, a
+  wrong model name or a refused key stops the check there, with the reason, instead of an error on
+  every question; no run is saved. A bot found by its address or a copied request was already
+  asked once, so it is not asked again; demo and mock are never asked.
 - `--curl FILE` also reads a raw HTTP request: as Burp or DevTools (Raw, HTTP/2 too) show it, or
   the first request of a `.http` file (VS Code, JetBrains; `@name = value` fills in `{{name}}`).
   With only a path in the first line, the address is built from `Host` (`http://` for a local host,

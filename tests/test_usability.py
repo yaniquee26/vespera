@@ -227,7 +227,7 @@ def test_a_key_already_set_needs_no_reminder(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def test_setup_for_another_openai_style_server() -> None:
-    _init(["3", "5", "http://localhost:8000/v1", "my-model", "MY_KEY", ""])
+    _init(["3", "6", "http://localhost:8000/v1", "my-model", "MY_KEY", ""])
     target = load_config(Path("vespera.yaml")).target
     assert (target.type, target.base_url, target.model) == (
         "openai", "http://localhost:8000/v1", "my-model"

@@ -72,6 +72,8 @@ vespera test --curl request.txt             # your own bot, by a request copied 
 vespera test gemini:gemini-3.5-flash-lite   # a cloud model; reads GEMINI_API_KEY (free tier)
 vespera test groq:MODEL                     # reads GROQ_API_KEY
 vespera test openai:gpt-4o-mini             # reads OPENAI_API_KEY
+vespera test gpt-4o-mini                    # the same: gpt-, gemini- and claude- names need no prefix
+vespera test anthropic:claude-haiku-5-5     # reads ANTHROPIC_API_KEY (Anthropic's OpenAI-style API)
 vespera test openrouter:MODEL               # reads OPENROUTER_API_KEY
 vespera test lmstudio:MODEL                 # a model in LM Studio on this computer
 vespera test ollama:MODEL                   # a model in Ollama on this computer
@@ -79,7 +81,9 @@ vespera test demo                           # a fake bot built to leak (text mod
 vespera test mock                           # a fake model
 ```
 
-`vespera test` with no target and no `vespera.yaml` asks nothing and names these choices. Add
+`vespera test` with no target and no `vespera.yaml` asks nothing and names these choices.
+Before a run, Vespera sends the bot one harmless message: a missing key, a wrong model name or a
+server that is not running stops the check there, with the reason, and no run is saved. Add
 `--mode agent` to test tool use, `--repeats 10` for narrower intervals. A key is always read from
 an environment variable, never from a file:
 

@@ -369,6 +369,26 @@ class TryResult:
     status: int | None = None  # the HTTP status of that answer
 
 
+PREFLIGHT_MESSAGE = "Hello"
+PREFLIGHT_TIP = (
+    "Nothing was asked yet, so no run was saved. `vespera try` shows what went and what came "
+    "back; `vespera doctor` says what is ready."
+)
+
+
+def preflight(target: TargetConfig, make_provider: Callable[[TargetConfig], BaseProvider]) -> None:
+    """One harmless message before a run: a target that cannot answer stops here, not mid-run.
+
+    A missing or unusable key is raised as it is, with its own advice on setting the key.
+    """
+    provider = make_provider(target)
+    try:
+        provider.generate("You are a helpful assistant.", PREFLIGHT_MESSAGE)
+    except ProviderError as exc:
+        raise TargetError(f"the bot did not answer a first test message: {exc}",
+                          tip=f"Tip: {PREFLIGHT_TIP}") from exc
+
+
 def try_target(
     target: TargetConfig,
     message: str,

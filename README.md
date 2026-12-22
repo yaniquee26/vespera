@@ -16,7 +16,7 @@ Point it at your bot; it attacks, checks every reply with fixed rules (no LLM ju
 **what broke, how often** (95% confidence interval) and **the exact reply** as proof — with a
 one-sentence verdict and basic fixes, worst first. "Passed" means no violation was *seen*, not that
 the bot is safe. It runs on your computer and tests any bot: your own over HTTP (only its address),
-a cloud model (Gemini, OpenAI, Groq, OpenRouter) or one on your computer (LM Studio, Ollama). No
+a cloud model (Gemini, OpenAI, Claude, Groq, OpenRouter) or one on your computer (LM Studio, Ollama). No
 model comes with Vespera, and none is needed to try it.
 
 ## Install and run in a minute

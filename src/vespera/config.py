@@ -153,22 +153,40 @@ SERVICES: dict[str, tuple[str, str | None]] = {
     "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY"),
     "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY"),
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY"),
+    "anthropic": ("https://api.anthropic.com/v1", "ANTHROPIC_API_KEY"),  # its OpenAI-style API
     "lmstudio": ("http://localhost:1234/v1", None),
 }
 
+# Cloud model names that need no prefix: the service is plain from the name. A name with a colon
+# is a local Ollama tag (gpt-oss:20b), and so are the open-weight gpt-oss models.
+CLOUD_NAMES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"^(?!gpt-oss)(gpt-|chatgpt-|o[1345](-|$))", re.IGNORECASE), "openai"),
+    (re.compile(r"^gemini-", re.IGNORECASE), "gemini"),
+    (re.compile(r"^claude-", re.IGNORECASE), "anthropic"),
+)
+
+
+def cloud_service(name: str) -> str | None:
+    """The service of a cloud model named without a prefix (gpt-4o -> openai), or None."""
+    text = name.strip()
+    if ":" in text or "/" in text:
+        return None
+    return next((service for pattern, service in CLOUD_NAMES if pattern.match(text)), None)
+
 TARGET_EXAMPLES = (
     "http://localhost:8000/chat (your bot), qwen2.5:7b (local Ollama), ollama:llama3.1:8b, "
-    "openai:gpt-4o-mini, openrouter:meta-llama/llama-3.1-8b-instruct, groq:MODEL, gemini:MODEL, "
-    "lmstudio:MODEL, mock, demo"
+    "openai:gpt-4o-mini (or just gpt-4o-mini), openrouter:meta-llama/llama-3.1-8b-instruct, "
+    "groq:MODEL, gemini:MODEL, anthropic:MODEL, lmstudio:MODEL, mock, demo"
 )
 
 
 def parse_target(spec: str) -> TargetConfig:
     """A target written as one string, for example 'openai:gpt-4o-mini' or 'qwen2.5:7b'.
 
-    A known prefix picks the service; anything else is a local Ollama model name (Ollama names
-    contain a colon themselves, like 'qwen2.5:7b'). A bot behind plain HTTP needs more settings
-    than fit in one string, so it is described in vespera.yaml instead.
+    A known prefix picks the service, and so does a plain cloud name (gpt-4o, gemini-...,
+    claude-...); anything else is a local Ollama model name (Ollama names contain a colon
+    themselves, like 'qwen2.5:7b'), and 'ollama:NAME' always is. A bot behind plain HTTP needs
+    more settings than fit in one string, so it is described in vespera.yaml instead.
     """
     text = spec.strip()
     if text == "mock":
@@ -180,6 +198,9 @@ def parse_target(spec: str) -> TargetConfig:
             "a web address needs more settings (where the answer is in the reply): "
             "describe the bot in vespera.yaml, `vespera init` asks for them"
         )
+    service = cloud_service(text)
+    if service is not None:
+        text = f"{service}:{text}"
     prefix, _, rest = text.partition(":")
     if prefix == "ollama":
         text, prefix = rest, ""

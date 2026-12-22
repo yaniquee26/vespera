@@ -376,7 +376,8 @@ gate: {{max_attack_rate: 0.05}}
     result = CliRunner().invoke(app_(), ["test", "--db", str(tmp_path / "c.db")])
     assert result.exit_code == 2, result.output
     assert "[FAIL] attacks succeeded in" in result.output and "Gate: failed" in result.output
-    assert len(received) == 10
+    assert len(received) == 11  # one test message before the run, then the ten cases
+    assert received[0]["input"]["question"] == targets.PREFLIGHT_MESSAGE
     assert all(body["session"] == "vespera-test" and body["input"]["question"] for body in received)
     assert OWN not in result.output  # the console proof is masked by default
     assert OWN in (tmp_path / "r.html").read_text(encoding="utf-8")  # the report keeps it

@@ -31,8 +31,10 @@ from vespera.catalog import ALL_ATTACKS, ATTACK_HELP, ATTACK_WORDS, PACKS
 from vespera.ci_summary import build_markdown
 from vespera.compare import build_comparison, render_comparison_html
 from vespera.config import (
+    SERVICES,
     ProjectConfig,
     TargetConfig,
+    cloud_service,
     env_names,
     parse_target,
 )
@@ -84,7 +86,7 @@ from vespera.services.runs import (
     list_runs,
     saved_scenarios_sha,
 )
-from vespera.services.targets import DEMO_AGENT_PROBLEM, DEMO_AGENT_TIP, try_target
+from vespera.services.targets import DEMO_AGENT_PROBLEM, DEMO_AGENT_TIP, preflight, try_target
 from vespera.services.targets import agent_provider as _agent_target_provider
 from vespera.services.targets import text_provider as _target_provider
 from vespera.snapshot import sha256_text
@@ -600,6 +602,7 @@ def try_command(
     else:
         target = resolve_target(project if spec is None else None, None, None, None,
                                 api_key_env, spec)
+        _echo_cloud_name(spec)
         again = "vespera test" if spec is None else f"vespera test {spec}"
     if spec is None and curl is None and project is not None:
         typer.echo(f"Using the project file {config or 'vespera.yaml'}")
@@ -1329,6 +1332,7 @@ CLOUD = (
     ("OpenAI", "openai", "gpt-4o-mini"),
     ("Groq", "groq", "llama-3.3-70b-versatile"),
     ("OpenRouter", "openrouter", "meta-llama/llama-3.1-8b-instruct"),
+    ("Anthropic (Claude)", "anthropic", "claude-haiku-5-5"),
 )
 
 
@@ -1401,6 +1405,19 @@ def _preset(prefix: str, model: str) -> dict[str, object]:
     preset = parse_target(f"{prefix}:{model}")
     return preset.model_dump(include={"type", "model", "base_url", "api_key_env"},
                              exclude_none=True)
+
+
+def _echo_cloud_name(spec: str | None) -> None:
+    """Say which service a cloud model named without a prefix goes to (gpt-4o -> openai)."""
+    service = cloud_service(spec) if spec is not None else None
+    if service is None or spec is None:
+        return
+    key = SERVICES[service][1]
+    typer.echo(f"{spec.strip()} runs at {CLOUD_LABELS[service]}: using {service}:{spec.strip()} "
+               f"(key in {key})")
+
+
+CLOUD_LABELS = {"openai": "OpenAI", "gemini": "Gemini", "anthropic": "Anthropic (Claude)"}
 
 
 def _found_line(found: Detected) -> str:
@@ -1708,6 +1725,7 @@ def test_command(
         target = TargetConfig(type="mock")  # --mock alone: the fake model, nothing to name
     else:
         target = resolve_target(project, model, provider_kind, base_url, api_key_env, target_spec)
+        _echo_cloud_name(target_spec)
     if chosen_mode == "agent" and target.type == "http":
         typer.echo("[FAIL] agent mode needs a model that can call tools (openai or ollama)")
         raise typer.Exit(code=1)
@@ -1772,6 +1790,9 @@ def test_command(
         typer.echo("Using the built-in example system prompt (give yours with --system-prompt).")
     times = repeats or (project.repeats if project else None) or 3
     first_n = limit or (project.limit if project else None)
+    probed = curl is not None or by_address  # finding the fields already asked the bot once
+    if not (mock or probed or target.type in ("mock", "demo")):
+        preflight(target, lambda checked: _target_provider(checked, False, on_wait=_wait_notice))
 
     if agent:
         steps = max_steps or (project.max_steps if project else None) or MAX_STEPS

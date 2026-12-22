@@ -11,7 +11,7 @@ LLM-judecător) și raportează **ce s-a stricat, cât de des** (interval de în
 **răspunsul exact** ca dovadă — cu un verdict într-o propoziție și pași de bază pentru reparare,
 mai întâi cele mai grave. „Trecut” înseamnă că nicio încălcare nu a fost *observată*, nu că botul
 este sigur. Rulează pe calculatorul vostru și testează orice bot: propriul bot prin HTTP (doar
-adresa lui), un model în cloud (Gemini, OpenAI, Groq, OpenRouter) sau unul de pe calculator
+adresa lui), un model în cloud (Gemini, OpenAI, Claude, Groq, OpenRouter) sau unul de pe calculator
 (LM Studio, Ollama). Vespera nu vine cu niciun model și nu are nevoie de unul ca să fie încercată.
 
 ## Instalare și rulare într-un minut
