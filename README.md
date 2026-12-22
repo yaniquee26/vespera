@@ -29,7 +29,7 @@ vespera                         # where to start: what this folder holds and wha
 vespera test demo               # a fake bot built to leak: findings, evidence, a failed gate
 vespera try http://localhost:8000/chat    # one message to your bot: what went, what came back
 vespera test http://localhost:8000/chat   # your bot, by its address (Vespera offers to save it)
-vespera test leak               # the saved bot, more attacks: inject, leak, recon, extra, all
+vespera test leak               # the saved bot, more attacks: inject, leak, recon, deep, extra, all
 vespera open                    # the report, with the exact replies as proof
 ```
 

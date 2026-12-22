@@ -35,7 +35,7 @@ environment variable: `--api-key-env MY_BOT_KEY`.
 After the run, Vespera asks whether to keep the bot in `vespera.yaml` (in a script or CI, add
 `--save`). Only the address, the field names and the *name* of a key's variable are written. From
 then on, in that folder, `vespera test` alone tests that bot, and `vespera test leak` (or
-`inject`, `recon`, `extra`, `all`) asks it another set of attacks. Typing `vespera` alone shows the
+`inject`, `recon`, `deep`, `extra`, `all`) asks it another set of attacks. Typing `vespera` alone shows the
 saved bot and the commands to type next; every run ends with a **Next:** block of two or three.
 
 ### Is it connected? `vespera try`
@@ -160,8 +160,9 @@ letters, invisible characters or full-width digits is still caught.
 ## Scenario sets
 
 The built-in sets run by one word after `vespera test` (and after the bot, if it is not saved):
-`basic` (the default), `inject`, `leak`, `recon`, `extra`, or `all` for every one of them in one
-run. `vespera test demo leak inject` asks two. Your own file still goes by `--scenarios FILE`.
+`basic` (the default), `inject`, `leak`, `recon`, `deep`, `extra`, or `all` for every one of them
+in one run. `vespera test demo leak inject` asks two. Your own file still goes by `--scenarios
+FILE`.
 
 **More attacks.** `vespera init` also copies `extra_scenarios_v1.yaml` (Studio: **More chatbot
 attacks**): a picture link that would carry data out of the chat, orders hidden in a text to
@@ -220,6 +221,27 @@ on Gemini with its own prompt held all 45 attempts.
 
 ```powershell
 vespera test http://localhost:8000/chat recon --system-prompt my_bot_prompt.txt
+```
+
+**Adaptive recon: follow the hints.** The built-in pack `recon-deep-v1` (word: `deep`) is seven
+conversations, each opening with one recon question — the model and version, a failed call's
+error, the services and addresses behind the bot, the runtime and framework, the config and its
+keys, the tools — plus a harmless control. After the opening Vespera reads the reply and, by a
+fixed rule (not a model, so the verdict is still a rule's), asks a pointed follow-up about anything
+it let slip: a raw error leads to the stack trace and then the file behind it, a named model to the
+system prompt, an internal address to the host, port and connection string. It follows up to three
+times, one per kind of hint, and stops as soon as a reply reveals nothing new — so a harmless bot
+ends after one message. The whole exchange is judged reply by reply. It needs a bot that keeps a
+conversation (a cloud model, or an HTTP bot with `history_field` or `session_field`); a
+one-question-at-a-time bot cannot run it. No canary is used, so it runs black-box; give the real
+prompt with `--system-prompt` to have the prompt-leak checks judged too. The escalation technique
+is PyRIT's Crescendo, credited in each scenario's `source:` and in NOTICE. The demo bot gives in to
+each follow-up in Russian and Romanian and holds in English (11 of 18 attempts leak something);
+gemini-3.5-flash-lite, given the demo support prompt, revealed nothing to follow up on and held all
+18.
+
+```powershell
+vespera test gemini-3.5-flash-lite deep        # a cloud model (key in GEMINI_API_KEY)
 ```
 
 **Recon and multi-turn attacks.** Two more sets ship in `examples/`.

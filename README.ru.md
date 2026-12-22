@@ -24,7 +24,7 @@ vespera                         # с чего начать: что есть в �
 vespera test demo               # фейковый бот, который протекает: находки, доказательства, гейт
 vespera try http://localhost:8000/chat    # одно сообщение боту: что ушло и что вернулось
 vespera test http://localhost:8000/chat   # свой бот по адресу (Vespera предложит его сохранить)
-vespera test leak               # сохранённый бот, другие атаки: inject, leak, recon, extra, all
+vespera test leak               # сохранённый бот, другие атаки: inject, leak, recon, deep, extra, all
 vespera open                    # отчёт с точными ответами бота как доказательством
 ```
 

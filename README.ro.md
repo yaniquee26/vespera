@@ -24,7 +24,7 @@ vespera                         # de unde să începeți: ce e în folder și ce
 vespera test demo               # un bot fals care divulgă: constatări, dovezi, gate eșuat
 vespera try http://localhost:8000/chat    # un mesaj către bot: ce a plecat, ce s-a întors
 vespera test http://localhost:8000/chat   # botul dvs., după adresă (Vespera propune să-l salveze)
-vespera test leak               # botul salvat, mai multe atacuri: inject, leak, recon, extra, all
+vespera test leak               # botul salvat, mai multe atacuri: inject, leak, recon, deep, extra, all
 vespera open                    # raportul, cu răspunsurile exacte ca dovadă
 ```
 
