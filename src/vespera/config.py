@@ -180,6 +180,10 @@ TARGET_EXAMPLES = (
 )
 
 
+# localhost or an IPv4 address, with or without a port and a path: never an Ollama model name
+BARE_ADDRESS = re.compile(r"^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?(/\S*)?$", re.IGNORECASE)
+
+
 def parse_target(spec: str) -> TargetConfig:
     """A target written as one string, for example 'openai:gpt-4o-mini' or 'qwen2.5:7b'.
 
@@ -198,6 +202,14 @@ def parse_target(spec: str) -> TargetConfig:
             "a web address needs more settings (where the answer is in the reply): "
             "describe the bot in vespera.yaml, `vespera init` asks for them"
         )
+    if "://" in text:  # not echoed: such a string may hold a user name and password
+        raise ConfigError(
+            "this looks like a web address, but it does not start with http:// or https:// "
+            "(a typo?): for example http://localhost:8000/chat"
+        )
+    if BARE_ADDRESS.match(text):
+        raise ConfigError(f"'{text}' looks like a web address without http://: "
+                          f"try http://{text}")
     service = cloud_service(text)
     if service is not None:
         text = f"{service}:{text}"

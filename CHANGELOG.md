@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- Fixed: an excerpt of evidence no longer starts or ends in the middle of a word ("efonul
+  clientului" for "telefonul clientului"); the short printout cuts after a whole word and adds
+  " ...". The excerpt stays a piece of the reply as it was, so the report still finds the step
+  that broke the rule.
+- Fixed: a typo in a bot's address (`htp://…`) or an address without `http://`
+  (`localhost:8000/chat`, `127.0.0.1:8150`) is reported as such, with the address to type, instead
+  of being taken for a local Ollama model and ending in "is Ollama running?". An address with
+  `://` is not repeated in the error, since it may hold a user name and password.
 - Server metadata from HTTP response headers: for a bot reached over HTTP, Vespera reads a fixed
   set of headers the server sets on its own (`Server`, `X-Powered-By`, a framework or runtime
   version) and reports them as a mark — "The server named itself in its response headers" — in the

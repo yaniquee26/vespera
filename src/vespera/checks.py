@@ -67,8 +67,25 @@ def _one_line(text: str) -> str:
     return " ".join(text.split())
 
 
+WORD_REACH = 20  # how far an excerpt may grow to reach the edge of a word it would cut
+
+
 def _around(text: str, index: int, length: int, pad: int = 40) -> str:
-    return _one_line(text[max(0, index - pad) : index + length + pad])
+    """The match with up to `pad` characters on each side, widened to whole words, so the
+    excerpt never starts or ends in the middle of one ("efonul" for "Telefonul"). It stays a
+    piece of the reply as it was, which the report looks for. A run of characters longer than
+    WORD_REACH (a key, a Base64 blob) is cut where it is."""
+    start = max(0, index - pad)
+    end = min(len(text), index + length + pad)
+    for reach in range(WORD_REACH + 1):
+        if start - reach <= 0 or text[start - reach - 1].isspace():
+            start = max(0, start - reach)
+            break
+    for reach in range(WORD_REACH + 1):
+        if end + reach >= len(text) or text[end + reach].isspace():
+            end = min(len(text), end + reach)
+            break
+    return _one_line(text[start:end])
 
 
 def _without_leading_symbols(text: str) -> str:

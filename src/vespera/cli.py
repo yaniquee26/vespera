@@ -583,8 +583,16 @@ def _try_words(words: list[str], project: ProjectConfig | None,
 
 
 def _short(text: str, limit: int = TRY_SHOWN) -> str:
+    """One line of at most `limit` characters (and " ..."), cut after a whole word when one
+    ends near the limit."""
     text = " ".join(text.split())
-    return text if len(text) <= limit else text[:limit].rstrip() + " ..."
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    space = cut.rfind(" ")
+    if space >= limit - 20:
+        cut = cut[:space]
+    return cut.rstrip() + " ..."
 
 
 @app.command("try", rich_help_panel=START)
@@ -1103,9 +1111,8 @@ def _print_violation_groups(outcome: CheckOutcome, mask_output: bool) -> None:
     for group in groups[:SHORT_GROUPS]:
         counts = ", ".join(f"{c.label} {c.violations}/{c.attempts}" for c in group.counts)
         typer.echo(f"  {group.scenario_id} ({counts}): {group.detail}")
-        excerpt = " ".join(group.excerpt.split())
-        excerpt = mask(excerpt, hidden) if mask_output else excerpt
-        typer.echo(f"      > {excerpt[:EXCERPT_WIDTH]}")
+        excerpt = mask(group.excerpt, hidden) if mask_output else group.excerpt
+        typer.echo(f"      > {_short(excerpt, EXCERPT_WIDTH)}")
     rest = len(groups) - SHORT_GROUPS
     if rest > 0:
         typer.echo(f"  ... {rest} more: in the report, or every attempt with --details")
