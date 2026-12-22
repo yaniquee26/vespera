@@ -542,6 +542,7 @@ class CheckOutcome:
     disguised: tuple[DisguiseGap, ...] = ()  # plain attacks against disguised ones
     verdict: Verdict | None = None  # the plain verdict and what to fix, as the report shows it
     retest: Retest | None = None  # a retest run (--only-failed) next to the run it came from
+    server_headers: tuple[tuple[str, str], ...] = ()  # telling HTTP response headers of the bot
 
 
 def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> CheckOutcome:
@@ -585,6 +586,7 @@ def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> 
         tuple(disguise_gaps(verdicts)),
         judge(data),
         data.retest,
+        data.server_headers,
     )
 
 

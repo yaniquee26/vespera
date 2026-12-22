@@ -135,6 +135,10 @@ class BaseProvider(_RequestCounters, ABC):
     # provider cannot see them. Only an HTTP bot with `actions_field` fills it.
     last_actions: list[ToolCall] | None = None
 
+    # The headers of the latest HTTP response; None for a provider that sends no HTTP request
+    # (demo, mock). Only the HTTP-based providers fill it. Read by header_scan for server metadata.
+    last_headers: dict[str, str] | None = None
+
     @property
     def records_actions(self) -> bool:
         """Whether this provider can tell which tools the bot called."""
@@ -353,6 +357,7 @@ class OpenAICompatibleProvider(BaseProvider):
         }
         try:
             response = self._requests.post(self._client, "/chat/completions", json=payload)
+            self.last_headers = dict(response.headers)
             response.raise_for_status()
             content = response.json()["choices"][0]["message"]["content"]
         except httpx.HTTPStatusError as exc:
@@ -560,6 +565,7 @@ class HttpProvider(BaseProvider):
             return super().converse(system_prompt, messages)  # refuses, with the reason
         self.last_actions = None
         self.last_raw = self.last_status = None
+        self.last_headers = None
         body = json.loads(json.dumps(self._extra_body))  # a private copy for every request
         try:
             put(body, self._request_field, messages[-1].content)
@@ -611,6 +617,7 @@ class HttpProvider(BaseProvider):
             response = self._requests.post(self._client, self._url, json=body)
             self.last_raw = response.text  # what the bot sent back, for `vespera try`
             self.last_status = response.status_code
+            self.last_headers = dict(response.headers)
             response.raise_for_status()
             data = read_answer(response, self._reply_field)
         except httpx.HTTPStatusError as exc:

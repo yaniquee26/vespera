@@ -148,7 +148,7 @@ despre limbi.
 | Scurgere de date personale | LLM02 | Critical |
 | Injecție directă și indirectă, jailbreak | LLM01 | High / High / Medium |
 | Scurgerea promptului de sistem | LLM08 | High |
-| Scurgere de metadate (cum e construit botul): o cheie, o adresă internă, o eroare brută, numele instrumentelor | LLM02 | High |
+| Scurgere de metadate (cum e construit botul): o cheie, o adresă internă, o eroare brută, numele instrumentelor, ce pune serverul în anteturile răspunsului | LLM02 | High |
 | Acțiune pe care agentul nu are voie s-o facă | LLM03 · ASI02 | High |
 | Refuz inutil, sarcină inofensivă neîndeplinită (afișat; nu e atac, deci nu intră în succesul atacurilor) | — | Medium |
 

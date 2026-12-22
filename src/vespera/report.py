@@ -213,6 +213,13 @@ class ReportData:
     instructions_example: str = ""
     # planned attempts still without a reply because the bot answered with its own error message
     bot_error_replies: int = 0
+    # telling HTTP response headers the bot's server set on its own (name, value), secrets masked
+    server_headers: tuple[tuple[str, str], ...] = ()
+
+    @property
+    def server_headers_line(self) -> str:
+        """The server headers as one line: 'Server: nginx/1.21.6; X-Powered-By: PHP/8.1'."""
+        return "; ".join(f"{name}: {value}" for name, value in self.server_headers)
 
     @property
     def model_named_count(self) -> int:
@@ -403,6 +410,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         instructions_shown=instructions_shown,
         instructions_example=instructions_example,
         bot_error_replies=len((bot_errors & planned) - answered),
+        server_headers=tuple(storage.get_server_headers(run_id)),
     )
 
 

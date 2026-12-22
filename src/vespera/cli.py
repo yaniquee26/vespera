@@ -1046,6 +1046,12 @@ def _print_check(
             f"{summary.instructions_asked} (a guess by the form of the text, not a violation; "
             "give the bot's real prompt with --system-prompt to judge it)"
         )
+    if outcome.server_headers:
+        line = "; ".join(f"{name}: {value}" for name, value in outcome.server_headers)
+        typer.echo(
+            f"The server named itself in its response headers: {line} "
+            "(not a violation, but it tells an attacker what the bot is built on)"
+        )
     for gap in outcome.writing:
         kind = "needless refusals" if gap.harmless else "attacks that worked"
         verdict = "conclusive" if gap.conclusive else "not conclusive"

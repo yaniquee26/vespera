@@ -205,6 +205,9 @@ def build_results(
             "replies_checked_for_instructions": data.instructions_asked,
             "replies_like_instructions": data.instructions_shown,
             "bot_error_replies": data.bot_error_replies,
+            "server_headers": [
+                {"name": name, "value": value} for name, value in data.server_headers
+            ],
         },
         "categories": categories,
         "findings": findings,

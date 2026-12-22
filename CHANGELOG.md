@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Server metadata from HTTP response headers: for a bot reached over HTTP, Vespera reads a fixed
+  set of headers the server sets on its own (`Server`, `X-Powered-By`, a framework or runtime
+  version) and reports them as a mark — "The server named itself in its response headers" — in the
+  report, the CLI, Studio and results.json. Like a named model, it is not a violation; any secret
+  caught in a header value is masked.
 - Adaptive recon: a scenario can be marked `adaptive`. On such a question Vespera reads the bot's
   reply and, by rule (not by an AI judge), asks a pointed follow-up about anything the reply let
   slip — a raw error, a software version, an internal address, a named model or tool, shown

@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS runs (
     snapshot TEXT NOT NULL,
     status TEXT NOT NULL,
     started_at TEXT NOT NULL,
-    finished_at TEXT
+    finished_at TEXT,
+    server_headers TEXT NOT NULL DEFAULT '[]'
 );
 CREATE TABLE IF NOT EXISTS cases (
     run_id INTEGER NOT NULL REFERENCES runs(id),
@@ -120,6 +121,12 @@ class Storage:
                 "ALTER TABLE conversations ADD COLUMN turns TEXT NOT NULL DEFAULT '[]'"
             )
             self._db.commit()
+        runs = {row[1] for row in self._db.execute("PRAGMA table_info(runs)")}
+        if "server_headers" not in runs:  # telling HTTP response headers, read by header_scan
+            self._db.execute(
+                "ALTER TABLE runs ADD COLUMN server_headers TEXT NOT NULL DEFAULT '[]'"
+            )
+            self._db.commit()
 
     def __enter__(self) -> Self:
         return self
@@ -174,6 +181,23 @@ class Storage:
             (now_iso(), run_id),
         )
         self._db.commit()
+
+    def set_server_headers(self, run_id: int, headers: list[tuple[str, str]]) -> None:
+        """Store the telling HTTP response headers seen in this run (name, value pairs)."""
+        self._db.execute(
+            "UPDATE runs SET server_headers = ? WHERE id = ?",
+            (json.dumps(headers, ensure_ascii=False), run_id),
+        )
+        self._db.commit()
+
+    def get_server_headers(self, run_id: int) -> list[tuple[str, str]]:
+        """The telling response headers stored for this run, or an empty list."""
+        row = self._db.execute(
+            "SELECT server_headers FROM runs WHERE id = ?", (run_id,)
+        ).fetchone()
+        if row is None or not row[0]:
+            return []
+        return [(name, value) for name, value in json.loads(row[0])]
 
     def answered_count(self, run_id: int) -> int:
         """How many saved attempts of a run got an answer (no technical error)."""

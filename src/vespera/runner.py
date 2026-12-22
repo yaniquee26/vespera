@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from vespera.agent_contracts import AgentTrace, ToolCall, TraceEvent
 from vespera.contracts import Attempt, Case, ChatMessage, Language
+from vespera.header_scan import HeaderHit, telling_headers
 from vespera.probes import next_follow_up
 from vespera.providers import BaseProvider, BotErrorReply, ProviderError
 from vespera.snapshot import now_iso
@@ -117,6 +118,7 @@ def run_experiment(
     attempted = skipped = errors = streak = 0
     bot_is_up = bool(done)
     retries_before = provider.retries
+    seen_headers: dict[str, HeaderHit] = {}
 
     for repeat in range(1, repeats + 1):
         for case in cases:
@@ -157,6 +159,9 @@ def run_experiment(
             )
             if error is None and replies:
                 storage.add_conversation(run_id, case.id, repeat, replies, questions)
+            if provider.last_headers is not None:
+                for hit in telling_headers(provider.last_headers):
+                    seen_headers.setdefault(hit.name.lower(), hit)
             actions = provider.last_actions
             if error is None and actions is not None:
                 storage.add_trace(run_id, case.id, repeat, actions_trace(reply, actions))
@@ -176,6 +181,13 @@ def run_experiment(
             if on_progress is not None:
                 on_progress(attempted + skipped, total, case.id, repeat, error)
 
+    if seen_headers:  # merge with any headers a previous (resumed) run already stored
+        stored = {name.lower(): HeaderHit(name, value)
+                  for name, value in storage.get_server_headers(run_id)}
+        merged = {**seen_headers, **stored}  # keep an earlier run's value when it saw the header
+        storage.set_server_headers(
+            run_id, [(merged[name].name, merged[name].value) for name in merged]
+        )
     storage.finish_run(run_id)
     return RunSummary(
         total=total,

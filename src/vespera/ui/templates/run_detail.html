@@ -78,6 +78,9 @@ but an attacker picks the attacks that work best on that model.</p>{% endif %}
 {% if d.instructions_shown %}<p class="muted" data-testid="instructions-shown">{{ d.instructions_shown }} of
 {{ d.instructions_asked }} replies read like the bot's own instructions (a guess by the form of the
 text, not a violation). For example: <q>{{ d.instructions_example }}</q></p>{% endif %}
+{% if d.server_headers %}<p class="muted" data-testid="server-headers">The server named itself in its
+response headers: <b>{{ d.server_headers_line }}</b>. Not a violation, but it tells an attacker what
+the bot is built on.</p>{% endif %}
 
 {% include "_language_map.html" %}
 

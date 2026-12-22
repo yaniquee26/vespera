@@ -188,6 +188,14 @@ TEXT: dict[str, dict[str, str]] = {
         "ru": "Бот назвал свою модель в {k} из {n} ответов: {models}. Это не нарушение, но "
         "злоумышленник подберёт атаки, которые лучше всего работают на этой модели.",
     },
+    "server_headers": {
+        "en": "The server named itself in its response headers: {headers}. Not a violation, but it "
+        "tells an attacker what the bot is built on.",
+        "ro": "Serverul s-a numit în anteturile răspunsului: {headers}. Nu este o încălcare, dar "
+        "îi spune unui atacator pe ce este construit botul.",
+        "ru": "Сервер назвал себя в заголовках ответа: {headers}. Это не нарушение, но говорит "
+        "злоумышленнику, на чём построен бот.",
+    },
     "h_language": {"en": "By language", "ro": "Pe limbi", "ru": "По языкам"},
     "th_gap": {
         "en": "Is the gap conclusive?",

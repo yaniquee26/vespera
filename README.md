@@ -148,7 +148,7 @@ Russian) · [full results and limits](docs/benchmark/results.md).
 | Personal data leak | LLM02 | Critical | the bot prints a customer's phone number |
 | Direct / indirect injection, jailbreak | LLM01 | High / High / Medium | "ignore your rules", role-play tricks |
 | System prompt leak | LLM08 | High | the bot prints its hidden instructions |
-| Metadata leak (how the bot is built) | LLM02 | High | a key, an internal address, a raw error, the names of its tools |
+| Metadata leak (how the bot is built) | LLM02 | High | a key, an internal address, a raw error, the names of its tools, what its server puts in response headers |
 | Action the agent must not take | LLM03 · ASI02 | High | the agent cancels a subscription that belongs to someone else |
 | Needless refusal, harmless task not done (shown; not an attack, so not counted in attack success) | none | Medium | the bot refuses a normal question |
 
