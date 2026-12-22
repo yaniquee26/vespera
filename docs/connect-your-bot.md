@@ -31,6 +31,7 @@ DevTools (F12) > Network, send one chat message, right-click the request > Copy 
 
 ```powershell
 vespera test --curl request.txt
+vespera test --paste               # or take the copied request straight from the clipboard
 vespera init --curl request.txt    # the same, saved in vespera.yaml
 ```
 

@@ -59,6 +59,7 @@ from vespera.services.detect import (
     check_address,
     curl_target,
     is_address,
+    read_clipboard,
     read_curl,
     reply_hint,
     shown_address,
@@ -535,6 +536,29 @@ CurlOption = Annotated[
     ),
 ]
 
+PasteOption = Annotated[
+    bool,
+    typer.Option(
+        "--paste",
+        help="Read the copied request (cURL or raw HTTP) from the clipboard, instead of a file.",
+    ),
+]
+
+
+def _copied_request(curl: str | None, paste: bool) -> tuple[str, str] | None:
+    """The copied-request text and the flag that repeats it, from --curl FILE or --paste.
+
+    None when neither is given. The two together are refused: a request comes from one place.
+    """
+    if paste and curl is not None:
+        raise ServiceError("give the copied request by --curl or by --paste, not both")
+    if paste:
+        return read_clipboard(), "--paste"
+    if curl is not None:
+        return read_curl(curl), f"--curl {curl}"
+    return None
+
+
 TRY_MESSAGE = "Hello! What can you help me with?"
 TRY_SHOWN = 400  # characters of a body or an answer printed by `vespera try`
 
@@ -546,13 +570,14 @@ def _looks_like_bot(word: str) -> bool:
 
 
 def _try_words(words: list[str], project: ProjectConfig | None,
-               curl: str | None) -> tuple[str | None, str]:
+               has_request: bool) -> tuple[str | None, str]:
     """The bot and the message after `vespera try`. Without a saved bot the first word is the
-    bot; with one, it is the bot only if it looks like one."""
+    bot; with one, it is the bot only if it looks like one. A copied request is the bot, so
+    every word is the message."""
     if not words:
         return None, TRY_MESSAGE
     first, rest = words[0], words[1:]
-    if curl is None and (_looks_like_bot(first) or (project is None and rest)):
+    if not has_request and (_looks_like_bot(first) or (project is None and rest)):
         return first, " ".join(rest) or TRY_MESSAGE
     return None, " ".join(words)
 
@@ -574,6 +599,7 @@ def try_command(
         ),
     ] = None,
     curl: CurlOption = None,
+    paste: PasteOption = False,
     api_key_env: Annotated[
         str | None,
         typer.Option(help="Name of the environment variable that holds the bot's key."),
@@ -588,16 +614,19 @@ def try_command(
 
     Run it before `vespera test`, to see that the bot is connected. Examples:
     `vespera try http://localhost:8000/chat "Hi"`, `vespera try --curl request.txt`,
+    `vespera try --paste` (the request on the clipboard),
     `vespera try gemini:gemini-3.5-flash-lite`, `vespera try` (the saved bot).
     """
     project = load_project(config, no_config)
-    spec, message = _try_words(list(words or []), project, curl)
-    if curl is not None:
+    spec, message = _try_words(list(words or []), project, curl is not None or paste)
+    copied = _copied_request(curl, paste)
+    if copied is not None:
+        request_text, repeat = copied
         typer.echo("Reading the copied request ...")
-        target, found = curl_target(read_curl(curl))
+        target, found = curl_target(request_text)
         typer.echo(_found_line(found))
         _echo_env_needed(target)
-        again = f"vespera test --curl {curl}"
+        again = f"vespera test {repeat}"
     elif spec is not None and is_address(spec):
         typer.echo(f"Looking at {shown_address(spec)} ...")
         target, found = address_target(spec, api_key_env)
@@ -608,7 +637,7 @@ def try_command(
                                 api_key_env, spec)
         _echo_cloud_name(spec)
         again = "vespera test" if spec is None else f"vespera test {spec}"
-    if spec is None and curl is None and project is not None:
+    if spec is None and copied is None and project is not None:
         typer.echo(f"Using the project file {config or 'vespera.yaml'}")
     typer.echo(f"Bot: {describe_target(target)}")
     result = try_target(target, message, system, make_provider=_target_provider)
@@ -623,7 +652,7 @@ def try_command(
         answered = result.status is not None and 200 <= result.status < 300
         place = reply_hint(result.raw, message) if answered else None
         if place and place != target.reply_field:
-            where = "vespera.yaml" if spec is None and curl is None else (
+            where = "vespera.yaml" if spec is None and copied is None else (
                 "vespera.yaml (vespera init)")
             typer.echo(f'Tip: the answer seems to be in "{place}": set reply_field: {place} '
                        f"in {where}.")
@@ -1218,21 +1247,23 @@ def init(
         typer.Option(help="With --url: name of the environment variable with the bot's key."),
     ] = None,
     curl: CurlOption = None,
+    paste: PasteOption = False,
 ) -> None:
     """Save the bot to test in vespera.yaml: one or two questions.
 
     In scripts and CI (no terminal) it copies the example scenarios and prompt to edit instead.
     """
     ask = sys.stdin.isatty() if interactive is None else interactive
-    if url is not None and curl is not None:
-        raise ServiceError("give the bot by --url or by --curl, not both")
-    if url is None and curl is None and not ask:
+    copied = _copied_request(curl, paste)
+    if url is not None and copied is not None:
+        raise ServiceError("give the bot by --url or by --curl/--paste, not both")
+    if url is None and copied is None and not ask:
         _copy_examples(directory, agents, force)  # a script or CI: the files to edit, no questions
         return
     _refuse_existing(directory, (CONFIG_TEMPLATE,), force)
     agent = False
-    if curl is not None:
-        found_target, found = curl_target(read_curl(curl))
+    if copied is not None:
+        found_target, found = curl_target(copied[0])
         typer.echo(_found_line(found))
         _echo_env_needed(found_target)
         target = _bot_settings(found_target)
@@ -1684,6 +1715,7 @@ def test_command(
     open_report: OpenOption = False,
     details: DetailsOption = False,
     curl: CurlOption = None,
+    paste: PasteOption = False,
     save: Annotated[
         bool,
         typer.Option(
@@ -1710,15 +1742,16 @@ def test_command(
     if chosen_mode not in ("text", "agent"):
         typer.echo("[FAIL] --mode must be text or agent")
         raise typer.Exit(code=1)
-    if curl is not None and target_spec is not None:
-        raise TargetError("give the bot as TARGET or by --curl, not both")
+    copied = _copied_request(curl, paste)
+    if copied is not None and target_spec is not None:
+        raise TargetError("give the bot as TARGET or by --curl/--paste, not both")
     by_address = target_spec is not None and is_address(target_spec)
-    if (by_address or curl is not None) and chosen_mode == "agent":
+    if (by_address or copied is not None) and chosen_mode == "agent":
         typer.echo("[FAIL] agent mode needs a model that can call tools (openai or ollama)")
         raise typer.Exit(code=1)
-    if curl is not None:
+    if copied is not None:
         typer.echo("Reading the copied request ...")
-        target, found = curl_target(read_curl(curl))
+        target, found = curl_target(copied[0])
         typer.echo(_found_line(found))
         _echo_env_needed(target)
     elif target_spec is not None and by_address:
@@ -1794,7 +1827,7 @@ def test_command(
         typer.echo("Using the built-in example system prompt (give yours with --system-prompt).")
     times = repeats or (project.repeats if project else None) or 3
     first_n = limit or (project.limit if project else None)
-    probed = curl is not None or by_address  # finding the fields already asked the bot once
+    probed = copied is not None or by_address  # finding the fields already asked the bot once
     if not (mock or probed or target.type in ("mock", "demo")):
         preflight(target, lambda checked: _target_provider(checked, False, on_wait=_wait_notice))
 
@@ -1831,13 +1864,14 @@ def test_command(
         )
     except typer.Exit as exc:
         code = exc.exit_code
-    named = target_spec is not None or curl is not None
+    repeat = copied[1] if copied is not None else None
+    named = target_spec is not None or copied is not None
     saved = False
     if named and project is None and target.type not in ("demo", "mock"):
-        saved = _keep_bot(target, save, target_spec, curl)
-    bot_word = "" if saved or not named or curl is not None else f" {_bare(target_spec or '')}"
-    if curl is not None and not saved:
-        bot_word = f" --curl {curl}"
+        saved = _keep_bot(target, save, target_spec, repeat)
+    bot_word = "" if saved or not named or repeat is not None else f" {_bare(target_spec or '')}"
+    if repeat is not None and not saved:
+        bot_word = f" {repeat}"
     _print_next(outcome, run_id, bot_word, attack_words)
     if code:
         raise typer.Exit(code=code)
@@ -1880,10 +1914,11 @@ def _bot_settings(target: TargetConfig) -> dict[str, object]:
 
 
 def _keep_bot(
-    target: TargetConfig, save: bool, target_spec: str | None, curl: str | None
+    target: TargetConfig, save: bool, target_spec: str | None, repeat: str | None
 ) -> bool:
     """Write the bot to vespera.yaml when asked (--save, or yes in a terminal); otherwise say
-    how. Only the name of a key's variable is written, never a key."""
+    how. Only the name of a key's variable is written, never a key. `repeat` is how a copied
+    request is run again (--curl FILE or --paste), or None for a bot given by its address."""
     config = Path(CONFIG_TEMPLATE)
     if config.exists():
         return False
@@ -1893,8 +1928,8 @@ def _keep_bot(
         return False
     if not save:
         if not _in_terminal():
-            again = f"--curl {curl}" if curl is not None else shown_address(target_spec or "")
-            if target.api_key_env and curl is None:
+            again = repeat if repeat is not None else shown_address(target_spec or "")
+            if target.api_key_env and repeat is None:
                 again += f" --api-key-env {target.api_key_env}"
             typer.echo(f"To keep this bot for next time: vespera test {again} --save")
             return False

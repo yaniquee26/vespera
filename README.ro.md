@@ -35,7 +35,7 @@ găsește unde botul primește întrebarea și unde este răspunsul în JSON-ul 
 trei limbi și propune să păstreze botul în `vespera.yaml`, ca următoarea rulare să fie doar
 `vespera test`. La un bot care cere mai mult (un id de sesiune, antete proprii, un răspuns în flux)
 se ajunge printr-o cerere copiată din browser ca cURL sau ca HTTP brut din Burp ori dintr-un
-fișier `.http`: `vespera test --curl request.txt`. Vespera găsește singură mesajul tău în ea și
+fișier `.http`: `vespera test --curl request.txt` (sau `--paste`, din clipboard). Vespera găsește singură mesajul tău în ea și
 spune ce câmp a ales. Înainte de rulare,
 `vespera try` trimite botului un mesaj și arată cererea (cheile ascunse), răspunsul brut al botului
 și textul citit din el; dacă răspunsul nu e găsit, numește câmpul în care pare să fie.

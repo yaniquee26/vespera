@@ -8,6 +8,7 @@ was found is shown before the run, and when nothing fits, the error lists every 
 
 import json
 import re
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -360,6 +361,44 @@ SECRET_TIP = (
 _DROPPED_HEADERS = {"content-length", "host", "accept-encoding", "connection", "content-type",
                     "priority", "cache-control", "pragma", "idempotency-key", "x-idempotency-key",
                     "x-request-id", "x-correlation-id"}
+
+
+PASTE_TIP = (
+    "Tip: in the browser, DevTools > Network, right-click your chat request > Copy > Copy as cURL, "
+    "then run: vespera test --paste"
+)
+# How each system hands over the clipboard as text. The first command that runs and returns
+# something wins; a system with none falls through to a clear error.
+_CLIPBOARD_COMMANDS = {
+    "win32": [["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"]],
+    "darwin": [["pbpaste"]],
+    "linux": [["wl-paste", "--no-newline"], ["xclip", "-selection", "clipboard", "-o"],
+              ["xsel", "--clipboard", "--output"]],
+}
+
+
+def read_clipboard() -> str:
+    """The clipboard as text, with the system's own tool; no new dependency.
+
+    A copied request can go straight from the browser into Vespera, with no file in between.
+    """
+    commands = _CLIPBOARD_COMMANDS.get(sys.platform, [])
+    tool_missing = True
+    for command in commands:
+        try:
+            done = subprocess.run(command, capture_output=True, text=True, timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError):
+            continue  # this tool is not installed: try the next
+        tool_missing = False
+        if done.returncode == 0 and done.stdout.strip():
+            return done.stdout
+    if tool_missing:
+        raise ServiceError(
+            "cannot read the clipboard on this system: no clipboard tool was found",
+            tip="Tip: save the request to a file and use --curl FILE instead"
+            + ("" if sys.platform != "linux" else " (or install wl-clipboard or xclip)"),
+        )
+    raise ServiceError("the clipboard is empty: copy your bot's request first", tip=PASTE_TIP)
 
 
 def read_curl(source: str) -> str:

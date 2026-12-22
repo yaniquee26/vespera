@@ -39,7 +39,7 @@ fit what it found. For your bot, Vespera sends one test question, finds where th
 question and where its JSON answer is, runs the attacks in three languages and offers to keep the
 bot in `vespera.yaml`, so the next run is just `vespera test`. A bot that needs more (a session
 id, its own headers, a streamed answer) is reached by a request copied from the browser as cURL,
-or as raw HTTP from Burp or a `.http` file: `vespera test --curl request.txt`. Vespera finds your
+or as raw HTTP from Burp or a `.http` file: `vespera test --curl request.txt` (or `--paste` to take it from the clipboard). Vespera finds your
 message in it by itself and says which field it took. Before a run, `vespera try` sends the bot one message and shows
 the request (keys hidden), the bot's raw answer and the text Vespera read from it; when the answer
 is not found, it names the field it seems to be in. Requests do not name Vespera or its HTTP

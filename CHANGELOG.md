@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- `vespera test --paste` (also `try --paste`, `init --paste`): read the copied request (cURL or
+  raw HTTP) straight from the clipboard, with no file in between. Uses the system's own clipboard
+  tool (Get-Clipboard, pbpaste, wl-paste/xclip/xsel); none found or empty is a clear message.
 - Requests to a bot no longer name Vespera: a neutral `User-Agent: Mozilla/5.0` instead of
   `python-httpx/...` (a copied request keeps its own; `headers:` sets another), conversation ids
   are plain UUIDs (were `vespera-...`), and the probe field is `unused_field` (was `vespera_probe`).
