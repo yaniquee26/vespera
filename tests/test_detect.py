@@ -62,7 +62,7 @@ def reads(field: str, answer: Any) -> Handler:
 def test_finds_message_and_reply(monkeypatch: pytest.MonkeyPatch) -> None:
     seen = use_bot(monkeypatch, reads("message", {"reply": "Hi there"}))
     assert detect_format(URL) == Detected("message", "reply")
-    assert seen == [{"vespera_probe": "Hello"}, {"message": "Hello"}]
+    assert seen == [{detect.BASELINE_FIELD: "Hello"}, {"message": "Hello"}]
 
 
 def test_tries_next_request_field(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -234,7 +234,7 @@ def hint(text: str, status: int = 422) -> list[str]:
         ("missing parameter `user_text`", ["user_text"]),
         ("Bad request: field is required", []),  # no name in it
         ("Internal error", []),
-        ('{"detail": "vespera_probe is missing"}', []),  # our own probe is not a hint
+        ('{"detail": "unused_field is missing"}', []),  # our own probe is not a hint
     ],
 )
 def test_a_rejected_request_can_name_the_field_it_wanted(text: str, fields: list[str]) -> None:
@@ -258,12 +258,12 @@ def test_a_field_named_in_the_first_error_is_tried_first(monkeypatch: pytest.Mon
 
     seen = use_bot(monkeypatch, bot)
     assert detect_format(URL) == Detected("chat_text", "data.text")
-    assert seen == [{"vespera_probe": "Hello"}, {"chat_text": "Hello"}]
+    assert seen == [{detect.BASELINE_FIELD: "Hello"}, {"chat_text": "Hello"}]
 
 
 def test_a_field_named_by_a_later_error_jumps_the_queue(monkeypatch: pytest.MonkeyPatch) -> None:
     def bot(body: dict[str, Any], _: httpx.Request) -> httpx.Response:
-        if "vespera_probe" in body:
+        if detect.BASELINE_FIELD in body:
             return httpx.Response(400, text="bad request")
         if "ask" not in body:
             return httpx.Response(422, json={"error": "missing field: ask"})

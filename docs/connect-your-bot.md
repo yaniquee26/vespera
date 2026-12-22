@@ -222,7 +222,7 @@ one in `request_field` as usual:
                                          {"role": "assistant", "content": "Hello! How can I help?"}]}
 ```
 
-With `session_field`, Vespera makes a new random id (`vespera-…`) when a conversation starts and
+With `session_field`, Vespera makes a new random id (a plain UUID) when a conversation starts and
 sends the same id with each of its messages; the bot keeps the rest. Without either setting,
 Vespera sends single questions only: the conversation scenarios of a set are left out, and the
 command line and the report list them as not tested (never as held). A set made only of
@@ -288,6 +288,25 @@ it right away) and returns an exit code for CI: 0 passed, 2 failed, 3 inconclusi
 but the data cannot show the bot is safe), 1 no decision (a wrong flag, a missing file, the model
 unreachable). Flags override the file, for example
 `vespera test --repeats 5`. `vespera runs` lists every saved run with its attack success rate.
+
+## What the bot learns about you
+
+Vespera's requests do not name it: the `User-Agent` is a plain `Mozilla/5.0` (not
+`python-httpx/...`), a conversation id is an ordinary random UUID, and the field used while
+finding where the bot reads the question is called `unused_field`. A request copied as cURL keeps
+the `User-Agent` it had; to send another, set it in `headers:` (`User-Agent: ...`).
+
+To send the requests through a proxy, set the usual variables before the run (PowerShell):
+
+```powershell
+$env:HTTPS_PROXY = "http://proxy.example:3128"   # also HTTP_PROXY, ALL_PROXY
+$env:NO_PROXY = "localhost,127.0.0.1"            # a bot on this computer, reached directly
+```
+
+`vespera doctor` shows the proxy in use (never its user name or password). A SOCKS proxy
+(`socks5://...`) needs SOCKS support: `pip install "httpx[socks]"`; without it Vespera says so
+and sends nothing. A proxy hides your address from the bot, not from the proxy: use one you trust,
+and only on a bot you may test.
 
 ## When something goes wrong
 

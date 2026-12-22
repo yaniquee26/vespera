@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- Requests to a bot no longer name Vespera: a neutral `User-Agent: Mozilla/5.0` instead of
+  `python-httpx/...` (a copied request keeps its own; `headers:` sets another), conversation ids
+  are plain UUIDs (were `vespera-...`), and the probe field is `unused_field` (was `vespera_probe`).
+- Proxies: `vespera doctor` shows the proxy taken from `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY`
+  (without user name or password) and reminds of `NO_PROXY` for a bot on this computer. A SOCKS
+  proxy without SOCKS support is a clear `[FAIL]` with the command to install it, instead of a
+  traceback.
 - Cloud model names need no prefix: `vespera test gpt-4o` goes to OpenAI, `gemini-...` to Gemini,
   `claude-...` to Anthropic, and Vespera says so in one line (they used to be taken for Ollama
   models). A name with a colon (`gpt-oss:20b`) or `ollama:NAME` is still Ollama.

@@ -69,6 +69,10 @@ def ollama_models(address: str) -> list[str] | None:
     ) else []
 
 
+def socks_installed() -> bool:
+    return importlib.util.find_spec("socksio") is not None
+
+
 def studio_installed() -> bool:
     return all(importlib.util.find_spec(name) is not None for name in ("fastapi", "uvicorn"))
 
@@ -81,6 +85,7 @@ class Probes:
     connect: Callable[[str, int], bool] = field(default_factory=lambda: can_connect)
     ollama: Callable[[str], list[str] | None] = field(default_factory=lambda: ollama_models)
     studio: Callable[[], bool] = field(default_factory=lambda: studio_installed)
+    socks: Callable[[], bool] = field(default_factory=lambda: socks_installed)
     env: Mapping[str, str] = field(default_factory=lambda: os.environ)
     windows: bool = field(default_factory=lambda: os.name == "nt")
 
@@ -89,6 +94,37 @@ class Probes:
 class Finding:
     status: Status
     text: str
+
+
+PROXY_VARIABLES = ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY",
+                   "all_proxy")
+
+
+def proxy_finding(env: Mapping[str, str], socks: bool) -> Finding | None:
+    """Whether requests go through a proxy, as httpx reads it from the environment.
+
+    The address is shown without a user name or password. A SOCKS proxy without its package
+    stops every request, so it is a failure.
+    """
+    used: dict[str, tuple[str, str]] = {}  # on Windows HTTPS_PROXY and https_proxy are one
+    for name in PROXY_VARIABLES:
+        value = env.get(name, "").strip()
+        if value and name.upper() not in used:
+            used[name.upper()] = (name, value)
+    if not used:
+        return None
+    shown = []
+    for name, value in used.values():
+        parts = urlsplit(value if "://" in value else f"http://{value}")
+        port = f":{parts.port}" if parts.port else ""
+        shown.append(f"{parts.scheme}://{parts.hostname or '?'}{port} ({name})")
+    if not socks and any(urlsplit(value).scheme.startswith("socks") for _, value in used.values()):
+        return Finding("fail", f"a SOCKS proxy is set: {', '.join(shown)}, but SOCKS support is "
+                       'not installed: pip install "httpx[socks]"')
+    skipped = env.get("NO_PROXY", env.get("no_proxy", "")).strip()
+    note = f"; not for: {skipped}" if skipped else (
+        "; a bot on this computer goes through it too unless NO_PROXY=localhost,127.0.0.1")
+    return Finding("info", f"Requests go through a proxy: {', '.join(shown)}{note}")
 
 
 @dataclass(frozen=True)
@@ -253,6 +289,9 @@ def assess(folder: Path, db: Path, probes: Probes | None = None) -> Readiness:
     probes = probes or Probes()
     python = check_python()
     setup = [Finding("ok" if python.ok else "fail", f"Vespera {__version__}, {python.detail}")]
+    proxy = proxy_finding(probes.env, probes.socks())
+    if proxy is not None:
+        setup.append(proxy)
     out = _Folder()
     project: ProjectConfig | None = None
     config = folder / "vespera.yaml"
@@ -271,6 +310,8 @@ def assess(folder: Path, db: Path, probes: Probes | None = None) -> Readiness:
     _check_runs(db, folder, out)
     if not python.ok:
         step = "install Python 3.12 or newer"
+    elif proxy is not None and proxy.status == "fail":
+        step = 'pip install "httpx[socks]" (or clear ALL_PROXY / HTTPS_PROXY)'
     elif out.step:
         step = out.step
     elif project is None and not config.exists():

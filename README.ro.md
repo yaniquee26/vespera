@@ -39,7 +39,8 @@ fișier `.http`: `vespera test --curl request.txt`. Vespera găsește singură m
 spune ce câmp a ales. Înainte de rulare,
 `vespera try` trimite botului un mesaj și arată cererea (cheile ascunse), răspunsul brut al botului
 și textul citit din el; dacă răspunsul nu e găsit, numește câmpul în care pare să fie.
-`vespera doctor` spune ce e gata; `vespera help` arată comenzile.
+Cererile nu numesc Vespera și nici biblioteca HTTP, iar dacă `HTTPS_PROXY` e setat, trec prin acel
+proxy. `vespera doctor` spune ce e gata; `vespera help` arată comenzile.
 
 <a href="https://yaniquee26.github.io/vespera/">
   <picture>

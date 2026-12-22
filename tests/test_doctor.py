@@ -2,7 +2,7 @@ from typer.testing import CliRunner
 
 from vespera import __version__
 from vespera.cli import app
-from vespera.doctor import CheckStatus, all_required_ok, check_ollama, check_python
+from vespera.doctor import check_ollama, check_python
 from vespera.services import readiness
 
 runner = CliRunner()
@@ -22,19 +22,6 @@ def test_ollama_unreachable_is_not_ok_and_not_required() -> None:
     result = check_ollama(url="http://127.0.0.1:9", timeout=0.2)
     assert not result.ok
     assert not result.required
-
-
-def test_missing_optional_check_does_not_break_required_ok() -> None:
-    results = [
-        CheckStatus("python", True, "ok", required=True),
-        CheckStatus("ollama", False, "down", required=False),
-    ]
-    assert all_required_ok(results)
-
-
-def test_failed_required_check_breaks_required_ok() -> None:
-    results = [CheckStatus("python", False, "old", required=True)]
-    assert not all_required_ok(results)
 
 
 def test_version_command_prints_version() -> None:

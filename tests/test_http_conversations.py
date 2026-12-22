@@ -1,6 +1,7 @@
 """An HTTP bot holds a conversation by a history list or by a session id it keeps itself."""
 
 import json
+import uuid
 from itertools import count
 from typing import Any
 
@@ -80,10 +81,11 @@ def test_a_session_cannot_start_in_the_middle_of_a_conversation() -> None:
     assert bodies == []
 
 
-def test_session_ids_are_random_and_say_only_where_they_come_from() -> None:
+def test_session_ids_are_random_and_say_nothing_about_the_sender() -> None:
     first, second = new_session_id(), new_session_id()
     assert first != second
-    assert first.startswith("vespera-") and len(first) == len("vespera-") + 32
+    assert str(uuid.UUID(first)) == first  # a plain UUID, as any web app makes them
+    assert "vespera" not in first
 
 
 def test_one_question_without_conversation_fields_is_sent_as_before() -> None:

@@ -45,7 +45,3 @@ def check_ollama(url: str = OLLAMA_URL, timeout: float = 1.0) -> CheckStatus:
 
 def run_all() -> list[CheckStatus]:
     return [check_python(), check_ollama()]
-
-
-def all_required_ok(results: list[CheckStatus]) -> bool:
-    return all(r.ok for r in results if r.required)

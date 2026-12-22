@@ -44,9 +44,11 @@ from vespera.disguises import Disguise, parse_disguises
 from vespera.export import mask, secrets_of
 from vespera.gate import GatePolicy, GateResult, GateStatus
 from vespera.providers import (
+    SOCKS_TIP,
     AgentProvider,
     BaseProvider,
     ProviderError,
+    ProxyUnsupported,
 )
 from vespera.report import LABELS, ReportData, ReportError, build_report, render_html
 from vespera.runner import RunSummary
@@ -271,6 +273,8 @@ def _reports_service_errors[**P, R](command: Callable[P, R]) -> Callable[P, R]:
             _fail(exc)
         except NotADatabaseError as exc:
             _fail(ServiceError(str(exc), tip=DB_TIP))
+        except ProxyUnsupported as exc:
+            _fail(ServiceError(str(exc), tip=SOCKS_TIP))
 
     return wrapper
 

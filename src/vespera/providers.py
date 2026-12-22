@@ -260,7 +260,8 @@ class OllamaProvider(BaseProvider):
         self.temperature = temperature
         self._keep_alive = keep_alive
         self._address = base_url
-        self._client = client or httpx.Client(base_url=base_url, timeout=timeout)
+        self._client = client or http_client(base_url=base_url, timeout=timeout,
+                                              headers=with_user_agent())
         self._requests: RequestPolicy = policy or RequestPolicy()
 
     def identity(self) -> ModelIdentity | None:
@@ -325,8 +326,8 @@ class OpenAICompatibleProvider(BaseProvider):
         self.temperature = temperature
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._address = base_url
-        self._client = client or httpx.Client(
-            base_url=base_url.rstrip("/"), timeout=timeout, headers=headers
+        self._client = client or http_client(
+            base_url=base_url.rstrip("/"), timeout=timeout, headers=with_user_agent(headers)
         )
         self._requests: RequestPolicy = policy or RequestPolicy()
 
@@ -539,7 +540,7 @@ class HttpProvider(BaseProvider):
         sent = dict(headers or {})
         if api_key:
             sent[api_key_header] = f"{api_key_prefix}{api_key}"
-        self._client = client or httpx.Client(timeout=timeout, headers=sent)
+        self._client = client or http_client(timeout=timeout, headers=with_user_agent(sent))
         self._requests: RequestPolicy = policy or RequestPolicy()
 
     @property
@@ -736,8 +737,50 @@ def read_answer(response: httpx.Response, reply_field: str | None = None) -> Any
 
 
 def new_session_id() -> str:
-    """A fresh conversation id for a bot that remembers conversations: random, nothing else."""
-    return f"vespera-{uuid.uuid4().hex}"
+    """A fresh conversation id for a bot that remembers conversations: a plain random UUID, which
+    says nothing about who sends it."""
+    return str(uuid.uuid4())
+
+
+# Sent when the request names no User-Agent of its own: it names neither Vespera nor the HTTP
+# library (python-httpx/x.y), which a bot owner's logs, or a bot filter, would show. A copied
+# request keeps the header it had; `headers: {User-Agent: ...}` in vespera.yaml sets another.
+USER_AGENT = "Mozilla/5.0"
+
+
+class ProxyUnsupported(ProviderError):
+    """A proxy is set in the environment that the HTTP library cannot use as installed."""
+
+
+SOCKS_TIP = (
+    'Tip: install SOCKS support with: pip install "httpx[socks]", or use an HTTP proxy '
+    "(HTTPS_PROXY=http://host:port), or clear the variable for this window."
+)
+
+
+def http_client(**options: Any) -> httpx.Client:
+    """An httpx client; a SOCKS proxy in the environment without its package is a clear error.
+
+    httpx follows HTTPS_PROXY, HTTP_PROXY, ALL_PROXY and NO_PROXY by itself; for a SOCKS address
+    it needs the socksio package and otherwise raises ImportError at once, a traceback.
+    """
+    try:
+        return httpx.Client(**options)
+    except ImportError as exc:
+        if "socks" not in str(exc).lower():
+            raise
+        raise ProxyUnsupported(
+            "a SOCKS proxy is set (ALL_PROXY, HTTPS_PROXY or HTTP_PROXY), and SOCKS support is "
+            "not installed"
+        ) from exc
+
+
+def with_user_agent(headers: dict[str, str] | None = None) -> dict[str, str]:
+    """The headers, with the neutral User-Agent added unless they name one already."""
+    sent = dict(headers or {})
+    if not any(name.lower() == "user-agent" for name in sent):
+        sent["User-Agent"] = USER_AGENT
+    return sent
 
 
 OLLAMA_PORT = 11434
@@ -927,8 +970,8 @@ class OpenAICompatibleAgentProvider(AgentProvider):
         self.temperature = temperature
         headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._address = base_url
-        self._client = client or httpx.Client(
-            base_url=base_url.rstrip("/"), timeout=timeout, headers=headers
+        self._client = client or http_client(
+            base_url=base_url.rstrip("/"), timeout=timeout, headers=with_user_agent(headers)
         )
         self._requests: RequestPolicy = policy or RequestPolicy()
 

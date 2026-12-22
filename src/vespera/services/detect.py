@@ -23,10 +23,12 @@ from vespera.providers import (
     dig,
     drop,
     explain_transport_error,
+    http_client,
     parse_actions,
     put,
     read_answer,
     stream_answer,
+    with_user_agent,
 )
 from vespera.services.errors import ServiceError
 from vespera.services.targets import api_key_from_env, with_env
@@ -71,7 +73,7 @@ KEY_HEADER_TIP = (
     "Tip: check the key. Vespera sends it as `Authorization: Bearer KEY`; for a bot that reads "
     "it from another header, run `vespera init` and set api_key_header in vespera.yaml."
 )
-BASELINE_FIELD = "vespera_probe"  # a field no bot reads: the answer to "no question at all"
+BASELINE_FIELD = "unused_field"  # a field no bot reads: the answer to "no question at all"
 MAX_TRIES = 12  # field shapes tried after the first probe: the names above and a hint or so
 
 # A bot that rejects a body often names the field it wanted: `"msg" is required`, `missing field
@@ -194,7 +196,7 @@ def check_address(url: str) -> str:
 def new_client(timeout: float, headers: dict[str, str]) -> httpx.Client:
     """The HTTP client for the probes. Tests put a fake bot in its place: they never reach the
     network."""
-    return httpx.Client(timeout=timeout, headers=headers)  # pragma: no cover
+    return http_client(timeout=timeout, headers=headers)  # pragma: no cover
 
 
 def _text_leaves(data: Any, prefix: str = "") -> list[tuple[str, str]]:
@@ -309,7 +311,7 @@ def detect_format(
     shown = check_address(url)
     headers = {api_key_header: f"{api_key_prefix}{api_key}"} if api_key else {}
     tries: list[str] = []
-    with new_client(timeout, headers) as client:
+    with new_client(timeout, with_user_agent(headers)) as client:
         first = _post(client, url, {BASELINE_FIELD: PROBE}, shown, bool(api_key))
         ignored = first.text if first.is_success else None
         queue = [*(hinted_fields(first) if not first.is_success else []), *REQUEST_FIELDS]
@@ -430,7 +432,7 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
         drop(probe, session_field)  # a new conversation: a bot that gives ids shows where
     sent = {name: with_env(value) for name, value in headers.items()}
     keyed = any(looks_secret(name) for name in headers)
-    with new_client(15.0, sent) as client:
+    with new_client(15.0, with_user_agent(sent)) as client:
         response = _post(client, with_env(request.url), probe, shown, keyed)
     if not response.is_success:
         raise DetectionFailed(
