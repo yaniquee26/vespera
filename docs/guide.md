@@ -55,8 +55,9 @@ be in. Without a message it sends a plain greeting.
 ### By a request copied as cURL
 
 A bot that wants more (a session id, a nested body, its own headers): copy one chat request from
-the browser (DevTools > Network > Copy as cURL) into a file, put `{PROMPT}` where your message was,
-and run `vespera test --curl request.txt`
+the browser (DevTools > Network > Copy as cURL) into a file, or a raw HTTP request (Burp, a `.http`
+file), and run `vespera test --curl request.txt`: your message is found by itself, or put
+`{PROMPT}` where it goes
 ([how](connect-your-bot.md#when-the-address-is-not-enough-paste-the-request-as-curl)). For
 multi-turn attacks, put `{SESSION}` where the conversation id was: a bot that hands out its own ids
 gets them back for the rest of the conversation. A bot that streams its answer word by word

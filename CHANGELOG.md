@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- `--curl FILE` also reads a raw HTTP request: as Burp or DevTools (Raw, HTTP/2 too) show it, or
+  the first request of a `.http` file (VS Code, JetBrains; `@name = value` fills in `{{name}}`).
+  With only a path in the first line, the address is built from `Host` (`http://` for a local host,
+  `https://` otherwise) and printed.
+- A copied request no longer needs `{PROMPT}`: Vespera puts the question where your message was
+  (the last user message of a chat list, or the only text named `message`, `question`, `prompt`
+  ...) and prints the field and the text it replaced. Two such fields, or none, still ask for the
+  mark.
 - `vespera try [BOT] [MESSAGE]`: one message to a bot (an address, `--curl FILE`, a model such as
   `gemini:NAME`, or the saved bot) and what came back: the request with keys hidden, the answer and
   its time. When the bot answers but the text is not at `reply_field`, it shows the raw answer and

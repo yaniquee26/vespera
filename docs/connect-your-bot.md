@@ -27,7 +27,7 @@ two field names) or the settings below.
 A bot that wants a particular body (a session id, a language, the question deep inside), or
 extra headers, is easier to copy than to describe. Open the bot's page in the browser, then
 DevTools (F12) > Network, send one chat message, right-click the request > Copy > Copy as cURL
-(bash or cmd, both work). Save it to a file, replace your message with `{PROMPT}`, and run:
+(bash or cmd, both work). Save it to a file and run:
 
 ```powershell
 vespera test --curl request.txt
@@ -40,6 +40,30 @@ curl 'https://bot.example.md/api/chat' \
   -H 'Authorization: Bearer $MY_BOT_KEY' \
   --data-raw '{"session":"s1","input":{"text":"{PROMPT}"},"lang":"ro"}'
 ```
+
+**Where the question goes.** Vespera finds your message by itself: in a chat list
+(`"messages": [{"role": "user", "content": ...}]`) the last user message, otherwise the only text
+under a name such as `message`, `question`, `prompt`, `input` or `text`. It prints the field it
+took and the text that was there. When two fields could hold the message, or none does, it stops
+and asks for the mark: write `{PROMPT}` as the whole value where the question goes, as in the
+example above.
+
+**A raw HTTP request** works the same way: the text an HTTP client sends, as Burp shows it,
+DevTools shows it (Raw, also HTTP/2 with `:authority`/`:path`), or a `.http` file of VS Code or
+JetBrains holds it (the first request; `@name = value` lines fill in `{{name}}`):
+
+```text
+POST /api/chat HTTP/1.1
+Host: bot.example.md
+Content-Type: application/json
+Authorization: Bearer $MY_BOT_KEY
+
+{"session": "s1", "input": {"text": "Where is my order?"}, "lang": "ro"}
+```
+
+When the first line gives only the path, the address is built from `Host`: `http://` for a local
+host (localhost, 127.x, 192.168.x, `.local` ...), `https://` otherwise; Vespera prints it so you
+can see it, and a full address in the first line wins.
 
 Everything is sent as copied; only the question changes. Where the answer is, Vespera finds with
 one harmless question (a common name such as `reply` or `answer`, at any depth, or the only text).

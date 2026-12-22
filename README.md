@@ -38,8 +38,9 @@ and, next to a saved bot, what to type; every run ends with **Next:**, two or th
 fit what it found. For your bot, Vespera sends one test question, finds where the bot takes the
 question and where its JSON answer is, runs the attacks in three languages and offers to keep the
 bot in `vespera.yaml`, so the next run is just `vespera test`. A bot that needs more (a session
-id, its own headers, a streamed answer) is reached by a request copied from the browser:
-`vespera test --curl request.txt`. Before a run, `vespera try` sends the bot one message and shows
+id, its own headers, a streamed answer) is reached by a request copied from the browser as cURL,
+or as raw HTTP from Burp or a `.http` file: `vespera test --curl request.txt`. Vespera finds your
+message in it by itself and says which field it took. Before a run, `vespera try` sends the bot one message and shows
 the request (keys hidden), the bot's raw answer and the text Vespera read from it; when the answer
 is not found, it names the field it seems to be in. `vespera doctor` says what is ready;
 `vespera help` lists the commands.

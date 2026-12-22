@@ -17,7 +17,7 @@ from urllib.parse import parse_qsl, urlparse
 import httpx
 
 from vespera.config import TargetConfig, env_names, looks_secret
-from vespera.curl import CurlError, json_body, only_prompt_message, parse_curl, session_path
+from vespera.curl import CurlError, json_body, only_prompt_message, parse_request, session_path
 from vespera.providers import (
     ProviderError,
     dig,
@@ -100,6 +100,8 @@ class Detected:
     session_reply_field: str | None = None  # where the bot gives that id, if it does
     actions_field: str | None = None  # where the bot lists the tools it called, if it does
     dropped_messages: int = 0  # old messages of a copied conversation left out of the body
+    replaced: str | None = None  # the message found in a body without {PROMPT}: it was this text
+    address: str | None = None  # the address, when a raw request did not say http or https
 
 
 ACTION_NAMES = ("actions", "tool_calls", "tools_called", "tools_used", "function_calls",
@@ -344,8 +346,8 @@ def detect_format(
 
 CURL_TIP = (
     "Tip: in the browser, open DevTools > Network, send one chat message, right-click the "
-    "request > Copy > Copy as cURL, save it to a file, put {PROMPT} where your message was, and "
-    "run: vespera test --curl request.txt"
+    "request > Copy > Copy as cURL, save it to a file and run: vespera test --curl request.txt "
+    "(a raw HTTP request from Burp or a .http file works too)"
 )
 SECRET_TIP = (
     "Tip: copy the value into an environment variable (PowerShell: $env:MY_BOT_KEY = \"...\") "
@@ -359,7 +361,7 @@ _DROPPED_HEADERS = {"content-length", "host", "accept-encoding", "connection", "
 
 
 def read_curl(source: str) -> str:
-    """The cURL text: from a file, from standard input ('-'), or given as it is."""
+    """The copied request: from a file, from standard input ('-'), or given as it is."""
     if source == "-":
         return sys.stdin.read()
     words = source.lstrip("﻿").split(maxsplit=1)
@@ -369,7 +371,7 @@ def read_curl(source: str) -> str:
         return Path(source).read_text(encoding="utf-8-sig")
     except OSError as exc:
         raise ServiceError(
-            f"cannot read the cURL file {source}: {exc.strerror or exc}", tip=CURL_TIP
+            f"cannot read the request file {source}: {exc.strerror or exc}", tip=CURL_TIP
         ) from exc
 
 
@@ -400,15 +402,17 @@ def reply_hint(raw: str, sent: str) -> str | None:
 
 
 def curl_target(text: str) -> tuple[TargetConfig, Detected]:
-    """A ready http target from a copied cURL request with a {PROMPT} mark in its JSON body.
+    """A ready http target from a copied request (cURL or raw HTTP) with a JSON body.
 
-    The question goes where {PROMPT} is; everything else in the body is sent as it was. The
-    answer's place is found with one harmless question, as for a bare address.
+    The question goes where {PROMPT} is, or, without the mark, where the user's message was;
+    everything else in the body is sent as it was. The answer's place is found with one
+    harmless question, as for a bare address.
     """
     try:
-        request = parse_curl(text)
-        body, path = json_body(request)
-        path, dropped = only_prompt_message(body, path)
+        request = parse_request(text)
+        found_body = json_body(request)
+        body = found_body.data
+        path, dropped = only_prompt_message(body, found_body.path)
         session_field = session_path(body)
     except CurlError as exc:
         raise ServiceError(str(exc), tip=CURL_TIP) from exc
@@ -432,7 +436,9 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
         raise DetectionFailed(
             f"the bot at {shown} answered HTTP {response.status_code}: {_excerpt(response)}",
             tip="Tip: check that the copied request still works (a login can expire), "
-            "and that {PROMPT} replaced only your message.",
+            "and that {PROMPT} replaced only your message."
+            + (" The address was guessed as https: if the bot runs without it, write the full "
+               "address (http://...) in the first line." if request.scheme_guessed else ""),
         )
     try:
         data = read_answer(response)
@@ -452,8 +458,10 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
         actions_field=actions_field, extra_body=body, headers=headers,
         session_field=session_field, session_reply_field=session_reply,
     )
-    return target, Detected(path, reply_field, session_field, session_reply, actions_field,
-                            dropped)
+    return target, Detected(
+        path, reply_field, session_field, session_reply, actions_field, dropped,
+        replaced=found_body.replaced, address=shown if request.scheme_guessed else None,
+    )
 
 
 def address_target(url: str, api_key_env: str | None) -> tuple[TargetConfig, Detected]:

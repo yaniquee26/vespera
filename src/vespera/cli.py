@@ -522,8 +522,9 @@ CurlOption = Annotated[
     typer.Option(
         "--curl",
         metavar="FILE",
-        help="Your bot's request copied as cURL (DevTools > Network > Copy as cURL), saved to a "
-        "file, with {PROMPT} where your message was. '-' reads it from the input.",
+        help="Your bot's request copied as cURL (DevTools > Network > Copy as cURL) or as raw "
+        "HTTP (Burp, a .http file), saved to a file. {PROMPT} marks where the question goes; "
+        "without it your message is found by itself. '-' reads it from the input.",
         show_default=False,
     ),
 ]
@@ -1337,7 +1338,7 @@ def _ask_target() -> dict[str, object]:
         "What do you want to test?",
         [
             "my chatbot, by its web address",
-            "my chatbot, by a request copied from the browser (cURL)",
+            "my chatbot, by a request copied from the browser (cURL or raw HTTP)",
             "a model in the cloud: Gemini (free tier), OpenAI, Groq, OpenRouter",
             "a model on this computer: LM Studio or Ollama",
             "the built-in demo bot, to see a report first",
@@ -1366,7 +1367,7 @@ def _ask_target() -> dict[str, object]:
         ).strip()
         return {"type": "openai", "model": model, "base_url": base_url, "api_key_env": key_env}
     if kind == 2:
-        path = typer.prompt("File with the copied request (put {PROMPT} where your message was)")
+        path = typer.prompt("File with the copied request (cURL or raw HTTP)")
         found_target, found = curl_target(read_curl(path.strip().strip('"')))
         typer.echo(_found_line(found))
         return _bot_settings(found_target)
@@ -1403,7 +1404,16 @@ def _preset(prefix: str, model: str) -> dict[str, object]:
 
 
 def _found_line(found: Detected) -> str:
-    line = (
+    line = ""
+    if found.address:
+        line += f"  Address: {found.address} (the request did not say http or https)\n"
+    if found.replaced is not None:
+        line += (
+            f'  Your message was in "{found.request_field}" ({_short(found.replaced, 40)!r}): '
+            "each question goes there.\n  To choose another field, put {PROMPT} in its place "
+            "in the file.\n"
+        )
+    line += (
         f'  The question goes in "{found.request_field}", '
         f'the answer comes back in "{found.reply_field}".'
     )

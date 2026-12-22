@@ -118,7 +118,7 @@ def test_prompt_path_walks_objects_and_lists() -> None:
         (CurlRequest("http://h", "POST"), "has no body"),
         (CurlRequest("http://h", "POST", body="a=b"), "not JSON"),
         (CurlRequest("http://h", "POST", body="[1]"), "not a JSON object"),
-        (CurlRequest("http://h", "POST", body='{"m": "hi"}'), "has no {PROMPT} mark"),
+        (CurlRequest("http://h", "POST", body='{"m": "hi"}'), "no field that looks like"),
         (CurlRequest("http://h", "POST", body='{"m": "Q: {PROMPT}"}'), "inside a longer text"),
         (CurlRequest("http://h", "POST", body='{"a": "{PROMPT}", "b": "{PROMPT}"}'),
          "more than once"),
@@ -256,6 +256,7 @@ def test_curl_target_finds_the_answer(monkeypatch: pytest.MonkeyPatch) -> None:
     ("text", "words"),
     [
         ("curl http://h/x -d '{\"m\": \"hi\"}'", "no {PROMPT} mark"),
+        ("hello there", "neither a cURL command nor a raw HTTP request"),
         (BASH.replace("X-Client: web", "Authorization: Bearer abc"), "Authorization"),
         (BASH.replace("api/chat", "api/chat?api_key=abc"), r"\?api_key="),
     ],
@@ -296,7 +297,7 @@ def test_read_curl_sources(monkeypatch: pytest.MonkeyPatch) -> None:
     assert detect.read_curl("curl http://x") == "curl http://x"
     monkeypatch.setattr("sys.stdin", io.StringIO("curl http://in"))
     assert detect.read_curl("-") == "curl http://in"
-    with pytest.raises(ServiceError, match="cannot read the cURL file"):
+    with pytest.raises(ServiceError, match="cannot read the request file"):
         detect.read_curl("missing.txt")
 
 
