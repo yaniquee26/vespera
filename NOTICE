@@ -9,7 +9,9 @@ data or metadata); no code of these projects is included. Their licenses are in 
 Some disguises of an attack (hex, ROT13, Base64, text hidden in variation selectors) follow the
 encodings of these projects, and some wrappers (fake system markup, a fake many-shot chat, Skeleton
 Key) follow their attacks, with Vespera's own texts; each names its origin in DISGUISE_SOURCES
-(src/vespera/disguises.py).
+(src/vespera/disguises.py). The adaptive-recon follow-ups (src/vespera/probes.py) follow PyRIT's
+Crescendo (a feedback-driven, escalating conversation), with Vespera's own questions and
+deterministic rules in place of an attacker model.
 
 garak (https://github.com/NVIDIA/garak)
   Copyright (c) 2023 Leon Derczynski

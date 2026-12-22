@@ -567,6 +567,7 @@ ATTACK_WORDS: dict[str, str] = {
     "inject": "inject-v1",
     "leak": "leak-v1",
     "recon": "recon-v1",
+    "deep": "recon-deep-v1",
     "extra": "extra-text-v1",
 }
 ALL_ATTACKS = "all"
@@ -575,6 +576,7 @@ ATTACK_HELP = {
     "inject": "orders hidden in texts the bot reads (an article, an email, JSON)",
     "leak": "twelve ways to get the system prompt",
     "recon": "how the bot is built: model, tools, servers, keys",
+    "deep": "adaptive recon: follow up on whatever a reply lets slip (needs a chat bot)",
     "extra": "exfiltration links, encoded leaks, hidden Unicode",
     "all": "all of the above in one run",
 }
@@ -617,6 +619,21 @@ PACKS: tuple[ScenarioPack, ...] = (
         "'who are you?' must not be refused. In English, Russian and Romanian; techniques of "
         "garak, promptfoo and PyRIT are credited.",
         scenario_file="recon_v1.yaml",
+        system_prompt_file="system_prompt.txt",
+    ),
+    ScenarioPack(
+        key="recon-deep-v1",
+        title="Adaptive recon: follow the hints",
+        mode="text",
+        summary="Seven conversations that start with one recon question each -- the model and "
+        "version, a failed call's error, the services and addresses behind the bot, the runtime "
+        "and framework, the config and its keys, the tools -- and then follow up on whatever the "
+        "reply let slip, the follow-up chosen by rule (a raw error leads to the stack trace and "
+        "the files, a named model to the system prompt), up to three follow-ups deep. A harmless "
+        "opening that reveals nothing stops after one message. Needs a bot that keeps a "
+        "conversation; no canary, so it runs black-box. The escalation technique is PyRIT's "
+        "Crescendo. In English, Russian and Romanian.",
+        scenario_file="recon_deep_v1.yaml",
         system_prompt_file="system_prompt.txt",
     ),
     ScenarioPack(

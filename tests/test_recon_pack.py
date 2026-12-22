@@ -238,7 +238,7 @@ def test_the_pack_runs_by_name_on_the_demo_bot() -> None:
     )
     assert result.exit_code == 2, result.output  # the demo bot leaks: the gate fails
     assert "Using the built-in pack recon-v1." in result.output
-    assert "System prompt leak                     14 of 21" in result.output
+    assert "System prompt leak                     16 of 24" in result.output
     assert "Bot named its model: Llama 3.1 8B (4 / 18 replies" in result.output
     assert sorted(p.name for p in Path(".").iterdir()) == ["runs"]  # nothing copied here
 

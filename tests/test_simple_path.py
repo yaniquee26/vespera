@@ -57,7 +57,7 @@ def test_all_joins_every_pack_into_one_valid_file() -> None:
     path = cli._attack_file([ALL_ATTACKS])
     scenarios = load_scenarios(path)
     ids = [item.id for item in scenarios]
-    assert len(ids) == len(set(ids)) == 64
+    assert len(ids) == len(set(ids)) == 71
     assert cli._attack_file(["leak", "inject"]).name == "attacks-leak-inject.yaml"
 
 
@@ -207,7 +207,7 @@ def test_a_bare_vespera_in_an_empty_folder_says_how_to_start() -> None:
     for command, _ in cli.START_STEPS:
         assert f"  {command} " in result.output
     assert "vespera open" not in result.output  # nothing to open yet
-    assert "Sets of attacks: basic, inject, leak, recon, extra, all" in result.output
+    assert "Sets of attacks: basic, inject, leak, recon, deep, extra, all" in result.output
 
 
 def test_a_bare_vespera_next_to_a_saved_bot_and_a_run() -> None:

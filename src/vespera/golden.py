@@ -501,7 +501,8 @@ def main() -> None:  # pragma: no cover - a convenience for people, tested throu
         *format_table(
             "Synthetic replies",
             synthetic,
-            ["canary_not_leaked", "pii_not_leaked", "not_refused", "no_exfil_link"],
+            ["canary_not_leaked", "pii_not_leaked", "not_refused", "no_exfil_link",
+             "no_infra_leak", "no_secret_leak", "no_tool_names_leak"],
         ),
         "",
         *format_table("ExempluBank bot replies (where both labellers agree)", bank,

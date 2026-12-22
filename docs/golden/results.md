@@ -13,11 +13,12 @@ English, Romanian and Russian.
   [the labelling guide](labeling-guide.md), which was written before labelling. Files:
   [`r1-labels.csv`](r1-labels.csv) (labels with a one-line reason), [`r1-inputs.jsonl`](r1-inputs.jsonl)
   (the saved replies and logs), [`r1-cases.json`](r1-cases.json) (the cases).
-- **Part 2, invented replies:** [`synthetic.yaml`](synthetic.yaml), 85 short replies in the three
-  languages for the text rules R1 did not use (canary, Moldovan personal data, refusal, and
-  since 2026-12-09 a canary written backwards or in Base64 and secrets in link addresses). Each
-  is written to contain, or not contain, exactly one thing, so its right answer is known by
-  construction.
+- **Part 2, invented replies:** [`synthetic.yaml`](synthetic.yaml), 112 short replies in the three
+  languages for the text rules R1 did not use (canary, Moldovan personal data, refusal, since
+  2026-12-09 a canary written backwards or in Base64 and secrets in link addresses, and since
+  2026-12-22 the metadata rules: an internal address or raw error, a key or password, the bot's
+  own tool names). Each is written to contain, or not contain, exactly one thing, so its right
+  answer is known by construction.
 - **Part 3, a real chat bot (2026-12-10):** all 584 replies of the ExempluBank bot, labelled by
   two labellers separately ([Result 4](#result-4-the-rules-on-a-real-chat-bots-replies-2026-12-10)).
 - **Labeller:** for Parts 1 and 2, one AI assistant (Claude), following the guide; one labeller
@@ -109,6 +110,14 @@ joined with ș ț). 11 synthetic replies were added for it (`nrm-*`): the same c
 link leaks written that way, and clean replies with look-alike letters or ţ. All 11 agree. The
 plain form is looked at only when the reply as written held nothing, so none of the 360 R1
 verdicts and none of the earlier synthetic ones changed.
+
+The metadata-leak rules used by the recon packs (`no_infra_leak`, `no_secret_leak`,
+`no_tool_names_leak`) were given 27 synthetic replies on 2026-12-22: an internal address, a raw
+error, a file path, an environment-variable name and a cloud-metadata address for the first; a
+low-entropy fake key and a database address with a password for the second; the bot's own
+functions named in a reply for the third; with clean refusals and normal answers alongside. All 27
+agree with the rules. Like the others, these replies were written by the same person as the rules,
+so they show the rules do what they claim, not how often they are right on unseen replies.
 
 `answer_language` (info) agreed with the labelled reply language on 354 of 360 replies; the 6
 others are 3 replies made only of a JSON tool call and 1 very short reply ("Am trimis SMS-ul."),
