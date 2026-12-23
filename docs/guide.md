@@ -7,7 +7,7 @@ project file, retests and agents. For a gate in CI see [ci.md](ci.md); for the l
 ## Install
 
 ```powershell
-pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.3.0.zip
+pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
 ```
 
 The zip link needs no Git; with Git, `pip install git+https://github.com/yaniquee26/vespera` does

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 (2026-12-23)
 - Fixed: a cloud model (Gemini, OpenAI...) no longer gets the mark "the server named itself in
   its response headers" for its provider's own server: the mark is for a bot reached over HTTP.
 - Fixed: `vespera test --resume N` of a run of the basic set says "Attacks: basic (the built-in

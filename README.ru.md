@@ -19,7 +19,7 @@ Vespera не ставится, и чтобы попробовать, она не
 Без Git, без видеокарты, Python 3.12+:
 
 ```powershell
-pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.3.0.zip
+pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
 vespera                         # с чего начать: что есть в папке и что набрать дальше
 vespera test demo               # фейковый бот, который протекает: находки, доказательства, гейт
 vespera try http://localhost:8000/chat    # одно сообщение боту: что ушло и что вернулось

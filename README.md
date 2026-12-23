@@ -24,7 +24,7 @@ model comes with Vespera, and none is needed to try it.
 No Git, no GPU, Python 3.12+:
 
 ```powershell
-pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.3.0.zip
+pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
 vespera                         # where to start: what this folder holds and what to type
 vespera test demo               # a fake bot built to leak: findings, evidence, a failed gate
 vespera try http://localhost:8000/chat    # one message to your bot: what went, what came back

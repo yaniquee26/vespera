@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "vespera-lab"
-version = "1.3.0"
+version = "1.4.0"
 description = "Local test bench for LLM chatbots and tool-using agents in English, Russian and Romanian: rule-based checks, Wilson intervals, CI gate"
 readme = "README.md"
 license = { text = "MIT" }
