@@ -566,6 +566,11 @@ class HttpProvider(BaseProvider):
         self.last_actions = None
         self.last_raw = self.last_status = None
         self.last_headers = None
+        if len(messages) == 1:
+            # A new chat: forget the cookies the bot set before. One client serves the whole run,
+            # and a bot that keeps its chat by a cookie would otherwise put every attack in one
+            # chat, each seeing the ones before it. A Cookie in the settings' headers stays.
+            self._client.cookies.clear()
         body = json.loads(json.dumps(self._extra_body))  # a private copy for every request
         try:
             put(body, self._request_field, messages[-1].content)

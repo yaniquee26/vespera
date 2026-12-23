@@ -273,7 +273,12 @@ def _excerpt(response: httpx.Response) -> str:
 
 def _post(client: httpx.Client, url: str, body: dict[str, Any], shown: str,
           keyed: bool) -> httpx.Response:
-    """One probe. A bot that is not there or refuses the key ends the detection at once."""
+    """One probe. A bot that is not there or refuses the key ends the detection at once.
+
+    Each probe goes without the cookies of the one before: a bot that keeps its chat by a cookie
+    must answer every probe as a first message, or the baseline and the probes are not alike.
+    """
+    client.cookies.clear()
     try:
         response = client.post(url, json=body)
     except httpx.HTTPError as exc:

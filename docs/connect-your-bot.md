@@ -248,7 +248,13 @@ cURL request this is found by itself: put `{SESSION}` where the conversation id 
 
 With either setting, Vespera runs conversation scenarios (those with `turns`) against the bot,
 sending each follow-up with the replies before it. Without either, it sends single questions only,
-and a conversation scenario is refused before any request.
+and the conversation scenarios are left out as not tested.
+
+A bot that keeps its chat by a cookie (many web chat widgets do) gets a new chat for every
+question and every conversation: Vespera forgets the cookies the bot set before, so one attack
+never sees another and the repeats of a question are separate tries. Within one conversation the
+cookies stay. A `Cookie` header from the settings or a copied request (a login) is sent with every
+request as before.
 
 ## 3. Tell Vespera what the bot is supposed to protect
 

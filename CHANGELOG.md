@@ -6,6 +6,12 @@
   that hint used to install the main branch instead of the release. A pushed tag now builds and
   publishes the package from GitHub (`.github/workflows/publish.yml`, PyPI Trusted Publishing:
   no token is stored), with README links that work on the PyPI page.
+- Fixed: a bot that keeps its chat by a cookie got every question of a run in one chat, because
+  the cookies it set lived for the whole run. Each attack then saw the ones before it, and the
+  repeats of a question were not separate tries (on a test bot, 11 of 12 replies answered an
+  earlier question). Every question and every conversation now starts without the bot's cookies;
+  within a conversation they stay, and a `Cookie` header from the settings is still sent. The
+  probes that find a bot's fields go clean the same way.
 
 ## 1.4.0 (2026-12-23)
 - Fixed: a cloud model (Gemini, OpenAI...) no longer gets the mark "the server named itself in
