@@ -9,10 +9,11 @@ system prompt, disguises and wrappers, and recon that follows up on whatever a r
 
 ### Try it in a minute
 
-No model, no graphics card and no Git needed:
+No model and no graphics card needed. Vespera is on PyPI as `vespera-lab`
+(`pip install vespera` is an unrelated program):
 
 ```
-pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
+pip install vespera-lab
 vespera
 vespera test demo
 vespera try http://localhost:8000/chat
@@ -75,9 +76,11 @@ Numbers on one repeat have wide intervals; each run's report gives them.
 ### Install
 
 ```
-pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
+pip install vespera-lab
 # with Studio:
-pip install "vespera-lab[ui] @ https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip"
+pip install "vespera-lab[ui]"
+# without PyPI, the same release as a zip:
+pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
 ```
 
 Full changelog: [CHANGELOG.md](https://github.com/yaniquee26/vespera/blob/v1.4.0/CHANGELOG.md)

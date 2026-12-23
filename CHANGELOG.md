@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Vespera is on PyPI: `pip install vespera-lab` (with Studio: `pip install
+  "vespera-lab[ui]"`). README, guide, site and the hint of `vespera ui` without Studio say so;
+  that hint used to install the main branch instead of the release. A pushed tag now builds and
+  publishes the package from GitHub (`.github/workflows/publish.yml`, PyPI Trusted Publishing:
+  no token is stored), with README links that work on the PyPI page.
+
 ## 1.4.0 (2026-12-23)
 - Fixed: a cloud model (Gemini, OpenAI...) no longer gets the mark "the server named itself in
   its response headers" for its provider's own server: the mark is for a bot reached over HTTP.

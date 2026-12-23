@@ -38,11 +38,7 @@ from vespera.storage import NotADatabaseError, Storage
 
 Status = Literal["ok", "warn", "fail", "info"]
 
-STUDIO_INSTALL = (
-    'pip install "vespera-lab[ui] @ '
-    'https://github.com/yaniquee26/vespera/archive/refs/heads/main.zip" '
-    '(or pip install -e ".[ui]" in a checkout)'
-)
+STUDIO_INSTALL = 'pip install "vespera-lab[ui]" (or pip install -e ".[ui]" in a checkout)'
 # The key variables of the services Vespera knows, shown set or not when there is no project.
 KNOWN_KEYS = tuple(sorted({env for _, env in SERVICES.values() if env}))
 PROBE_TIMEOUT = 1.0

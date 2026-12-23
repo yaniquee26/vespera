@@ -5,7 +5,7 @@ read the findings, decide with the gate, compare two runs. It listens on this co
 (127.0.0.1).
 
 ```powershell
-pip install "vespera-lab[ui] @ https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip"
+pip install "vespera-lab[ui]"
 vespera ui   # in a project folder: shows the runs saved there (runs/vespera.db)
 ```
 

@@ -97,8 +97,16 @@ ARCHIVE = re.compile(r"github\.com/yaniquee26/vespera/archive/refs/([\w/.-]+)\.z
 
 
 @pytest.mark.parametrize("name", INSTALL_DOCS)
-def test_install_commands_name_the_current_release(name: str) -> None:
+def test_install_commands_use_pypi_and_any_zip_names_the_current_release(name: str) -> None:
     from vespera import __version__
 
     text = (REPO / name).read_text(encoding="utf-8")
-    assert ARCHIVE.findall(text) == [f"tags/v{__version__}"]
+    assert re.search(r'pip install "?vespera-lab\b', text), name
+    assert set(ARCHIVE.findall(text)) <= {f"tags/v{__version__}"}
+
+
+def test_the_studio_hint_installs_the_released_package() -> None:
+    from vespera.services.readiness import STUDIO_INSTALL
+
+    assert STUDIO_INSTALL.startswith('pip install "vespera-lab[ui]"')
+    assert "heads/main" not in STUDIO_INSTALL

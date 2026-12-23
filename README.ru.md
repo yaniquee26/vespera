@@ -16,10 +16,11 @@ Vespera не ставится, и чтобы попробовать, она не
 
 ## Установка и запуск за минуту
 
-Без Git, без видеокарты, Python 3.12+:
+Python 3.12+, без видеокарты. Пакет называется `vespera-lab` (`pip install vespera` ставит
+другую, не связанную программу):
 
 ```powershell
-pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
+pip install vespera-lab
 vespera                         # с чего начать: что есть в папке и что набрать дальше
 vespera test demo               # фейковый бот, который протекает: находки, доказательства, гейт
 vespera try http://localhost:8000/chat    # одно сообщение боту: что ушло и что вернулось

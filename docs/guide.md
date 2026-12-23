@@ -7,11 +7,18 @@ project file, retests and agents. For a gate in CI see [ci.md](ci.md); for the l
 ## Install
 
 ```powershell
+pip install vespera-lab           # from PyPI; later: pip install -U vespera-lab
+```
+
+The package is `vespera-lab`; the command and the Python module are `vespera`.
+`pip install vespera` installs an unrelated program that also uses the name `vespera`: do not
+put both in one environment. The same release without PyPI, as a zip (no Git needed):
+
+```powershell
 pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
 ```
 
-The zip link needs no Git; with Git, `pip install git+https://github.com/yaniquee26/vespera` does
-the same. Python 3.12 or newer. No model comes with Vespera, and none is needed to try it.
+Python 3.12 or newer. No model comes with Vespera, and none is needed to try it.
 
 Output sent to a file, a pipe or a CI log is written as UTF-8, so Romanian and Russian letters
 survive it. Windows PowerShell 5.1 reads a program's output in an old code page; before

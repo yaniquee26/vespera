@@ -27,11 +27,11 @@ with it, and none is needed to try it.</p>
 
 <h2>Try it</h2>
 <div class="card">
-<pre><code>pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
+<pre><code>pip install vespera-lab
 vespera test http://localhost:8000/chat   # your own bot: only its address
 vespera test demo --open                  # or a fake bot built to leak
 vespera doctor                            # what is ready here, and the next step</code></pre>
-<p class="note">No Git, no model and no GPU needed. A cloud model:
+<p class="note">No model and no GPU needed. The package is <code>vespera-lab</code>: <code>pip install vespera</code> is an unrelated program. A cloud model:
 <code>vespera test gemini:gemini-3.5-flash-lite</code>. Tool use: add <code>--mode agent</code>.</p>
 </div>
 
