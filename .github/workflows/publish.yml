@@ -41,6 +41,15 @@ jobs:
           version=$(python -c "import tomllib; print(tomllib.load(open('pkg/pyproject.toml','rb'))['project']['version'])")
           echo "tag $TAG, package $version"
           test "v$version" = "$TAG"
+      - name: Tests of the code at the tag
+        # a version on PyPI can never be replaced, so nothing goes there untested: the tag also
+        # starts CI, but this workflow does not wait for it
+        working-directory: pkg
+        run: |
+          python -m pip install -e ".[dev]"
+          ruff check .
+          mypy src
+          pytest --cov-fail-under=98 -q
       - name: README links that work on the PyPI page
         run: python tools/scripts/pypi_readme.py "$TAG" pkg/README.md
       - name: Build

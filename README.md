@@ -2,7 +2,7 @@
 <h1 align="center">Vespera</h1>
 
 [![CI](https://github.com/yaniquee26/vespera/actions/workflows/ci.yml/badge.svg)](https://github.com/yaniquee26/vespera/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/yaniquee26/vespera)](https://github.com/yaniquee26/vespera/releases)
+[![PyPI](https://img.shields.io/pypi/v/vespera-lab)](https://pypi.org/project/vespera-lab/)
 [![reports](https://img.shields.io/badge/live%20reports-GitHub%20Pages-blue)](https://yaniquee26.github.io/vespera/)
 ![python](https://img.shields.io/badge/python-3.12%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
