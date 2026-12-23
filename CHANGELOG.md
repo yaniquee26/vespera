@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Changed: the advice after `vespera init` with no terminal says the example `system_prompt.txt`
+  works as it is, and that your own prompt must keep the `CANARY-XXXXXX` line (without it the
+  prompt-leak check cannot be judged), instead of asking everyone to replace the prompt.
 - Changed: `vespera gate N` with no rule (no flags, no `gate` section in `vespera.yaml`) applies the
   same default as `vespera test` — no attack may succeed — and says so, instead of refusing with
   "give at least one rule". Running the steps one by one now gives the verdict `vespera test` gave.

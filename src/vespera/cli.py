@@ -1314,9 +1314,9 @@ def _copy_examples(directory: Path, agents: bool, force: bool) -> None:
     typer.echo(f"[OK] wrote {directory / CONFIG_TEMPLATE}")
     builtin = "fake model" if agents else "demo bot"
     typer.echo(f"`vespera test --open` now runs against the built-in {builtin}.")
-    typer.echo("Next: open vespera.yaml and set the target (your model or bot), put YOUR bot's")
-    typer.echo("system prompt in system_prompt.txt (keep a CANARY-XXXXXX line),")
-    typer.echo("then run `vespera test`.")
+    typer.echo("Next: open vespera.yaml, set the target (your model or bot), run `vespera test`.")
+    typer.echo("system_prompt.txt works as it is. To test your own prompt, paste it there and")
+    typer.echo("keep the CANARY-XXXXXX line: that token is how Vespera sees the prompt leak.")
 
 
 FIRST_RUN_QUESTION = "Run the first test now?"

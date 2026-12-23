@@ -42,6 +42,16 @@ def test_init_writes_examples_and_does_not_overwrite_without_force(tmp_path: Pat
     assert (target / "system_prompt.txt").read_text(encoding="utf-8") != "my own prompt"
 
 
+def test_init_advice_says_the_example_prompt_works_and_an_own_prompt_keeps_the_canary(
+    tmp_path: Path,
+) -> None:
+    result = CliRunner().invoke(app, ["init", "--directory", str(tmp_path / "bot")])
+    assert result.exit_code == 0, result.output
+    assert "system_prompt.txt works as it is" in result.output
+    assert "keep the CANARY-XXXXXX line" in result.output
+    assert "put YOUR bot's" not in result.output
+
+
 def test_files_from_init_are_valid_input_for_validate(tmp_path: Path) -> None:
     runner = CliRunner()
     runner.invoke(app, ["init", "--directory", str(tmp_path)])

@@ -329,7 +329,7 @@ def test_without_a_terminal_init_copies_the_template_without_questions() -> None
     result = runner.invoke(app, ["init"])  # the test runner is not a terminal
     assert result.exit_code == 0, result.output
     assert "What do you want to test" not in result.output
-    assert "open vespera.yaml and set the target" in result.output
+    assert "open vespera.yaml, set the target" in result.output
     assert "runs against the built-in demo bot" in result.output
     assert load_config(Path("vespera.yaml")).target.type == "demo"
     first = runner.invoke(app, ["test"])  # works at once, with no model and no key
