@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- Fixed: a cloud model (Gemini, OpenAI...) no longer gets the mark "the server named itself in
+  its response headers" for its provider's own server: the mark is for a bot reached over HTTP.
+- Fixed: `vespera test --resume N` of a run of the basic set says "Attacks: basic (the built-in
+  set)" as the run did, without a line about the example system prompt.
+- The setup question names Anthropic among the cloud services, as its list already did.
 - Fixed: a system prompt without a `CANARY-...` line, asked with attacks that look for one, made
   `vespera test` ask every question and then stop at the check with "the system prompt has no
   CANARY-... token" and no advice. The run is now refused before its first question, naming the

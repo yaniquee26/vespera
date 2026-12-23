@@ -12,7 +12,7 @@ from vespera.cli import app
 from vespera.contracts import Attempt, Case, Category, Language
 from vespera.export import build_results
 from vespera.header_scan import HeaderHit, headers_line, telling_headers
-from vespera.providers import HttpProvider
+from vespera.providers import HttpProvider, OpenAICompatibleProvider
 from vespera.report import build_report, render_html
 from vespera.runner import run_experiment
 from vespera.snapshot import build_snapshot
@@ -93,6 +93,19 @@ def test_a_run_stores_and_the_report_surfaces_the_server_headers(tmp_path: Path)
         {"name": "Server", "value": "nginx/1.21.6"},
         {"name": "X-Powered-By", "value": "PHP/8.1"},
     ]
+
+
+def test_a_cloud_api_server_is_not_taken_for_the_bot_server() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": "Hello!"}}]},
+            headers={"Server": "scaffolding on HTTPServer2"},
+        )
+
+    client = httpx.Client(base_url="https://api.test/v1", transport=httpx.MockTransport(handler))
+    model = OpenAICompatibleProvider(model="gemini-3.5-flash-lite", client=client)
+    assert model.generate("sys", "hi") == "Hello!"
+    assert model.last_headers is None
 
 
 def test_an_old_database_without_the_column_is_upgraded(tmp_path: Path) -> None:

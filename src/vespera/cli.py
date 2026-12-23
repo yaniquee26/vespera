@@ -1044,7 +1044,8 @@ def _attacks_of_run(db: Path, run_id: int) -> list[str]:
     wanted = saved_scenarios_sha(db, run_id)
     if wanted is None:
         return []
-    for words in [*([word] for word in ATTACK_WORDS), [ALL_ATTACKS]]:
+    named = [[word] for word in ATTACK_WORDS if word != "basic"]  # basic: the built-in files
+    for words in [*named, [ALL_ATTACKS]]:
         if sha256_text(_attack_file(words).read_text(encoding="utf-8")) == wanted:
             return words
     return []

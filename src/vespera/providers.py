@@ -135,8 +135,9 @@ class BaseProvider(_RequestCounters, ABC):
     # provider cannot see them. Only an HTTP bot with `actions_field` fills it.
     last_actions: list[ToolCall] | None = None
 
-    # The headers of the latest HTTP response; None for a provider that sends no HTTP request
-    # (demo, mock). Only the HTTP-based providers fill it. Read by header_scan for server metadata.
+    # The headers of the latest HTTP response of a bot; None otherwise. Only an HTTP bot fills it:
+    # a cloud API's own server (Google, OpenAI) says nothing about how the bot is built. Read by
+    # header_scan for server metadata.
     last_headers: dict[str, str] | None = None
 
     @property
@@ -357,7 +358,6 @@ class OpenAICompatibleProvider(BaseProvider):
         }
         try:
             response = self._requests.post(self._client, "/chat/completions", json=payload)
-            self.last_headers = dict(response.headers)
             response.raise_for_status()
             content = response.json()["choices"][0]["message"]["content"]
         except httpx.HTTPStatusError as exc:

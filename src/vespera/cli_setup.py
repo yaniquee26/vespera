@@ -98,7 +98,7 @@ def ask_target() -> dict[str, object]:
         [
             "my chatbot, by its web address",
             "my chatbot, by a request copied from the browser (cURL or raw HTTP)",
-            "a model in the cloud: Gemini (free tier), OpenAI, Groq, OpenRouter",
+            "a model in the cloud: Gemini (free tier), OpenAI, Groq, OpenRouter, Anthropic",
             "a model on this computer: LM Studio or Ollama",
             "the built-in demo bot, to see a report first",
         ],

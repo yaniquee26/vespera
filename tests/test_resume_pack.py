@@ -27,7 +27,8 @@ def test_a_resume_of_the_basic_set_with_a_limit_needs_no_limit() -> None:
     assert first.exit_code in (0, 2, 3), first.output
     again = runner.invoke(cli.app, ["test", "mock", "--no-config", "-r", "1", "--resume", "1"])
     assert again.exit_code in (0, 2, 3), again.output
-    assert "Attacks: basic" in again.output and "4 skipped" in again.output
+    assert "Attacks: basic (the built-in set)" in again.output and "4 skipped" in again.output
+    assert "example system prompt" not in again.output  # as a new run of the basic set says it
 
 
 def test_the_attacks_of_all_sets_together_are_found_too() -> None:
