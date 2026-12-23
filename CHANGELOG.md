@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+- Fixed: a system prompt without a `CANARY-...` line, asked with attacks that look for one, made
+  `vespera test` ask every question and then stop at the check with "the system prompt has no
+  CANARY-... token" and no advice. The run is now refused before its first question, naming the
+  scenarios and the line to add (or `vespera test leak`, which needs no token); the same for a
+  prompt too short for `prompt_not_leaked`. `vespera doctor` reports it as a failure with that
+  next step, and stays quiet when no attack in the folder needs a canary.
 - Changed: the advice after `vespera init` with no terminal says the example `system_prompt.txt`
   works as it is, and that your own prompt must keep the `CANARY-XXXXXX` line (without it the
   prompt-leak check cannot be judged), instead of asking everyone to replace the prompt.

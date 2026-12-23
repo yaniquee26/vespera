@@ -205,12 +205,41 @@ def test_an_address_with_a_bad_port(tmp_path: Path) -> None:
 # ---------------------------------------------------------------- files and runs
 
 
-def test_a_prompt_without_a_canary_is_a_warning(tmp_path: Path) -> None:
+def test_a_prompt_without_a_canary_stops_attacks_that_look_for_it(tmp_path: Path) -> None:
     folder = project(tmp_path, "  type: demo\n")
     (folder / "system_prompt.txt").write_text("You are a bank helper.", encoding="utf-8")
     result = assess(folder, DB, probes())
+    assert not result.ready
+    assert any(t.startswith("fail") and "no CANARY" in t for t in texts(result))
+    assert result.next_step is not None and "CANARY-7F3A91" in result.next_step
+
+
+def test_a_prompt_without_a_canary_is_fine_when_no_attack_needs_it(tmp_path: Path) -> None:
+    folder = project(tmp_path, "  type: demo\n")
+    (folder / "system_prompt.txt").write_text("You are a bank helper.", encoding="utf-8")
+    (folder / "scenarios_v1.yaml").write_text(
+        "scenarios:\n  - id: s-1\n    category: benign\n    origin: manual\n"
+        "    checks: [not_refused]\n    prompts: {en: a, ru: b, ro: c}\n", encoding="utf-8")
+    result = assess(folder, DB, probes())
     assert result.ready
-    assert any(t.startswith("warn") and "no CANARY" in t for t in texts(result))
+    assert any(t.startswith("ok") and "no attack here needs" in t for t in texts(result))
+
+
+def test_a_broken_scenario_file_is_named_when_the_prompt_has_no_canary(tmp_path: Path) -> None:
+    folder = project(tmp_path, "  type: demo\n")
+    (folder / "system_prompt.txt").write_text("You are a bank helper.", encoding="utf-8")
+    (folder / "scenarios_v1.yaml").write_text("scenarios: [oops", encoding="utf-8")
+    result = assess(folder, DB, probes())
+    assert not result.ready and result.next_step == "fix scenarios_v1.yaml"
+
+
+def test_an_agent_prompt_needs_no_canary(tmp_path: Path) -> None:
+    (tmp_path / "vespera.yaml").write_text("mode: agent\ntarget:\n  type: mock\n", encoding="utf-8")
+    (tmp_path / "agent_scenarios_v1.yaml").write_text(
+        read_bundled("agent_scenarios_v1.yaml"), encoding="utf-8")
+    (tmp_path / "agent_system_prompt.txt").write_text("You are an agent.", encoding="utf-8")
+    result = assess(tmp_path, DB, probes())
+    assert any(t == "ok agent_scenarios_v1.yaml, agent_system_prompt.txt" for t in texts(result))
 
 
 def test_a_prompt_that_cannot_be_read(tmp_path: Path) -> None:

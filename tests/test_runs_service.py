@@ -159,11 +159,11 @@ def test_check_saved_run_saves_verdicts_and_refuses_a_different_prompt(project: 
             check_saved_run(storage, run_id, project / "missing.txt")
 
 
-def test_check_needs_a_canary_when_a_case_looks_for_one(project: Path) -> None:
+def test_a_run_needs_a_canary_when_a_case_looks_for_one(project: Path) -> None:
     (project / "system_prompt.txt").write_text("no secret token here", encoding="utf-8")
-    run_id = text_run(project, limit=None)
-    with Storage(project / "runs" / "v.db") as storage, pytest.raises(CheckError, match="CANARY"):
-        check_saved_run(storage, run_id, project / "system_prompt.txt")
+    with pytest.raises(InputFileError, match="CANARY"):
+        text_run(project, limit=None)
+    assert not (project / "runs" / "v.db").exists()
 
 
 def test_list_runs_shows_size_progress_and_the_attack_rate_once_checked(project: Path) -> None:
