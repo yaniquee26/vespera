@@ -14,6 +14,8 @@ ENGINE_ONLY = {
     "vespera.findings",
     "vespera.snapshot",
     "vespera.cli",
+    "vespera.cli_output",
+    "vespera.cli_setup",
 }
 
 

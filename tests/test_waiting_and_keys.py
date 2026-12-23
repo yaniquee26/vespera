@@ -7,7 +7,7 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
-from vespera import cli
+from vespera import cli, cli_output
 from vespera.config import key_commands, this_system
 from vespera.providers import RequestPolicy
 from vespera.services.errors import BadApiKey, MissingApiKey, key_tip
@@ -91,7 +91,7 @@ class Clock:
 
 def test_no_guess_before_a_few_seconds_of_answers(capsys: pytest.CaptureFixture[str]) -> None:
     clock = Clock()
-    progress = cli._ShortProgress(live=False, clock=clock)
+    progress = cli_output.ShortProgress(live=False, clock=clock)
     progress(1, 10, "a:en", 1, None)  # 10%: the clock starts
     clock.now += 1
     progress(2, 10, "b:en", 1, None)
@@ -102,7 +102,7 @@ def test_the_time_left_is_measured_on_the_answers_so_far(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     clock = Clock()
-    progress = cli._ShortProgress(live=False, clock=clock)
+    progress = cli_output.ShortProgress(live=False, clock=clock)
     progress(1, 100, "a:en", 1, None)
     clock.now += 20  # 10 answers in 20 s: 2 s each
     progress(10, 100, "b:en", 1, None)
@@ -117,7 +117,7 @@ def test_the_time_left_is_measured_on_the_answers_so_far(
 
 def test_a_shorter_redrawn_line_clears_the_longer_one(capsys: pytest.CaptureFixture[str]) -> None:
     clock = Clock()
-    progress = cli._ShortProgress(live=True, clock=clock)
+    progress = cli_output.ShortProgress(live=True, clock=clock)
     progress(1, 3, "a:en", 1, None)
     clock.now += 10
     progress(2, 3, "b:en", 1, None)
@@ -145,14 +145,14 @@ def test_the_policy_tells_of_each_retry_pause() -> None:
 def test_a_long_wait_is_said_and_ends_the_progress_line(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    progress = cli._ShortProgress(live=True)
-    cli._SHOWN.append(progress)
+    progress = cli_output.ShortProgress(live=True)
+    cli_output.SHOWN.append(progress)
     try:
         progress(1, 3, "a:en", 1, None)
-        cli._wait_notice(1.0, 429)  # a short pause passes in silence
-        cli._wait_notice(20.0, 429)
+        cli_output.wait_notice(1.0, 429)  # a short pause passes in silence
+        cli_output.wait_notice(20.0, 429)
     finally:
-        cli._SHOWN.remove(progress)
+        cli_output.SHOWN.remove(progress)
     out = capsys.readouterr().out
     assert out == "\rAsked 1/3\n  waiting 20 s: the service asked to slow down (HTTP 429)\n"
 
@@ -191,7 +191,7 @@ def test_a_run_says_the_wait(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_a_minute_is_never_written_as_60_seconds() -> None:
     clock = Clock()
-    progress = cli._ShortProgress(live=False, clock=clock)
+    progress = cli_output.ShortProgress(live=False, clock=clock)
     progress(1, 10, "a:en", 1, None)
     clock.now += 30  # 5 answers in 30 s: 5 left, about 30 s
     assert progress.left(5, 10) == ", about 30 s left"
@@ -204,4 +204,4 @@ def test_no_answer_to_a_question_counts_as_no(monkeypatch: pytest.MonkeyPatch) -
         raise cli.typer.Abort()
 
     monkeypatch.setattr(cli.typer, "confirm", closed)
-    assert cli._ask_yes("Save?") is False
+    assert cli_output.ask_yes("Save?") is False

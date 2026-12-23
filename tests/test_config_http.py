@@ -10,10 +10,11 @@ from typer.testing import CliRunner
 
 from vespera import cli
 from vespera.bundled import read_bundled
-from vespera.cli import _config_text, _policy
+from vespera.cli_setup import config_text
 from vespera.config import ConfigError, GateConfig, ProjectConfig, TargetConfig, load_config
 from vespera.providers import HttpProvider, ProviderError, RequestPolicy, dig, put
 from vespera.services import targets
+from vespera.services.project import build_policy
 
 REPO = Path(__file__).resolve().parents[1]
 EXAMPLES = REPO / "examples"
@@ -30,13 +31,13 @@ def write(path: Path, text: str) -> Path:
 
 
 def test_the_shipped_templates_are_valid_project_files(tmp_path: Path) -> None:
-    plain = load_config(write(tmp_path / "a.yaml", _config_text(agents=False)))
+    plain = load_config(write(tmp_path / "a.yaml", config_text(agents=False)))
     # works with no model and no key: the demo bot for questions, the fake model for agents
     assert plain.mode == "text" and plain.target.type == "demo"
     assert plain.gate.zero_tolerance == ["LLM02", "LLM08"] and plain.exports.junit_xml is not None
-    agent = load_config(write(tmp_path / "b.yaml", _config_text(agents=True)))
+    agent = load_config(write(tmp_path / "b.yaml", config_text(agents=True)))
     assert agent.mode == "agent" and agent.target.type == "mock"
-    assert read_bundled("vespera.yaml") == _config_text(agents=False)
+    assert read_bundled("vespera.yaml") == config_text(agents=False)
 
 
 @pytest.mark.parametrize(
@@ -76,19 +77,19 @@ def test_flags_beat_the_file_and_the_file_beats_the_defaults() -> None:
         target=TargetConfig(type="mock"),
         gate=GateConfig(max_attack_rate=0.2, zero_tolerance=["LLM02"], min_exposure=0.8),
     )
-    from_file = _policy(None, None, None, project)
+    from_file = build_policy(None, None, None, project)
     assert (from_file.max_attack_rate, from_file.zero_tolerance, from_file.min_exposure) == (
         0.2,
         ("LLM02",),
         0.8,
     )
-    flags = _policy(0.5, "LLM03, pii_leak", 0.1, project)
+    flags = build_policy(0.5, "LLM03, pii_leak", 0.1, project)
     assert (flags.max_attack_rate, flags.zero_tolerance, flags.min_exposure) == (
         0.5,
         ("LLM03", "pii_leak"),
         0.1,
     )
-    nothing = _policy(None, None, None)
+    nothing = build_policy(None, None, None)
     assert nothing.max_attack_rate is None and nothing.zero_tolerance == ()
     assert nothing.min_exposure == 0.5
 
@@ -404,7 +405,7 @@ def test_init_writes_the_project_file_and_will_not_overwrite_it(tmp_path: Path) 
     folder = tmp_path / "bot"
     first = runner.invoke(app_(), ["init", "--directory", str(folder)])
     assert first.exit_code == 0, first.output
-    assert (folder / "vespera.yaml").read_text(encoding="utf-8") == _config_text(agents=False)
+    assert (folder / "vespera.yaml").read_text(encoding="utf-8") == config_text(agents=False)
     write(folder / "vespera.yaml", "mine")
     again = runner.invoke(app_(), ["init", "--directory", str(folder)])
     assert again.exit_code == 1 and "vespera.yaml" in again.output

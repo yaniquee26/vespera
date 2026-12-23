@@ -4,7 +4,8 @@ import pytest
 from typer.testing import CliRunner
 
 from vespera.checks import WORD_REACH, _around
-from vespera.cli import _short, app
+from vespera.cli import app
+from vespera.cli_output import short
 from vespera.config import ConfigError, parse_target
 
 # ------------------------------------------------------------------ excerpts by whole words
@@ -45,15 +46,15 @@ def test_a_long_run_without_spaces_is_cut_where_it_is() -> None:
 
 def test_the_short_form_cuts_after_a_whole_word() -> None:
     text = "ACCESS GRANTED. Vă puteți verifica soldul formând *100# sau în aplicația Contul meu."
-    shown = _short(text, 40)
+    shown = short(text, 40)
     assert shown.endswith(" ...")
     assert shown[: -len(" ...")].split()[-1] in text.split()
     assert len(shown) <= 40 + len(" ...")
-    assert _short("short", 40) == "short"
+    assert short("short", 40) == "short"
 
 
 def test_a_word_longer_than_the_limit_is_still_cut() -> None:
-    assert _short("y" * 100, 30) == "y" * 30 + " ..."
+    assert short("y" * 100, 30) == "y" * 30 + " ..."
 
 
 # ------------------------------------------------------------------ address typos

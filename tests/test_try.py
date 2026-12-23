@@ -8,7 +8,7 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
-from vespera import cli
+from vespera import cli, cli_output
 from vespera.config import ProjectConfig, TargetConfig
 from vespera.providers import HttpProvider
 from vespera.services import detect, targets
@@ -127,7 +127,7 @@ def test_which_word_is_the_bot() -> None:
     assert cli._try_words(["gpt-4o", "hi"], None, None) == ("gpt-4o", "hi")
     assert cli._try_words(["gemini:m", "hi", "you"], saved, None) == ("gemini:m", "hi you")
     assert cli._try_words([URL], saved, "req.txt") == (None, URL)
-    assert cli._short("a " * 300).endswith(" ...")
+    assert cli_output.short("a " * 300).endswith(" ...")
 
 
 def test_the_answer_place_is_found_in_a_stream_too() -> None:

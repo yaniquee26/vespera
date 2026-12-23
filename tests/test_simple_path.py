@@ -9,7 +9,7 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from vespera import cli
+from vespera import cli, cli_output
 from vespera.catalog import ALL_ATTACKS, ATTACK_HELP, ATTACK_WORDS, PACKS
 from vespera.providers import HttpProvider
 from vespera.scenarios import load_scenarios
@@ -147,7 +147,7 @@ def test_a_key_is_saved_by_its_name_only(monkeypatch: pytest.MonkeyPatch) -> Non
 
 def test_in_a_terminal_vespera_asks_before_saving(monkeypatch: pytest.MonkeyPatch) -> None:
     use_bot(monkeypatch)
-    monkeypatch.setattr(cli, "_in_terminal", lambda: True)
+    monkeypatch.setattr(cli_output, "in_terminal", lambda: True)
     result = runner.invoke(cli.app, ["test", URL, "-r", "1", "--limit", "1"], input="n\n")
     assert cli.SAVE_QUESTION in result.output
     assert not Path("vespera.yaml").exists()
@@ -204,7 +204,7 @@ def test_a_bare_vespera_in_an_empty_folder_says_how_to_start() -> None:
     assert result.exit_code == 0
     lines = result.output.splitlines()
     assert lines[0].startswith("Vespera ") and "prompt injection and data leaks" in lines[0]
-    for command, _ in cli.START_STEPS:
+    for command, _ in cli_output.START_STEPS:
         assert f"  {command} " in result.output
     assert "vespera open" not in result.output  # nothing to open yet
     assert "Sets of attacks: basic, inject, leak, recon, deep, extra, all" in result.output

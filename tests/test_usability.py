@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from vespera import cli
+from vespera import cli, cli_output, cli_setup
 from vespera.config import ConfigError, key_commands, load_config, parse_target
 
 app = cli.app
@@ -301,9 +301,9 @@ def test_a_missing_curl_file_asks_again() -> None:
 
 
 def test_setup_in_a_terminal_offers_the_first_run(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(cli, "_in_terminal", lambda: True)
+    monkeypatch.setattr(cli_output, "in_terminal", lambda: True)
     result = runner.invoke(app, ["init", "--interactive"], input="5\ny\n")
-    assert cli.FIRST_RUN_QUESTION in result.output
+    assert cli_setup.FIRST_RUN_QUESTION in result.output
     assert "Started run 1" in result.output and result.exit_code == 2  # the demo bot leaks
 
 

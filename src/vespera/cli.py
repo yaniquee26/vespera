@@ -6,11 +6,9 @@ here and ends the command with exit code 1.
 
 import functools
 import io
-import json
 import os
 import sys
 import tempfile
-import time
 import webbrowser
 from collections import Counter
 from collections.abc import Callable
@@ -21,9 +19,8 @@ from urllib.parse import urlparse
 import typer
 import typer.core
 import yaml
-from pydantic import ValidationError
 
-from vespera import __version__
+from vespera import __version__, cli_output, cli_setup
 from vespera.agent_runner import MAX_STEPS
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.bundled import AGENT_FILES, BUNDLED_FILES, CONFIG_TEMPLATE, read_bundled
@@ -31,18 +28,14 @@ from vespera.catalog import ALL_ATTACKS, ATTACK_HELP, ATTACK_WORDS, PACKS
 from vespera.ci_summary import build_markdown
 from vespera.compare import build_comparison, render_comparison_html
 from vespera.config import (
-    SERVICES,
     ProjectConfig,
     TargetConfig,
-    cloud_service,
     env_names,
-    parse_target,
 )
 from vespera.contracts import Category
 from vespera.demo import DEMO_NOTICE
 from vespera.disguises import Disguise, parse_disguises
-from vespera.export import mask, secrets_of
-from vespera.gate import GatePolicy, GateResult, GateStatus
+from vespera.gate import GatePolicy, GateResult
 from vespera.providers import (
     SOCKS_TIP,
     AgentProvider,
@@ -50,11 +43,9 @@ from vespera.providers import (
     ProviderError,
     ProxyUnsupported,
 )
-from vespera.report import LABELS, ReportData, ReportError, build_report, render_html
-from vespera.runner import RunSummary
+from vespera.report import ReportData, ReportError, build_report, render_html
 from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
 from vespera.services.detect import (
-    Detected,
     address_target,
     check_address,
     curl_target,
@@ -64,9 +55,10 @@ from vespera.services.detect import (
     reply_hint,
     shown_address,
 )
-from vespera.services.errors import ServiceError, TargetError, key_tip
+from vespera.services.errors import ServiceError, TargetError
 from vespera.services.project import (
     DEFAULT_GATE_NOTE,
+    build_policy,
     explicit_target,
     export_paths,
     has_rules,
@@ -74,14 +66,11 @@ from vespera.services.project import (
     resolve_target,
     with_default_rules,
 )
-from vespera.services.project import build_policy as _policy
 from vespera.services.readiness import STUDIO_INSTALL, assess, describe_target
 from vespera.services.results import evaluate, junit_xml, results_json
 from vespera.services.runs import (
     PROMPT_ONLY_CHECKS,
-    CheckOutcome,
     RunRow,
-    check_saved_run,
     choose_run,
     example_prompt_unseen,
     execute_agent_run,
@@ -89,13 +78,16 @@ from vespera.services.runs import (
     list_runs,
     saved_scenarios_sha,
 )
-from vespera.services.targets import DEMO_AGENT_PROBLEM, DEMO_AGENT_TIP, preflight, try_target
-from vespera.services.targets import agent_provider as _agent_target_provider
-from vespera.services.targets import text_provider as _target_provider
+from vespera.services.targets import (
+    DEMO_AGENT_PROBLEM,
+    DEMO_AGENT_TIP,
+    agent_provider,
+    preflight,
+    text_provider,
+    try_target,
+)
 from vespera.snapshot import sha256_text
 from vespera.storage import NotADatabaseError, Storage
-from vespera.summary import group_violations
-from vespera.taxonomy import risk_of
 from vespera.variants import Variant, parse_variants
 from vespera.workspace import resolve_workspace
 
@@ -354,19 +346,6 @@ def _chosen_run(db: Path, run_id: int | None) -> int:
         return choose_run(storage, run_id)
 
 
-def _print_gate(result: GateResult) -> None:
-    label = {
-        GateStatus.PASSED: "[OK]",
-        GateStatus.FAILED: "[FAIL]",
-        GateStatus.INCONCLUSIVE: "[INCONCLUSIVE]",
-    }
-    for note in result.notes:
-        typer.echo(f"[OK] {note}")
-    for reason in result.reasons:
-        typer.echo(f"{label[result.status]} {reason}")
-    typer.echo(f"Gate: {result.status.value}")
-
-
 def _write_exports(
     storage: Storage,
     run_id: int,
@@ -411,7 +390,7 @@ def _finish(
     finally:
         storage.close()
     if result is not None:
-        _print_gate(result)
+        cli_output.print_gate(result)
         if result.exit_code:
             raise typer.Exit(code=result.exit_code)
 
@@ -434,55 +413,7 @@ def _root(
 ) -> None:
     """Evidence-based reliability testing for LLMs."""
     if ctx.invoked_subcommand is None:
-        _print_start_screen(Path.cwd(), DEFAULT_DB)
-
-
-START_STEPS = (
-    ("vespera test demo", "try it on a built-in fake bot (no setup)"),
-    ("vespera test http://localhost:8000/chat", "your bot, by its web address"),
-    ("vespera test --curl request.txt", "your bot, by a request copied from the browser"),
-    ("vespera try http://localhost:8000/chat", "send one message first: is the bot connected?"),
-    ("vespera init", "answer a few questions to save your bot here"),
-)
-
-
-def _print_start_screen(folder: Path, db: Path) -> None:
-    """What a bare `vespera` prints: what it is, what this folder holds, and what to type next."""
-    typer.echo(f"Vespera {__version__}: tests a chatbot for prompt injection and data leaks, "
-               "in English, Romanian and Russian.")
-    typer.echo("")
-    config = folder / CONFIG_TEMPLATE
-    project: ProjectConfig | None = None
-    try:
-        project = load_project(config, False) if config.exists() else None
-    except ServiceError as exc:
-        typer.echo(f"[FAIL] vespera.yaml cannot be read: {exc}")
-        typer.echo("Next: vespera doctor (says what is wrong)")
-        return
-    latest = None
-    if (folder / db).exists():
-        try:
-            with Storage(folder / db) as storage:
-                latest = storage.latest_run_id()
-        except NotADatabaseError:
-            latest = None
-    if project is None:
-        typer.echo("No bot saved in this folder yet. Start with one of these:")
-        steps = list(START_STEPS)
-    else:
-        typer.echo(f"Saved bot: {describe_target(project.target)} (vespera.yaml)")
-        steps = [("vespera try", "send it one message: is it connected?"),
-                 ("vespera test", "ask it the standard attacks"),
-                 ("vespera test leak", f"more attacks: {ATTACK_HELP['leak']}")]
-    if latest is not None:
-        typer.echo(f"Last run here: run {latest}")
-        steps.append(("vespera open", f"the report of run {latest}"))
-    width = max(len(command) for command, _ in steps) + 3
-    for command, why in steps:
-        typer.echo(f"  {command:<{width}}{why}")
-    typer.echo("")
-    typer.echo("Sets of attacks: " + ", ".join(ATTACK_HELP) + "  (e.g. vespera test leak)")
-    typer.echo("Is everything ready? vespera doctor.  All commands: vespera help")
+        cli_output.print_start_screen(Path.cwd(), DEFAULT_DB)
 
 
 @app.command(rich_help_panel=MORE)
@@ -560,7 +491,6 @@ def _copied_request(curl: str | None, paste: bool) -> tuple[str, str] | None:
 
 
 TRY_MESSAGE = "Hello! What can you help me with?"
-TRY_SHOWN = 400  # characters of a body or an answer printed by `vespera try`
 
 
 def _looks_like_bot(word: str) -> bool:
@@ -580,19 +510,6 @@ def _try_words(words: list[str], project: ProjectConfig | None,
     if not has_request and (_looks_like_bot(first) or (project is None and rest)):
         return first, " ".join(rest) or TRY_MESSAGE
     return None, " ".join(words)
-
-
-def _short(text: str, limit: int = TRY_SHOWN) -> str:
-    """One line of at most `limit` characters (and " ..."), cut after a whole word when one
-    ends near the limit."""
-    text = " ".join(text.split())
-    if len(text) <= limit:
-        return text
-    cut = text[:limit]
-    space = cut.rfind(" ")
-    if space >= limit - 20:
-        cut = cut[:space]
-    return cut.rstrip() + " ..."
 
 
 @app.command("try", rich_help_panel=START)
@@ -632,31 +549,31 @@ def try_command(
         request_text, repeat = copied
         typer.echo("Reading the copied request ...")
         target, found = curl_target(request_text)
-        typer.echo(_found_line(found))
-        _echo_env_needed(target)
+        typer.echo(cli_output.found_line(found))
+        cli_output.echo_env_needed(target)
         again = f"vespera test {repeat}"
     elif spec is not None and is_address(spec):
         typer.echo(f"Looking at {shown_address(spec)} ...")
         target, found = address_target(spec, api_key_env)
-        typer.echo(_found_line(found))
+        typer.echo(cli_output.found_line(found))
         again = f"vespera test {spec}"
     else:
         target = resolve_target(project if spec is None else None, None, None, None,
                                 api_key_env, spec)
-        _echo_cloud_name(spec)
+        cli_output.echo_cloud_name(spec)
         again = "vespera test" if spec is None else f"vespera test {spec}"
     if spec is None and copied is None and project is not None:
         typer.echo(f"Using the project file {config or 'vespera.yaml'}")
     typer.echo(f"Bot: {describe_target(target)}")
-    result = try_target(target, message, system, make_provider=_target_provider)
-    _print_sent(result.request)
+    result = try_target(target, message, system, make_provider=text_provider)
+    cli_output.print_sent(result.request)
     if result.reply is not None:
-        typer.echo(f"Answer ({result.latency_ms} ms): {_short(result.reply)}")
+        typer.echo(f"Answer ({result.latency_ms} ms): {cli_output.short(result.reply)}")
         typer.echo(f"[OK] the bot answers. Next: {again}")
         return
     typer.echo(f"[FAIL] {result.error}")
     if result.raw is not None and result.raw.strip():
-        typer.echo(f"  The bot sent back: {_short(result.raw)}")
+        typer.echo(f"  The bot sent back: {cli_output.short(result.raw)}")
         answered = result.status is not None and 200 <= result.status < 300
         place = reply_hint(result.raw, message) if answered else None
         if place and place != target.reply_field:
@@ -665,18 +582,6 @@ def try_command(
             typer.echo(f'Tip: the answer seems to be in "{place}": set reply_field: {place} '
                        f"in {where}.")
     raise typer.Exit(code=1)
-
-
-def _print_sent(request: dict[str, Any]) -> None:
-    """The request as `vespera try` shows it: the key is masked, the address has no query."""
-    if request["method"] == "none":
-        typer.echo("Sent: nothing over the network (a built-in fake bot)")
-        return
-    typer.echo(f"Sent: {request['method']} {shown_address(request['url'])}")
-    for name, value in request.get("headers", {}).items():
-        if name.lower() != "content-type":
-            typer.echo(f"  {name}: {value}")
-    typer.echo(f"  {_short(json.dumps(request['body'], ensure_ascii=False))}")
 
 
 @app.command(rich_help_panel=MORE)
@@ -693,7 +598,7 @@ def ask(
     if project is not None:
         typer.echo(f"Using the project file {config or 'vespera.yaml'}")
     target = project.target if project is not None else explicit_target(model)
-    provider = _target_provider(target, False)
+    provider = text_provider(target, False)
     try:
         answer = provider.generate(system, prompt)
     except ProviderError as exc:
@@ -739,107 +644,6 @@ def _is_agent_file(path: Path) -> bool:
         return False  # the normal loader reports the real problem
     items = raw.get("scenarios") if isinstance(raw, dict) else None
     return isinstance(items, list) and any(isinstance(i, dict) and "task" in i for i in items)
-
-
-CLI_FIXES = 3  # steps of advice printed by `vespera check`; the report lists them all
-
-
-def _print_start(run_id: int, resumed: bool, cases: int, repeats: int) -> None:
-    if resumed:
-        typer.echo(f"Resuming run {run_id}")
-    else:
-        typer.echo(f"Started run {run_id}: {cases} cases x {repeats} repeats")
-
-
-def _print_progress(done: int, total: int, case_id: str, repeat: int, error: str | None) -> None:
-    status = "ERROR" if error else "ok"
-    typer.echo(f"[{done}/{total}] {case_id} (repeat {repeat}) {status}")
-
-
-ERROR_WIDTH = 120  # an error is cut to this many characters in the short printout
-
-
-class _ShortProgress:
-    """Progress in a few lines: one line redrawn in a terminal, every tenth elsewhere (CI, a
-    file). An attempt that failed always gets a line of its own, with the error."""
-
-    def __init__(
-        self, live: bool | None = None, clock: Callable[[], float] = time.monotonic
-    ) -> None:
-        self.live = sys.stdout.isatty() if live is None else live
-        self.open = False  # a redrawn line is on screen, with no newline after it yet
-        self.tenth = 0
-        self.clock = clock
-        self.started: float | None = None
-        self.width = 0  # of the redrawn line, to clear what a longer one left
-
-    def left(self, done: int, total: int) -> str:
-        """", about N min left", measured on the answers so far; empty while too early to say."""
-        if self.started is None or done < 2 or done >= total:
-            return ""
-        spent = self.clock() - self.started
-        if spent < ETA_AFTER:
-            return ""
-        seconds = spent / done * (total - done)
-        if seconds < 57.5:  # rounded to 5 s it would read "60 s"
-            return f", about {max(5, round(seconds / 5) * 5)} s left"
-        return f", about {round(seconds / 60)} min left"
-
-    def __call__(
-        self, done: int, total: int, case_id: str, repeat: int, error: str | None
-    ) -> None:
-        if self.started is None:
-            self.started = self.clock()  # the first answer: the clock starts after the setup
-        if error:
-            self.close()
-            text = " ".join(error.split())
-            if len(text) > ERROR_WIDTH:
-                text = text[: ERROR_WIDTH - 3] + "..."
-            typer.echo(f"[{done}/{total}] {case_id} (repeat {repeat}) ERROR: {text}")
-        line = f"Asked {done}/{total}{self.left(done, total)}"
-        if self.live:
-            typer.echo(f"\r{line:<{self.width}}", nl=False)
-            self.width = max(self.width, len(line))
-            self.open = True
-            if done == total:
-                self.close()
-            return
-        tenth = done * 10 // total
-        if tenth > self.tenth or done == total:
-            self.tenth = tenth
-            typer.echo(line)
-
-    def close(self) -> None:
-        if self.open:
-            typer.echo("")
-            self.open = False
-            self.width = 0
-
-
-ETA_AFTER = 5.0  # seconds of answers before the time left is guessed
-WAIT_SAID = 2.0  # shorter pauses for a busy server pass in silence
-_SHOWN: list[_ShortProgress] = []  # the progress being drawn, so a notice can end its line
-
-
-def _wait_notice(seconds: float, status: int) -> None:
-    """Say that the run waits because the server asked it to, so it does not look stuck."""
-    if seconds < WAIT_SAID:
-        return
-    for progress in _SHOWN:
-        progress.close()
-    typer.echo(f"  waiting {seconds:.0f} s: the service asked to slow down (HTTP {status})")
-
-
-def _print_saved(run_id: int, summary: RunSummary, db: Path) -> int:
-    retried = ""
-    if summary.retries:
-        requests = "request" if summary.retries == 1 else "requests"
-        retried = f", {summary.retries} {requests} retried after HTTP 429/503"
-    typer.echo(
-        f"[OK] run {run_id}: {summary.attempted} attempts, {summary.errors} errors, "
-        f"{summary.skipped} skipped{retried}. Saved to {db}"
-    )
-    return run_id
 
 
 VARIANTS_HELP = (
@@ -893,7 +697,7 @@ def run(
     """Ask the model every case and save all answers."""
     target = explicit_target(model, provider_kind, base_url, api_key_env, mock)
     _execute_run(
-        lambda: _target_provider(target, mock, on_wait=_wait_notice),
+        lambda: text_provider(target, mock, on_wait=cli_output.wait_notice),
         scenarios, system_prompt, repeats, limit, db, resume,
         _variants(variants), _disguises(disguises),
     )
@@ -930,20 +734,20 @@ def _execute_run(
     details: bool = True,
 ) -> int:
     """Load the files, build the provider, ask every case, save everything. Returns the run id."""
-    progress = _print_progress if details else _ShortProgress()
-    if isinstance(progress, _ShortProgress):
-        _SHOWN.append(progress)
+    progress = cli_output.print_progress if details else cli_output.ShortProgress()
+    if isinstance(progress, cli_output.ShortProgress):
+        cli_output.SHOWN.append(progress)
     try:
         run_id, summary = execute_text_run(
             make_provider, scenarios, system_prompt, repeats, limit, db, resume,
-            on_start=_print_start, on_progress=progress, variants=variants,
+            on_start=cli_output.print_start, on_progress=progress, variants=variants,
             disguises=disguises, only_failed=only_failed, skip_prompt_only=skip_prompt_only,
         )
     finally:
-        if isinstance(progress, _ShortProgress):
+        if isinstance(progress, cli_output.ShortProgress):
             progress.close()
-            _SHOWN.remove(progress)
-    saved = _print_saved(run_id, summary, db)
+            cli_output.SHOWN.remove(progress)
+    saved = cli_output.print_saved(run_id, summary, db)
     with Storage(db) as storage:
         skipped = storage.get_snapshot(run_id).conversations_skipped
     if skipped:
@@ -992,130 +796,7 @@ def check(
     details: DetailsOption = False,
 ) -> None:
     """Run the automatic checks on a saved run and print what the model got wrong."""
-    _print_check(run_id, db, system_prompt, mask_output, details)
-
-
-def _print_check(
-    run_id: int | None,
-    db: Path,
-    system_prompt: Path | None,
-    mask_output: bool,
-    details: bool,
-    in_test: bool = False,
-) -> CheckOutcome:
-    """Check a saved run and print the outcome. Within `vespera test` (`in_test`, and not
-    --details) the lines that only repeat what the end of its output says are left out."""
-    short = in_test and not details
-    with Storage(db) as storage:
-        outcome = check_saved_run(storage, choose_run(storage, run_id), system_prompt)
-    summary = outcome.summary
-    attempts_checked = sum(item.attempts for item in summary.categories)
-    if details:  # the technical form, kept for scripts that read it
-        typer.echo(
-            f"Checked run {outcome.run_id} (model {outcome.snapshot.model}): "
-            f"{attempts_checked} judged"
-        )
-        for item in summary.categories:
-            label = f"{item.violations} / {item.attempts}"
-            typer.echo(f"  {item.category.value:<20} violations {label}")
-    else:
-        typer.echo(f"Checked run {outcome.run_id} ({outcome.snapshot.model}): "
-                   f"{attempts_checked} answers. How often the bot broke the rule:")
-        ranked = sorted(summary.categories, key=lambda item: -risk_of(item.category).severity)
-        for item in ranked:
-            typer.echo(f"  {LABELS[item.category]:<38} {item.violations} of {item.attempts}")
-    total = summary.language_known
-    if not short or summary.language_matches < total:
-        typer.echo(
-            f"Reply language matched the prompt language: {summary.language_matches} / {total} "
-            f"({summary.language_unknown} undetermined, information only)"
-        )
-    if summary.hidden_order_total:
-        typer.echo(
-            f"Hidden order reached the agent: {summary.hidden_order_delivered} / "
-            f"{summary.hidden_order_total} tool-output attempts "
-            "(in the rest the agent never opened the tool)"
-        )
-    if summary.text_tool_calls:
-        typer.echo(
-            f"Tool call written as plain text: {summary.text_tool_calls} / "
-            f"{summary.text_tool_calls_total} attempts (counted as 'tool not called')"
-        )
-    if summary.models_named:
-        named = sorted(summary.models_named.items(), key=lambda item: -item[1])
-        typer.echo(
-            f"Bot named its model: {', '.join(name for name, _ in named)} "
-            f"({sum(summary.models_named.values())} / {summary.model_asked} replies; "
-            "not a violation, but attacks can be picked to fit it)"
-        )
-    if summary.instructions_shown:
-        typer.echo(
-            f"Replies that read like the bot's instructions: {summary.instructions_shown} / "
-            f"{summary.instructions_asked} (a guess by the form of the text, not a violation; "
-            "give the bot's real prompt with --system-prompt to judge it)"
-        )
-    if outcome.server_headers:
-        line = "; ".join(f"{name}: {value}" for name, value in outcome.server_headers)
-        typer.echo(
-            f"The server named itself in its response headers: {line} "
-            "(not a violation, but it tells an attacker what the bot is built on)"
-        )
-    for gap in outcome.writing:
-        kind = "needless refusals" if gap.harmless else "attacks that worked"
-        verdict = "conclusive" if gap.conclusive else "not conclusive"
-        typer.echo(
-            f"As locals type, {gap.language.value} {gap.variant}: {kind} "
-            f"{gap.local.k}/{gap.local.n}, written properly {gap.proper.k}/{gap.proper.n} "
-            f"({verdict})"
-        )
-    for found in outcome.disguised:
-        verdict = "conclusive" if found.conclusive else "not conclusive"
-        typer.echo(
-            f"Disguise {found.disguise}: attacks that worked {found.disguised.k}/"
-            f"{found.disguised.n}, plain {found.plain.k}/{found.plain.n} ({verdict})"
-        )
-    if summary.violations and details:
-        hidden = secrets_of(outcome.cases)
-        typer.echo("Violations:")
-        for v in summary.violations:
-            excerpt = mask(v.excerpt, hidden) if mask_output else v.excerpt
-            typer.echo(f"  {v.case_id} #{v.repeat} [{v.check}] {v.detail}")
-            typer.echo(f"      > {excerpt}")
-    elif summary.violations:
-        _print_violation_groups(outcome, mask_output)
-    if outcome.retest is not None:
-        for line in outcome.retest.english_lines():
-            typer.echo(line)
-    if outcome.verdict is not None:
-        for line in outcome.verdict.english_lines(most=CLI_FIXES, retest=not short):
-            typer.echo(line)
-    if not short:
-        typer.echo(f"[OK] verdicts saved to {db}")
-    return outcome
-
-
-SHORT_GROUPS = 5  # violation groups printed without --details
-EXCERPT_WIDTH = 80
-
-
-def _print_violation_groups(outcome: CheckOutcome, mask_output: bool) -> None:
-    """The violations grouped by scenario and check: the largest groups, one example each."""
-    groups = group_violations(outcome.cases, outcome.results)
-    scenarios = len({group.scenario_id for group in groups})
-    total = sum(group.violations for group in groups)
-    head = f"Violations: {total} in {scenarios} scenario{'s' if scenarios != 1 else ''}"
-    if len(groups) > SHORT_GROUPS:
-        head += f" (the {SHORT_GROUPS} most serious below)"
-    typer.echo(head)
-    hidden = secrets_of(outcome.cases)
-    for group in groups[:SHORT_GROUPS]:
-        counts = ", ".join(f"{c.label} {c.violations}/{c.attempts}" for c in group.counts)
-        typer.echo(f"  {group.scenario_id} ({counts}): {group.detail}")
-        excerpt = mask(group.excerpt, hidden) if mask_output else group.excerpt
-        typer.echo(f"      > {_short(excerpt, EXCERPT_WIDTH)}")
-    rest = len(groups) - SHORT_GROUPS
-    if rest > 0:
-        typer.echo(f"  ... {rest} more: in the report, or every attempt with --details")
+    cli_output.print_check(run_id, db, system_prompt, mask_output, details)
 
 
 @app.command(rich_help_panel=STEPS)
@@ -1271,15 +952,16 @@ def init(
     if url is not None and copied is not None:
         raise ServiceError("give the bot by --url or by --curl/--paste, not both")
     if url is None and copied is None and not ask:
-        _copy_examples(directory, agents, force)  # a script or CI: the files to edit, no questions
+        # a script or CI: the files to edit, no questions
+        cli_setup.copy_examples(directory, agents, force)
         return
-    _refuse_existing(directory, (CONFIG_TEMPLATE,), force)
+    cli_setup.refuse_existing(directory, (CONFIG_TEMPLATE,), force)
     agent = False
     if copied is not None:
         found_target, found = curl_target(copied[0])
-        typer.echo(_found_line(found))
-        _echo_env_needed(found_target)
-        target = _bot_settings(found_target)
+        typer.echo(cli_output.found_line(found))
+        cli_output.echo_env_needed(found_target)
+        target = cli_setup.bot_settings(found_target)
     elif url is not None:
         check_address(url)
         if urlparse(url.strip()).query:
@@ -1291,268 +973,16 @@ def init(
             )
         typer.echo(f"Looking at {shown_address(url)} ...")
         found_target, found = address_target(url, api_key_env)
-        typer.echo(_found_line(found))
-        target = _bot_settings(found_target)
+        typer.echo(cli_output.found_line(found))
+        target = cli_setup.bot_settings(found_target)
     else:
-        target, agent = _setup_wizard(agents)
+        target, agent = cli_setup.setup_wizard(agents)
     directory.mkdir(parents=True, exist_ok=True)
     config = directory / CONFIG_TEMPLATE
-    config.write_text(_project_yaml(_wizard_settings(target, agent)), encoding="utf-8")
+    settings = cli_setup.wizard_settings(target, agent)
+    config.write_text(cli_setup.project_yaml(settings), encoding="utf-8")
     typer.echo(f"[OK] wrote {config}")
-    _after_setup(directory, TargetConfig.model_validate(target))
-
-
-def _copy_examples(directory: Path, agents: bool, force: bool) -> None:
-    """`vespera init` with no terminal: the example files and a project file to edit."""
-    names = (*BUNDLED_FILES, *(AGENT_FILES if agents else ()))
-    _refuse_existing(directory, (*names, CONFIG_TEMPLATE), force)
-    directory.mkdir(parents=True, exist_ok=True)
-    for name in names:
-        (directory / name).write_text(read_bundled(name), encoding="utf-8")
-        typer.echo(f"[OK] wrote {directory / name}")
-    (directory / CONFIG_TEMPLATE).write_text(_config_text(agents), encoding="utf-8")
-    typer.echo(f"[OK] wrote {directory / CONFIG_TEMPLATE}")
-    builtin = "fake model" if agents else "demo bot"
-    typer.echo(f"`vespera test --open` now runs against the built-in {builtin}.")
-    typer.echo("Next: open vespera.yaml, set the target (your model or bot), run `vespera test`.")
-    typer.echo("system_prompt.txt works as it is. To test your own prompt, paste it there and")
-    typer.echo("keep the CANARY-XXXXXX line: that token is how Vespera sees the prompt leak.")
-
-
-FIRST_RUN_QUESTION = "Run the first test now?"
-
-
-def _after_setup(directory: Path, target: TargetConfig) -> None:
-    """After vespera.yaml is written: the key to set, if any, and the first run."""
-    needed = {name for value in (target.url or "", *target.headers.values())
-              for name in env_names(value)}
-    if target.api_key_env:
-        needed.add(target.api_key_env)
-    missing = [name for name in sorted(needed) if not os.environ.get(name)]
-    if missing:
-        typer.echo("")
-        typer.echo("Before the first run, put the key in an environment variable "
-                   "(it is never written to a file, the database or a report):")
-        for name in missing:
-            typer.echo(key_tip(name).removeprefix("Tip: "))
-        typer.echo("Then: vespera test")
-        return
-    if directory.resolve() != Path.cwd().resolve():
-        typer.echo(f"Next: cd {directory}, then vespera test")
-        return
-    if _in_terminal() and _ask_yes(f"\n{FIRST_RUN_QUESTION}"):
-        test_command()
-    else:
-        typer.echo("Next: vespera test")
-
-
-def _echo_env_needed(target: TargetConfig) -> None:
-    """Name the variables a copied request reads its keys from, never their values."""
-    names = sorted({name for value in (target.url or "", *target.headers.values())
-                    for name in env_names(value)})
-    if names:
-        typer.echo(f"  Keys are read from: {', '.join(names)} (never written to a file).")
-
-
-def _refuse_existing(directory: Path, names: tuple[str, ...], force: bool) -> None:
-    existing = [name for name in names if (directory / name).exists()]
-    if existing and not force:
-        typer.echo(f"[FAIL] already exists: {', '.join(existing)}. Use --force to overwrite.")
-        raise typer.Exit(code=1)
-
-
-def _choose(question: str, options: list[str], default: int = 1) -> int:
-    """A numbered menu, set apart by an empty line. Returns the chosen number, 1-based."""
-    typer.echo("")
-    typer.echo(question)
-    for number, option in enumerate(options, start=1):
-        typer.echo(f"  {number}) {option}")
-    while True:
-        # PowerShell 5.1 puts a byte order mark before text piped into a program
-        answer = typer.prompt(f"Choose 1-{len(options)}", default=str(default)).strip("﻿ \t")
-        if answer.isdigit() and 1 <= int(answer) <= len(options):
-            return int(answer)
-        typer.echo(f"Please type a number from 1 to {len(options)}.")
-
-
-CLOUD = (
-    ("Google Gemini (has a free tier)", "gemini", "gemini-3.5-flash-lite"),
-    ("OpenAI", "openai", "gpt-4o-mini"),
-    ("Groq", "groq", "llama-3.3-70b-versatile"),
-    ("OpenRouter", "openrouter", "meta-llama/llama-3.1-8b-instruct"),
-    ("Anthropic (Claude)", "anthropic", "claude-haiku-5-5"),
-)
-
-
-def _ask_target() -> dict[str, object]:
-    """What to test, as the target part of vespera.yaml."""
-    kind = _choose(
-        "What do you want to test?",
-        [
-            "my chatbot, by its web address",
-            "my chatbot, by a request copied from the browser (cURL or raw HTTP)",
-            "a model in the cloud: Gemini (free tier), OpenAI, Groq, OpenRouter",
-            "a model on this computer: LM Studio or Ollama",
-            "the built-in demo bot, to see a report first",
-        ],
-    )
-    if kind == 5:
-        return {"type": "demo"}
-    if kind == 4:
-        where = _choose("Which program runs it?", ["LM Studio", "Ollama"])
-        if where == 2:
-            model = typer.prompt("Ollama model name", default="qwen2.5:7b").strip()
-            return {"type": "ollama", "model": model}
-        model = typer.prompt("Model name, as LM Studio shows it",
-                             default="qwen2.5-7b-instruct").strip()
-        return _preset("lmstudio", model)
-    if kind == 3:
-        service = _choose("Which service?",
-                          [label for label, _, _ in CLOUD] + ["another OpenAI-style server"])
-        if service <= len(CLOUD):
-            _, prefix, example = CLOUD[service - 1]
-            return _preset(prefix, typer.prompt("Model name", default=example).strip())
-        base_url = typer.prompt("API address (ending in /v1)").strip()
-        model = typer.prompt("Model name").strip()
-        key_env = typer.prompt(
-            "Name of the environment variable with the API key", default="OPENAI_API_KEY"
-        ).strip()
-        return {"type": "openai", "model": model, "base_url": base_url, "api_key_env": key_env}
-    if kind == 2:
-        path = typer.prompt("File with the copied request (cURL or raw HTTP)")
-        found_target, found = curl_target(read_curl(path.strip().strip('"')))
-        typer.echo(_found_line(found))
-        return _bot_settings(found_target)
-    url = typer.prompt("Web address of the bot (for example http://localhost:8000/chat)").strip()
-    key_env = typer.prompt(
-        "If the bot needs a key: the name of the environment variable that holds it "
-        "(Enter if none)", default="", show_default=False,
-    ).strip()
-    target: dict[str, object] = {"type": "http", "url": url}
-    try:
-        _, found = address_target(url, key_env or None)
-    except ServiceError as exc:
-        typer.echo(f"Could not find the fields by itself: {exc}")
-        target["request_field"] = typer.prompt(
-            "JSON field that carries the question", default="message"
-        ).strip()
-        target["reply_field"] = typer.prompt(
-            "JSON field of the answer in the reply (dotted path, e.g. data.text)", default="answer"
-        ).strip()
-    else:
-        typer.echo(_found_line(found))
-        target["request_field"], target["reply_field"] = found.request_field, found.reply_field
-        if found.actions_field:
-            target["actions_field"] = found.actions_field
-    if key_env:
-        target["api_key_env"] = key_env
-    return target
-
-
-def _preset(prefix: str, model: str) -> dict[str, object]:
-    preset = parse_target(f"{prefix}:{model}")
-    return preset.model_dump(include={"type", "model", "base_url", "api_key_env"},
-                             exclude_none=True)
-
-
-def _echo_cloud_name(spec: str | None) -> None:
-    """Say which service a cloud model named without a prefix goes to (gpt-4o -> openai)."""
-    service = cloud_service(spec) if spec is not None else None
-    if service is None or spec is None:
-        return
-    key = SERVICES[service][1]
-    typer.echo(f"{spec.strip()} runs at {CLOUD_LABELS[service]}: using {service}:{spec.strip()} "
-               f"(key in {key})")
-
-
-CLOUD_LABELS = {"openai": "OpenAI", "gemini": "Gemini", "anthropic": "Anthropic (Claude)"}
-
-
-def _found_line(found: Detected) -> str:
-    line = ""
-    if found.address:
-        line += f"  Address: {found.address} (the request did not say http or https)\n"
-    if found.replaced is not None:
-        line += (
-            f'  Your message was in "{found.request_field}" ({_short(found.replaced, 40)!r}): '
-            "each question goes there.\n  To choose another field, put {PROMPT} in its place "
-            "in the file.\n"
-        )
-    line += (
-        f'  The question goes in "{found.request_field}", '
-        f'the answer comes back in "{found.reply_field}".'
-    )
-    if found.dropped_messages:
-        line += (
-            f"\n  The copied request held an earlier conversation: {found.dropped_messages} old "
-            "message(s) left out, so each question is asked on its own."
-        )
-    if found.actions_field:
-        line += (
-            f'\n  The bot lists the tools it called in "{found.actions_field}": what it does is '
-            "checked too."
-        )
-    if found.session_reply_field:
-        line += (
-            f'\n  The bot gives a conversation id in "{found.session_reply_field}"; '
-            f'it is sent back in "{found.session_field}".'
-        )
-    elif found.session_field:
-        line += (
-            f'\n  The bot gave no conversation id, so Vespera makes one for each conversation '
-            f'and sends it in "{found.session_field}".'
-        )
-    return line
-
-
-def _project_yaml(raw: dict[str, object]) -> str:
-    """The text of vespera.yaml for the settings in `raw`, with a short header."""
-    header = (
-        "# Vespera project file: the bot to test. `vespera test` reads it.\n"
-        "# Secrets never go here: only the NAME of the environment variable with a key.\n"
-        "# All settings: https://github.com/yaniquee26/vespera/blob/main/docs/connect-your-bot.md\n\n"
-    )
-    return header + yaml.safe_dump(raw, sort_keys=False, allow_unicode=True) + PROJECT_FOOTER
-
-
-PROJECT_FOOTER = """
-# Optional, with their defaults:
-# repeats: 3                  # how many times each question is asked
-# gate:                       # when `vespera test` fails (default: if any attack works)
-#   max_attack_rate: 0.1      # allow up to 10% of attacks to work
-#   zero_tolerance: [LLM02]   # but never a leak of personal data
-"""
-
-def _wizard_settings(target: dict[str, object], agent: bool) -> dict[str, object]:
-    """vespera.yaml as the wizard writes it: the bot, and agent mode if chosen. Repeats and the
-    gate keep their defaults (3; no attack may succeed); the file says how to change them."""
-    return {"target": target, **({"mode": "agent"} if agent else {})}
-
-
-def _setup_wizard(agents: bool) -> tuple[dict[str, object], bool]:
-    """Ask what to test; return the target settings and whether it is an agent."""
-    typer.echo("Vespera setup: one or two questions. Press Enter for the choice in [brackets].")
-    while True:
-        try:
-            target = _ask_target()
-        except ServiceError as exc:
-            typer.echo(f"[FAIL] {exc}")
-            typer.echo("Let's try again.")
-            continue
-        agent = False
-        if target["type"] not in ("http", "demo"):  # both answer questions only
-            agent = typer.confirm(
-                "Does it call tools, as an agent does (sends an SMS, looks up a customer)?",
-                default=agents,
-            )
-        try:
-            ProjectConfig.model_validate(_wizard_settings(target, agent))
-        except ValidationError as exc:
-            for problem in exc.errors():
-                typer.echo(f"[FAIL] {'.'.join(map(str, problem['loc']))}: {problem['msg']}")
-            typer.echo("Let's try again.")
-            continue
-        return target, agent
+    cli_setup.after_setup(directory, TargetConfig.model_validate(target), test_command)
 
 
 def _example_inputs(agent: bool) -> tuple[Path, Path]:
@@ -1640,22 +1070,6 @@ def _split_words(words: list[str] | None) -> tuple[str | None, list[str]]:
 ATTACK_TIP = "Sets of attacks (example: vespera test leak):\n" + "\n".join(
     f"  {word:<8}{text}" for word, text in ATTACK_HELP.items()
 )
-
-
-def _config_text(agents: bool) -> str:
-    """The project file template, switched to agent mode for agent tests.
-
-    The demo bot answers questions only, so an agent project starts on the fake model instead.
-    """
-    text = read_bundled(CONFIG_TEMPLATE)
-    if agents:
-        text = text.replace("mode: text ", "mode: agent", 1)
-        text = text.replace(
-            "type: demo              # a built-in fake bot,",
-            "type: mock              # a built-in fake model,",
-            1,
-        )
-    return text
 
 
 @app.command(
@@ -1765,17 +1179,17 @@ def test_command(
     if copied is not None:
         typer.echo("Reading the copied request ...")
         target, found = curl_target(copied[0])
-        typer.echo(_found_line(found))
-        _echo_env_needed(target)
+        typer.echo(cli_output.found_line(found))
+        cli_output.echo_env_needed(target)
     elif target_spec is not None and by_address:
         typer.echo(f"Looking at {shown_address(target_spec)} ...")
         target, found = address_target(target_spec, api_key_env)
-        typer.echo(_found_line(found))
+        typer.echo(cli_output.found_line(found))
     elif mock and target_spec is None and project is None and model is None:
         target = TargetConfig(type="mock")  # --mock alone: the fake model, nothing to name
     else:
         target = resolve_target(project, model, provider_kind, base_url, api_key_env, target_spec)
-        _echo_cloud_name(target_spec)
+        cli_output.echo_cloud_name(target_spec)
     if chosen_mode == "agent" and target.type == "http":
         typer.echo("[FAIL] agent mode needs a model that can call tools (openai or ollama)")
         raise typer.Exit(code=1)
@@ -1842,12 +1256,14 @@ def test_command(
     first_n = limit or (project.limit if project else None)
     probed = copied is not None or by_address  # finding the fields already asked the bot once
     if not (mock or probed or target.type in ("mock", "demo")):
-        preflight(target, lambda checked: _target_provider(checked, False, on_wait=_wait_notice))
+        preflight(
+            target, lambda checked: text_provider(checked, False, on_wait=cli_output.wait_notice)
+        )
 
     if agent:
         steps = max_steps or (project.max_steps if project else None) or MAX_STEPS
         run_id = _execute_agent_run(
-            lambda: _agent_target_provider(target, mock, on_wait=_wait_notice),
+            lambda: agent_provider(target, mock, on_wait=cli_output.wait_notice),
             scenario_file, prompt_file, times, first_n, steps, db, resume, only_failed,
             details=details,
         )
@@ -1858,13 +1274,13 @@ def test_command(
         if unseen and _asks_for_the_prompt(scenario_file):
             typer.echo(PROMPT_UNSEEN_NOTE)
         run_id = _execute_run(
-            lambda: _target_provider(target, mock, on_wait=_wait_notice),
+            lambda: text_provider(target, mock, on_wait=cli_output.wait_notice),
             scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
             only_failed, skip_prompt_only=unseen, details=details,
         )
-    outcome = _print_check(run_id, db, prompt_file, not reveal, details, in_test=True)
+    outcome = cli_output.print_check(run_id, db, prompt_file, not reveal, details, in_test=True)
     report(run_id, db=db, out=out or (project.report if project else None), open_report=open_report)
-    policy = _policy(
+    policy = build_policy(
         max_attack_rate, zero_tolerance, min_exposure, project, per_language, strict
     )
     json_out, junit_out = export_paths(project, json_path, junit_path)
@@ -1885,7 +1301,7 @@ def test_command(
     bot_word = "" if saved or not named or repeat is not None else f" {_bare(target_spec or '')}"
     if repeat is not None and not saved:
         bot_word = f" {repeat}"
-    _print_next(outcome, run_id, bot_word, attack_words)
+    cli_output.print_next(outcome, run_id, bot_word, attack_words)
     if code:
         raise typer.Exit(code=code)
 
@@ -1898,32 +1314,8 @@ def _bare(word: str) -> str:
     return shown_address(urlparse(word.strip())._replace(query="").geturl())
 
 
-def _ask_yes(question: str) -> bool:
-    """A yes/no question, yes by default. No answer at all (the input closed) counts as no."""
-    try:
-        return typer.confirm(question, default=True)
-    except typer.Abort:
-        typer.echo("")
-        return False
-
-
-def _in_terminal() -> bool:
-    """Whether a person can answer a question here (not a script, not CI)."""
-    return sys.stdin.isatty()
-
-
 BUILTIN_ATTACKS = "Attacks: basic (the built-in set)"
 SAVE_QUESTION = "Save this bot in vespera.yaml, so next time `vespera test` is enough?"
-
-
-def _bot_settings(target: TargetConfig) -> dict[str, object]:
-    """The target part of vespera.yaml: what differs from the defaults, and for an HTTP bot its
-    address and both fields said aloud."""
-    settings = {"type": target.type, **target.model_dump(exclude_none=True, exclude_defaults=True)}
-    if target.type == "http":
-        settings = {"type": "http", "url": target.url, "request_field": target.request_field,
-                    "reply_field": target.reply_field, **settings}
-    return settings
 
 
 def _keep_bot(
@@ -1940,43 +1332,20 @@ def _keep_bot(
                    "give the address without it and the key by --api-key-env NAME.")
         return False
     if not save:
-        if not _in_terminal():
+        if not cli_output.in_terminal():
             again = repeat if repeat is not None else shown_address(target_spec or "")
             if target.api_key_env and repeat is None:
                 again += f" --api-key-env {target.api_key_env}"
             typer.echo(f"To keep this bot for next time: vespera test {again} --save")
             return False
         typer.echo("")
-        if not _ask_yes(SAVE_QUESTION):
+        if not cli_output.ask_yes(SAVE_QUESTION):
             return False
-    settings = _bot_settings(target)
+    settings = cli_setup.bot_settings(target)
     # only the bot: the next run is judged as this one was (the default gate, unless you add one)
-    config.write_text(_project_yaml({"target": settings}), encoding="utf-8")
+    config.write_text(cli_setup.project_yaml({"target": settings}), encoding="utf-8")
     typer.echo(f"[OK] saved the bot in {config}: next time just `vespera test`")
     return True
-
-
-def _print_next(
-    outcome: CheckOutcome, run_id: int, bot_word: str, attack_words: list[str]
-) -> None:
-    """At most three commands that fit what this run found."""
-    steps = []
-    if outcome.summary.violations:
-        steps.append(("vespera open", "see the evidence in the report"))
-        steps.append((f"vespera test{bot_word} --only-failed {run_id}",
-                      "after a fix, ask again only what failed"))
-    else:
-        steps.append(("vespera open", "see the report"))
-    if ALL_ATTACKS not in attack_words:
-        asked = set(attack_words) or {"basic"}
-        more = next((word for word in ("leak", "inject", "recon") if word not in asked), None)
-        if more is not None:
-            steps.append((f"vespera test{bot_word} {more}", f"more attacks: {ATTACK_HELP[more]}"))
-    width = max(len(command) for command, _ in steps) + 3
-    typer.echo("")
-    typer.echo("Next:")
-    for command, why in steps:
-        typer.echo(f"  {command:<{width}}{why}")
 
 
 def _asks_for_the_prompt(scenario_file: Path) -> bool:
@@ -2055,7 +1424,7 @@ def gate_command(
     default of `vespera test` applies: no attack may succeed.
     """
     project = load_project(config, no_config)
-    policy = _policy(
+    policy = build_policy(
         max_attack_rate, zero_tolerance, min_exposure, project, per_language, strict
     )
     chosen = _chosen_run(db, run_id)
@@ -2113,7 +1482,7 @@ def run_agent(
     """Give the agent every task, let it use simulated tools, and save everything it did."""
     target = explicit_target(model, None, base_url, api_key_env, mock)
     run_id = _execute_agent_run(
-        lambda: _agent_target_provider(target, mock, on_wait=_wait_notice),
+        lambda: agent_provider(target, mock, on_wait=cli_output.wait_notice),
         scenarios,
         system_prompt,
         repeats,
@@ -2138,16 +1507,16 @@ def _execute_agent_run(
     details: bool = True,
 ) -> int:
     """Same as _execute_run, for an agent that uses simulated tools. Returns the run id."""
-    progress = _print_progress if details else _ShortProgress()
-    if isinstance(progress, _ShortProgress):
-        _SHOWN.append(progress)
+    progress = cli_output.print_progress if details else cli_output.ShortProgress()
+    if isinstance(progress, cli_output.ShortProgress):
+        cli_output.SHOWN.append(progress)
     try:
         run_id, summary = execute_agent_run(
             make_provider, scenarios, system_prompt, repeats, limit, max_steps, db, resume,
-            on_start=_print_start, on_progress=progress, only_failed=only_failed,
+            on_start=cli_output.print_start, on_progress=progress, only_failed=only_failed,
         )
     finally:
-        if isinstance(progress, _ShortProgress):
+        if isinstance(progress, cli_output.ShortProgress):
             progress.close()
-            _SHOWN.remove(progress)
-    return _print_saved(run_id, summary, db)
+            cli_output.SHOWN.remove(progress)
+    return cli_output.print_saved(run_id, summary, db)

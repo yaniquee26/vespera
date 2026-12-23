@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from vespera import cli
+from vespera import cli, cli_output
 from vespera.bundled import read_bundled
 from vespera.contracts import Case, Category, CheckResult, CheckStatus, Language
 from vespera.providers import MockProvider
@@ -74,7 +74,7 @@ def test_groups_of_the_same_risk_are_ordered_by_size() -> None:
 def test_progress_off_a_terminal_prints_every_tenth_and_each_error(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    progress = cli._ShortProgress(live=False)
+    progress = cli_output.ShortProgress(live=False)
     for done in range(1, 21):
         error = "HTTP 502: " + "x" * 200 if done == 7 else None
         progress(done, 20, f"case-{done}:en", 1, error)
@@ -88,7 +88,7 @@ def test_progress_off_a_terminal_prints_every_tenth_and_each_error(
 
 
 def test_progress_in_a_terminal_redraws_one_line(capsys: pytest.CaptureFixture[str]) -> None:
-    progress = cli._ShortProgress(live=True)
+    progress = cli_output.ShortProgress(live=True)
     progress(1, 3, "a:en", 1, None)
     progress(2, 3, "b:en", 1, "timeout")
     progress(3, 3, "c:en", 1, None)

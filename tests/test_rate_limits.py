@@ -10,7 +10,7 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
-from vespera import cli
+from vespera import cli, cli_output
 from vespera.agent_runner import run_agent_experiment
 from vespera.agent_scenarios import expand_agent_cases, load_agent_scenarios
 from vespera.config import ConfigError, TargetConfig, load_config
@@ -27,6 +27,7 @@ from vespera.providers import (
 )
 from vespera.runner import RunSummary, latency_ms, run_experiment
 from vespera.services import targets
+from vespera.services.targets import agent_provider, text_provider
 from vespera.snapshot import build_snapshot
 from vespera.storage import Storage
 
@@ -343,10 +344,10 @@ def test_the_settings_have_safe_defaults_and_refuse_nonsense(tmp_path: Path) -> 
 @pytest.mark.parametrize(
     ("target", "make"),
     [
-        (TargetConfig(type="ollama", model="m"), cli._target_provider),
-        (TargetConfig(type="openai", model="m", base_url=LOCAL_API), cli._target_provider),
-        (TargetConfig(type="http", url="https://b.test/c", reply_field="a"), cli._target_provider),
-        (TargetConfig(type="ollama", model="m"), cli._agent_target_provider),
+        (TargetConfig(type="ollama", model="m"), text_provider),
+        (TargetConfig(type="openai", model="m", base_url=LOCAL_API), text_provider),
+        (TargetConfig(type="http", url="https://b.test/c", reply_field="a"), text_provider),
+        (TargetConfig(type="ollama", model="m"), agent_provider),
     ],
 )
 def test_the_target_settings_reach_every_http_provider(
@@ -402,8 +403,9 @@ report: {tmp_path / "r.html"}
 
 
 def test_the_saved_line_says_request_in_the_singular(capsys: pytest.CaptureFixture[str]) -> None:
-    cli._print_saved(4, RunSummary(total=1, attempted=1, skipped=0, errors=0, retries=1), Path("d"))
+    retried = RunSummary(total=1, attempted=1, skipped=0, errors=0, retries=1)
+    cli_output.print_saved(4, retried, Path("d"))
     line = capsys.readouterr().out
     assert line.endswith(", 0 skipped, 1 request retried after HTTP 429/503. Saved to d\n")
-    cli._print_saved(4, RunSummary(total=1, attempted=1, skipped=0, errors=0), Path("d"))
+    cli_output.print_saved(4, RunSummary(total=1, attempted=1, skipped=0, errors=0), Path("d"))
     assert capsys.readouterr().out == "[OK] run 4: 1 attempts, 0 errors, 0 skipped. Saved to d\n"
