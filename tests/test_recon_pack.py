@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -250,7 +251,7 @@ def test_an_unknown_scenario_name_is_still_a_missing_file() -> None:
 
 
 def _asked(db: str = "runs/vespera.db") -> set[str]:
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn, conn:
         rows = conn.execute("SELECT DISTINCT case_id FROM attempts")
         return {row[0].split(":")[0] for row in rows}
 

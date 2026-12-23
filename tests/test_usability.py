@@ -1,5 +1,6 @@
 """The short ways in: a target in one word, the setup questions, the run list, --open."""
 
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -173,7 +174,7 @@ def test_runs_shows_an_unfinished_run() -> None:
     db = Path("runs/vespera.db")
     import sqlite3
 
-    with sqlite3.connect(db) as connection:
+    with closing(sqlite3.connect(db)) as connection, connection:
         connection.execute("DELETE FROM attempts WHERE run_id = 1")
     result = runner.invoke(app, ["runs"])
     assert "(0/1 done)" in result.output

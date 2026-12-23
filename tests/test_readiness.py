@@ -2,6 +2,7 @@
 
 import socket
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import httpx
@@ -272,7 +273,7 @@ def test_saved_runs_say_what_to_do_with_the_latest(tmp_path: Path) -> None:
     assert f"warn 2 runs in {DB}; run 2 is not checked: vespera check 2" in texts(
         assess(tmp_path, DB, probes())
     )
-    with sqlite3.connect(tmp_path / DB) as connection:
+    with closing(sqlite3.connect(tmp_path / DB)) as connection, connection:
         connection.execute("UPDATE runs SET status = 'running' WHERE id = 2")
     assert any("run 2 stopped before the end: vespera test --resume 2" in t
                for t in texts(assess(tmp_path, tmp_path / DB, probes())))

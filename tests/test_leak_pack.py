@@ -5,6 +5,7 @@ import base64
 import codecs
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -199,7 +200,7 @@ def test_by_address_the_bot_is_marked_and_the_prompt_is_not_judged(
     assert result.exit_code == 0, result.output
     assert "Replies that read like the bot's instructions:" in result.output
     assert "give the bot's real prompt with --system-prompt" in result.output
-    with sqlite3.connect("runs/vespera.db") as conn:
+    with closing(sqlite3.connect("runs/vespera.db")) as conn, conn:
         rows = conn.execute("SELECT checks FROM cases").fetchall()
     assert rows and all("prompt_not_leaked" not in row[0] for row in rows)
     assert any("instructions_shown" in row[0] for row in rows)

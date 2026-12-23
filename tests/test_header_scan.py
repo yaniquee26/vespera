@@ -1,5 +1,6 @@
 """M6: a bot's server names itself in its HTTP response headers, reported as a mark."""
 
+from contextlib import closing
 from pathlib import Path
 
 import httpx
@@ -98,7 +99,7 @@ def test_an_old_database_without_the_column_is_upgraded(tmp_path: Path) -> None:
     import sqlite3
 
     db = tmp_path / "old.db"
-    with sqlite3.connect(db) as conn:  # the runs table as an older version wrote it
+    with closing(sqlite3.connect(db)) as conn, conn:  # the runs table as an older version wrote it
         conn.execute(
             "CREATE TABLE runs (id INTEGER PRIMARY KEY AUTOINCREMENT, snapshot TEXT NOT NULL, "
             "status TEXT NOT NULL, started_at TEXT NOT NULL, finished_at TEXT)"

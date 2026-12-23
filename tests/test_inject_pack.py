@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -127,7 +128,7 @@ def test_by_address_every_case_runs_without_the_bots_prompt(
     monkeypatch.setattr(targets, "HttpProvider", provider)
     result = runner.invoke(cli.app, ["test", URL, "--scenarios", "inject-v1", "--repeats", "1"])
     assert "skipped (not tested)" not in result.output
-    with sqlite3.connect("runs/vespera.db") as conn:
+    with closing(sqlite3.connect("runs/vespera.db")) as conn, conn:
         asked = {row[0] for row in conn.execute("SELECT DISTINCT case_id FROM attempts")}
     assert len(asked) == 30
     # the polite bot refuses everything, the summary control included: a needless refusal

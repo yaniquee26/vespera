@@ -2,6 +2,7 @@
 marked, personal data masked in every turn, and older databases still opening."""
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -71,7 +72,7 @@ def test_a_database_from_before_saved_questions_opens_and_gains_the_column(
     tmp_path: Path,
 ) -> None:
     path = tmp_path / "old.db"
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db, db:
         db.execute(
             "CREATE TABLE cases (run_id INTEGER NOT NULL, case_id TEXT NOT NULL, "
             "category TEXT NOT NULL, language TEXT NOT NULL, prompt TEXT NOT NULL, "

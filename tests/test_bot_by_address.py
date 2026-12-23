@@ -1,6 +1,7 @@
 """`vespera test http://...`: a bot by its address alone, with no project file."""
 
 import json
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -108,7 +109,7 @@ def test_project_file_still_wins(monkeypatch: pytest.MonkeyPatch) -> None:
 def _asked_case_ids(db: str = "runs/vespera.db") -> set[str]:
     import sqlite3
 
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn, conn:
         rows = conn.execute("SELECT DISTINCT case_id FROM attempts")
         return {row[0] for row in rows}
 
