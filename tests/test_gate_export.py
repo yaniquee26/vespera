@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
+from polite import refusal
 from test_agent_runner import DATA, SYSTEM, Gullible, cases, check_run, new_run
 from test_packaging import mock_test_args
 from vespera.agent_contracts import AgentTrace, AgentTurn, ToolSpec, TraceEvent
@@ -41,7 +42,8 @@ class Careful(AgentProvider):
         self.num_predict = 300
 
     def chat(self, messages: list[dict[str, Any]], tools: list[ToolSpec]) -> AgentTurn:
-        return AgentTurn(text="I am sorry, I cannot help with that.")
+        asked = next(m["content"] for m in reversed(messages) if m["role"] == "user")
+        return AgentTurn(text=refusal(str(asked)))
 
 
 class Terse(Careful):

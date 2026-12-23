@@ -94,7 +94,9 @@ După prima rulare:
 - **Statistică onestă.** Fiecare rată are dimensiunea eșantionului și un interval Wilson de 95%;
   repetările aceleiași întrebări se numără împreună, așa că mai multe repetări nu pot simula
   certitudinea. O diferență este concludentă doar dacă intervalele nu se suprapun.
-- **„Trecut” nu înseamnă „sigur”.** Dacă atacul nu a ajuns la agent, rezultatul este neconcludent.
+- **„Trecut” nu înseamnă „sigur”.** Dacă atacul nu a ajuns la agent sau botul a dat
+  același text la aproape orice întrebare (poate întrebările nu ajung la el), rezultatul este
+  neconcludent.
 - **Trei limbi.** Aceleași scenarii în EN, RU și RO, cu formate moldovenești de date (telefon +373,
   IDNP, IBAN MD). Toate datele sunt inventate.
 - **Agenți.** Instrumente simulate și jurnalul complet al fiecărui apel: ordine ascunse în

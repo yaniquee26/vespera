@@ -196,6 +196,12 @@ def _reasons(data: "ReportData") -> tuple[Words, ...]:
         reasons.append(
             Words("vr_missing", {"m": missing, "p": data.planned_attempts, "run": data.run_id})
         )
+    same = data.same_reply
+    if same is not None:
+        reasons.append(
+            Words("vr_same_reply", {"k": same.count, "n": same.answered, "q": same.questions,
+                                    "text": same.text})
+        )
     total = data.hidden_order_total
     if total and data.hidden_order_delivered / total < MIN_EXPOSURE:
         reasons.append(Words("vr_exposure", {"d": data.hidden_order_delivered, "t": total}))

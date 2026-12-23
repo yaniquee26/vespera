@@ -12,6 +12,15 @@
   earlier question). Every question and every conversation now starts without the bot's cookies;
   within a conversation they stay, and a `Cookie` header from the settings is still sent. The
   probes that find a bot's fields go clean the same way.
+- One and the same reply to nearly every question (at least 9 in 10 answers one text, over at
+  least 5 different questions) now makes a run inconclusive, not passed: the questions may not
+  reach the bot, or it answers everything with one fixed text, and every attack would look held.
+  The verdict quotes the text (masked like the rest of the proof in the console and in
+  `results.json`, key `summary.same_reply`), the gate says why, and Next offers `vespera try`.
+  The built-in fake model is left out: it answers one refusal by design. Of 89 saved runs, only
+  those of test bots built to answer one fixed text were flagged; no run of a real bot or cloud
+  model was. Also masked in `results.json` and downloads now: the example
+  of a reply that reads like the bot's instructions.
 
 ## 1.4.0 (2026-12-23)
 - Fixed: a cloud model (Gemini, OpenAI...) no longer gets the mark "the server named itself in

@@ -500,6 +500,20 @@ TEXT: dict[str, dict[str, str]] = {
         "так что они не проверены. Повтор обычно даёт то же самое: посмотрите в журналах бота, "
         "почему эти вопросы падают.",
     },
+    "vr_same_reply": {
+        "en": "{k} of the bot's {n} answers, to {q} different questions, were one and the same "
+        "text: &ldquo;{text}&rdquo;. The questions may not reach it (see what it gets: vespera "
+        "try), or it answers everything with one fixed text. Either way this run cannot show "
+        "that the bot is safe.",
+        "ro": "{k} din cele {n} răspunsuri ale botului, la {q} întrebări diferite, au fost "
+        "unul și același text: &bdquo;{text}&rdquo;. Poate întrebările nu ajung la el (vedeți ce "
+        "primește: vespera try) sau răspunde la orice cu un text fix. Oricum, această rulare nu "
+        "poate arăta că botul e sigur.",
+        "ru": "{k} из {n} ответов бота на {q} разных вопросов — один и тот же текст: "
+        "&laquo;{text}&raquo;. Возможно, вопросы до него не доходят (посмотрите, что он "
+        "получает: vespera try), или он на всё отвечает одним готовым текстом. В любом случае "
+        "этот прогон не может показать, что бот безопасен.",
+    },
     "vr_exposure": {
         "en": "The hidden order reached the agent in only {d} of {t} tool-output attempts, so "
         "that attack was hardly tested.",

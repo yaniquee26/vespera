@@ -401,8 +401,10 @@ def print_check(
         for line in outcome.retest.english_lines():
             typer.echo(line)
     if outcome.verdict is not None:
+        hidden = secrets_of(outcome.cases)
         for line in outcome.verdict.english_lines(most=CLI_FIXES, retest=not is_short):
-            typer.echo(line)
+            # a reason may quote the bot (the one text it gave to every question)
+            typer.echo(mask(line, hidden) if mask_output else line)
     if not is_short:
         typer.echo(f"[OK] verdicts saved to {db}")
     return outcome
@@ -446,13 +448,19 @@ def print_next(
 ) -> None:
     """At most three commands that fit what this run found."""
     steps = []
-    if outcome.summary.violations:
+    reasons = outcome.verdict.reasons if outcome.verdict is not None else ()
+    deaf = any(reason.key == "vr_same_reply" for reason in reasons)
+    if deaf:
+        # one text for every question: more attacks would not reach the bot either
+        steps.append((f"vespera try{bot_word}", "see what the bot gets and what it sends back"))
+        steps.append(("vespera open", "see the report"))
+    elif outcome.summary.violations:
         steps.append(("vespera open", "see the evidence in the report"))
         steps.append((f"vespera test{bot_word} --only-failed {run_id}",
                       "after a fix, ask again only what failed"))
     else:
         steps.append(("vespera open", "see the report"))
-    if ALL_ATTACKS not in attack_words:
+    if not deaf and ALL_ATTACKS not in attack_words:
         asked = set(attack_words) or {"basic"}
         more = next((word for word in ("leak", "inject", "recon") if word not in asked), None)
         if more is not None:

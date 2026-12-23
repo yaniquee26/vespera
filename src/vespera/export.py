@@ -110,7 +110,13 @@ def mask_report(data: ReportData, secrets: list[str] | None = None) -> ReportDat
         replace(finding, evidence=[hide(item) for item in finding.evidence])
         for finding in data.findings
     ]
-    return replace(data, findings=findings)
+    same = data.same_reply
+    return replace(
+        data,
+        findings=findings,
+        instructions_example=mask(data.instructions_example, secrets),
+        same_reply=None if same is None else replace(same, text=mask(same.text, secrets)),
+    )
 
 
 def _rate(rate: Rate) -> dict[str, Any]:
@@ -205,6 +211,12 @@ def build_results(
             "replies_checked_for_instructions": data.instructions_asked,
             "replies_like_instructions": data.instructions_shown,
             "bot_error_replies": data.bot_error_replies,
+            "same_reply": None if data.same_reply is None else {
+                "answers": data.same_reply.count,
+                "of": data.same_reply.answered,
+                "questions": data.same_reply.questions,
+                "text": clean(data.same_reply.text),
+            },
             "server_headers": [
                 {"name": name, "value": value} for name, value in data.server_headers
             ],

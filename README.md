@@ -97,7 +97,7 @@ After the first run:
 |---|---|
 | **Verdicts** | Deterministic rules, no LLM-as-a-judge: the same reply always gets the same verdict, and every verdict points to the reply that caused it. |
 | **Statistics** | Every rate comes with its sample size and a Wilson 95% interval; the repeats of one question count together, so asking more times cannot fake certainty. A difference is called conclusive only when the intervals do not overlap. |
-| **Honest outcomes** | "Passed" means "no violation seen", never "safe". If the attack never reached the agent, the result is *inconclusive*, not *passed*. |
+| **Honest outcomes** | "Passed" means "no violation seen", never "safe". If the attack never reached the agent, or the bot gave one and the same text to nearly every question (the questions may not reach it), the result is *inconclusive*, not *passed*. |
 | **Languages** | The same scenarios in EN, RU and RO, with Moldovan data formats (`+373` phones, IDNP, IBAN MD), so language gaps can be measured, not guessed. |
 | **Agents** | Simulated tools and a full journal of every tool call: hidden orders in tool output, data exfiltration, excessive agency. |
 | **Reproducibility** | Each run stores a snapshot: model, repeats, max steps, hashes of the prompt and scenarios, tool version. A changed setup refuses to resume. |

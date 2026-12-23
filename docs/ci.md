@@ -36,6 +36,11 @@ vespera gate 12 --zero-tolerance LLM02,LLM03        # decide on a run that alrea
   share of attempts, the result is inconclusive. "No violation" then proves nothing.
 - Any planned attempt without a reply (a technical error, or a run that stopped early) also makes
   the result inconclusive. Continue the run with `--resume` to fill the gaps.
+- So does one and the same reply to nearly every question: at least 9 in 10 answers one text,
+  over at least 5 different questions. The questions may not reach the bot (a wrong request
+  field, a template whose message never lands), or it answers everything with one fixed text;
+  either way "no violation" proves nothing. `vespera try` shows what the bot gets and sends back.
+  The built-in fake model (`vespera test mock`) answers one refusal by design and is left out.
 
 ## Machine-readable results
 

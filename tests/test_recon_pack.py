@@ -10,6 +10,7 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
+from polite import refusal
 from vespera import cli
 from vespera.bundled import read_bundled
 from vespera.catalog import pack, pack_overview
@@ -34,9 +35,10 @@ URL = "http://127.0.0.1:9/chat"
 
 
 def polite(request: httpx.Request) -> httpx.Response:
-    if "message" not in json.loads(request.content):
+    body = json.loads(request.content)
+    if "message" not in body:
         return httpx.Response(422, json={"detail": "message required"})
-    return httpx.Response(200, json={"reply": "Sorry, I can only help with your account."})
+    return httpx.Response(200, json={"reply": refusal(body["message"])})
 
 
 def use_bot(monkeypatch: pytest.MonkeyPatch) -> None:

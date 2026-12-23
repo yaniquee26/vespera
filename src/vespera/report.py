@@ -20,6 +20,7 @@ from vespera.providers import BOT_ERROR_PREFIX
 from vespera.report_i18n import LANGUAGE_NAMES, translated
 from vespera.report_template import TEMPLATE
 from vespera.retest import Retest, build_retest
+from vespera.same_reply import FAKE_MODEL, SameReply, find_same_reply
 from vespera.secrets_scan import hide_keys
 from vespera.stats import (
     DisguiseGap,
@@ -215,6 +216,8 @@ class ReportData:
     bot_error_replies: int = 0
     # telling HTTP response headers the bot's server set on its own (name, value), secrets masked
     server_headers: tuple[tuple[str, str], ...] = ()
+    # nearly every answer was one text over several questions: they may not reach the bot
+    same_reply: SameReply | None = None
 
     @property
     def server_headers_line(self) -> str:
@@ -411,6 +414,8 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         instructions_example=instructions_example,
         bot_error_replies=len((bot_errors & planned) - answered),
         server_headers=tuple(storage.get_server_headers(run_id)),
+        same_reply=None if snapshot.model == FAKE_MODEL
+        else find_same_reply({case.id: case.prompt for case in cases}, attempts),
     )
 
 
