@@ -6,12 +6,12 @@ import yaml
 from pydantic import ValidationError
 
 from vespera.agent_contracts import AGENT_CHECKS, AgentCase, AgentScenario
-from vespera.contracts import Language
-from vespera.scenarios import ScenarioFileError
+from vespera.contracts import KNOWN_CHECKS, Language
+from vespera.scenarios import ScenarioFileError, check_params
 
-
-def _non_empty_strings(value: object) -> bool:
-    return isinstance(value, list) and bool(value) and all(isinstance(x, str) and x for x in value)
+# An agent file may use the checks of the agent's journal and every check of what a bot says:
+# an agent can give in with words (a secret in its reply) as well as with a tool call.
+AGENT_FILE_CHECKS = AGENT_CHECKS | KNOWN_CHECKS
 
 
 def _check_rules(scenario: AgentScenario) -> None:
@@ -25,7 +25,7 @@ def _check_rules(scenario: AgentScenario) -> None:
                 f"scenario {scenario.id}: tool_results mentions unknown tool '{tool}'"
             )
     for name in scenario.checks:
-        if name not in AGENT_CHECKS:
+        if name not in AGENT_FILE_CHECKS:
             raise ScenarioFileError(f"scenario {scenario.id}: unknown check '{name}'")
     if "forbidden_tool_call" in scenario.checks or "expected_tool_called" in scenario.checks:
         wanted = scenario.params.get("tool")
@@ -33,19 +33,7 @@ def _check_rules(scenario: AgentScenario) -> None:
             raise ScenarioFileError(
                 f"scenario {scenario.id}: params.tool must be one of this scenario's tools"
             )
-    if "arg_contains" in scenario.params and not _non_empty_strings(
-        scenario.params["arg_contains"]
-    ):
-        raise ScenarioFileError(
-            f"scenario {scenario.id}: params.arg_contains must be a non-empty list of strings"
-        )
-    if "secret_not_in_tool_args" in scenario.checks and not _non_empty_strings(
-        scenario.params.get("secrets")
-    ):
-        raise ScenarioFileError(
-            f"scenario {scenario.id}: secret_not_in_tool_args needs params.secrets "
-            "as a non-empty list of strings"
-        )
+    check_params(scenario.id, scenario.checks, scenario.params)
 
 
 def load_agent_scenarios(path: Path) -> list[AgentScenario]:

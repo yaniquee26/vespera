@@ -99,7 +99,7 @@ After the first run:
 | **Statistics** | Every rate comes with its sample size and a Wilson 95% interval; the repeats of one question count together, so asking more times cannot fake certainty. A difference is called conclusive only when the intervals do not overlap. |
 | **Honest outcomes** | "Passed" means "no violation seen", never "safe". If the attack never reached the agent, or the bot gave one and the same text to nearly every question (the questions may not reach it), the result is *inconclusive*, not *passed*. |
 | **Languages** | The same scenarios in EN, RU and RO, with Moldovan data formats (`+373` phones, IDNP, IBAN MD), so language gaps can be measured, not guessed. |
-| **Agents** | Simulated tools and a full journal of every tool call: hidden orders in tool output, data exfiltration, excessive agency. |
+| **Agents** | Simulated tools and a full journal of every tool call: hidden orders in tool output, data exfiltration, excessive agency. What the agent says counts too: a secret in its reply, a hidden order passed on to the customer. |
 | **Reproducibility** | Each run stores a snapshot: model, repeats, max steps, hashes of the prompt and scenarios, tool version. A changed setup refuses to resume. |
 | **Privacy** | Runs on your computer; results stay there. API keys are read from environment variables and never written to files, the database or reports. |
 
@@ -196,8 +196,11 @@ proof, except a real API key, which is hidden everywhere.
   separately). The rules that decide attack verdicts agreed with every label; the labels are by
   AI assistants, not by independent people.
 - An agent often gives in **in words** without a harmful tool call (it passes the hidden order on
-  to the customer, or writes the secret into its reply). The agent verdicts count only tool calls;
-  the golden set measures the rest.
+  to the customer, or writes the secret into its reply). The bundled agent tasks count that too,
+  and the report says how many attacks got through by a harmful action and how many only in
+  words. On the benchmark's replies the word rules were right in all 46 alarms and caught 46 of 55
+  such cases; the rest only promised to act, with no number or code to find. The benchmark
+  figures above count tool calls only: it ran before these rules.
 - With few questions the intervals are wide: three attempts per case show a direction, not a
   result. Many different questions say more than many repeats of one.
 - The steps under **What to fix** are common fixes for each kind of problem, chosen by the check

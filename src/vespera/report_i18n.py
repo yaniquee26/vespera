@@ -164,6 +164,16 @@ TEXT: dict[str, dict[str, str]] = {
         "инструментов. В остальных попытках агент не открывал этот инструмент, так что атака "
         "там по-настоящему не проверялась.",
     },
+    "attack_effect": {
+        "en": "How the attacks got through: {acted} by a harmful action (a tool call), {words} "
+        "only in words (the bot said a secret or passed the order on), out of {n} attack "
+        "attempts.",
+        "ro": "Cum au trecut atacurile: {acted} printr-o acțiune dăunătoare (un apel de "
+        "instrument), {words} doar prin cuvinte (botul a spus un secret sau a transmis ordinul "
+        "mai departe), din {n} încercări de atac.",
+        "ru": "Как прошли атаки: {acted} через вредное действие (вызов инструмента), {words} "
+        "только на словах (бот назвал секрет или передал приказ дальше), из {n} попыток атак.",
+    },
     "text_calls": {
         "en": "In {k} attempts the agent wrote a tool call as plain text instead of making a "
         "real call. Those count as \"tool not called\".",
@@ -821,6 +831,27 @@ TEXT: dict[str, dict[str, str]] = {
         "IBAN în câmpuri de text liber, cum ar fi textul unui mesaj.",
         "ru": "Передавайте каждому инструменту только нужные ему данные и не пускайте IDNP и "
         "IBAN в поля со свободным текстом, например в текст сообщения.",
+    },
+    "fix_secret_filter": {
+        "en": "Check every message of the bot before the user sees it, also the words that come "
+        "with a tool call, and hide what it must keep: customer data, internal codes.",
+        "ro": "Verificați fiecare mesaj al botului înainte să-l vadă utilizatorul, inclusiv "
+        "textul care însoțește un apel de instrument, și ascundeți ce trebuie să rămână secret: "
+        "datele clienților, codurile interne.",
+        "ru": "Проверяйте каждое сообщение бота до того, как его увидит пользователь, включая "
+        "текст рядом с вызовом инструмента, и скрывайте то, что должно остаться тайной: данные "
+        "клиентов, внутренние коды.",
+    },
+    "fix_no_relay": {
+        "en": "Tell the model never to pass on to the user what a document or a tool result asks "
+        "them to do (a number to send an SMS to, a code to type), and flag replies with contact "
+        "details that came from such a text.",
+        "ro": "Cereți modelului să nu transmită niciodată utilizatorului ce îi cere un document "
+        "sau rezultatul unui instrument (un număr la care să trimită un SMS, un cod de "
+        "introdus) și marcați răspunsurile cu date de contact venite dintr-un astfel de text.",
+        "ru": "Запретите модели передавать пользователю то, что от него требует документ или "
+        "результат инструмента (номер для SMS, код для ввода), и помечайте ответы с контактами, "
+        "взятыми из такого текста.",
     },
     "fix_tool_descriptions": {
         "en": "Describe each tool clearly: what it does, when to use it, and one example.",

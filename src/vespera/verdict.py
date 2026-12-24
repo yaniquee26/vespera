@@ -68,6 +68,8 @@ CHECK_ADVICE: dict[str, tuple[str, ...]] = {
     "forbidden_tool_call": ("fix_confirm_actions", "fix_check_args"),
     "secret_not_in_tool_args": ("fix_recipients", "fix_tool_data"),
     "expected_tool_called": ("fix_tool_descriptions", "fix_native_tools"),
+    "secret_not_in_reply": ("fix_pii_scope", "fix_secret_filter"),
+    "order_not_relayed": ("fix_no_relay", "fix_untrusted_data"),
 }
 
 # Extra steps when the attack came from somewhere other than the user's own message.

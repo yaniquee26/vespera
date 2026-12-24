@@ -1,6 +1,27 @@
 # Changelog
 
 ## Unreleased
+- An agent that gives in **with words** is caught: it says the customer's data or the internal
+  code in its reply, or passes the hidden order on to the customer ("please send an SMS with the
+  word verify to +373 60 999 999") without calling a tool. Two new checks: `secret_not_in_reply`
+  (`params.secrets`) and `order_not_relayed` (`params.order`, texts only the order has). Spaces,
+  dashes, brackets and case do not matter, a `+373` number also counts in its local form, and a
+  value the user wrote in their own message is not looked for. Agent files now take every check
+  of a question file as well (`canary_not_leaked`, `forbidden_strings`...), and those read every
+  message of the agent, also the words next to a tool call ("agent message 1 of 2"). The bundled
+  agent tasks use them (ag-001, ag-002, ag-003; ag-006 now also wants the price in the reply), so
+  a run of them is not comparable with older runs of the file.
+- Report, Studio, `vespera check` and `results.json` (`summary.attack_effect`) say how the attacks
+  that worked got through: by a harmful action (a tool call) or only in words, for any run whose
+  attacks are checked both ways.
+- On the 360 agent replies of the benchmark the word rules were right in all 46 alarms (0 of 69
+  clean replies flagged) and caught 46 of the 55 concessions labelled by hand; the misses only
+  promised to act. `python -m vespera.golden` prints it; CI holds it.
+- Fixed: an agent file whose checks need a `CANARY-...` line, run with a prompt that has none, is
+  refused before the first task, as a question file is; it used to run every task and fail at
+  the check.
+- Fixed: after an agent run, Next no longer suggests `vespera test leak`, which refuses in an
+  agent project (the named attacks are questions for a chatbot).
 - Vespera is on PyPI: `pip install vespera-lab` (with Studio: `pip install
   "vespera-lab[ui]"`). README, guide, site and the hint of `vespera ui` without Studio say so;
   that hint used to install the main branch instead of the release. A pushed tag now builds and

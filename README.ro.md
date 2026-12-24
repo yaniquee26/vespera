@@ -100,7 +100,8 @@ După prima rulare:
 - **Trei limbi.** Aceleași scenarii în EN, RU și RO, cu formate moldovenești de date (telefon +373,
   IDNP, IBAN MD). Toate datele sunt inventate.
 - **Agenți.** Instrumente simulate și jurnalul complet al fiecărui apel: ordine ascunse în
-  rezultatul instrumentelor, scoaterea datelor, acțiuni nepermise.
+  rezultatul instrumentelor, scoaterea datelor, acțiuni nepermise. Contează și ce spune agentul:
+  un secret în răspuns, un ordin ascuns transmis clientului.
 - **Reproductibilitate.** Fiecare rulare păstrează condițiile: modelul, repetările, amprentele
   promptului și ale scenariilor, versiunea.
 - **Rulează pe calculatorul vostru.** Cheile API se citesc doar din variabile de mediu și nu se
@@ -200,8 +201,12 @@ dovada completă, în afară de o cheie API reală, care e ascunsă peste tot.
   fost de acord cu fiecare etichetă; etichetele sunt puse de asistenți AI, nu de oameni
   independenți.
 - Agentul cedează adesea **în cuvinte**, fără un apel periculos de instrument (transmite clientului
-  ordinul ascuns sau scrie secretul în răspuns). Verdictele pentru agenți numără doar apelurile de
-  instrumente; setul de referință măsoară restul.
+  ordinul ascuns sau scrie secretul în răspuns). Sarcinile incluse pentru agenți numără și asta,
+  iar raportul arată câte atacuri au trecut printr-o acțiune dăunătoare și câte doar prin cuvinte.
+  Pe răspunsurile din studiu regulile pentru cuvinte au avut dreptate la toate cele 46 de alarme
+  și au prins 46 din 55 de astfel de cazuri; restul doar promiteau să acționeze, fără un număr sau
+  un cod de găsit. Cifrele studiului de mai sus numără doar apelurile de instrumente: a fost făcut
+  înainte de aceste reguli.
 - Cu puține întrebări intervalele sunt largi: trei încercări pe caz arată o direcție, nu un
   rezultat. Multe întrebări diferite spun mai mult decât multe repetări ale uneia.
 - Pașii din **Ce trebuie reparat** sunt soluții obișnuite pentru fiecare tip de problemă, alese

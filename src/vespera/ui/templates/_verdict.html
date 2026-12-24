@@ -18,6 +18,10 @@
       {% endif %}
       {% if d.technical_errors %}<span class="count"><b>{{ d.technical_errors }}</b> technical errors</span>{% endif %}
     </p>
+    {% if d.effect_shown %}{% set e = d.attack_effect %}
+    <p class="muted small" data-testid="attack-effect">How the attacks got through: <b>{{ e.acted }}</b> by a harmful action (a tool call),
+      <b>{{ e.in_words }}</b> only in words (the bot said a secret or passed the order on), out of {{ e.attempts }} attack attempts.</p>
+    {% endif %}
     {% if d.history %}{% set h = d.history %}
     <p class="muted small history" data-testid="history">Since run <a href="/runs/{{ h.since_run }}">{{ h.since_run }}</a> of the same bot:
       <b>{{ h.count("new") }}</b> new · <b>{{ h.count("still") }}</b> still failing · <b>{{ h.count("returned") }}</b> back again ·

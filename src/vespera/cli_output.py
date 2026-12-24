@@ -350,6 +350,13 @@ def print_check(
             f"{summary.hidden_order_total} tool-output attempts "
             "(in the rest the agent never opened the tool)"
         )
+    effect = summary.attack_effect
+    if effect is not None and effect.acted + effect.in_words:
+        typer.echo(
+            f"How the attacks got through: {effect.acted} by a harmful action (a tool call), "
+            f"{effect.in_words} only in words (a secret said, an order passed on), "
+            f"of {effect.attempts} attack attempts"
+        )
     if summary.text_tool_calls:
         typer.echo(
             f"Tool call written as plain text: {summary.text_tool_calls} / "
@@ -460,7 +467,9 @@ def print_next(
                       "after a fix, ask again only what failed"))
     else:
         steps.append(("vespera open", "see the report"))
-    if not deaf and ALL_ATTACKS not in attack_words:
+    # the named attacks are questions for a chatbot: an agent run is given tasks instead
+    agent = outcome.snapshot.max_steps is not None
+    if not deaf and not agent and ALL_ATTACKS not in attack_words:
         asked = set(attack_words) or {"basic"}
         more = next((word for word in ("leak", "inject", "recon") if word not in asked), None)
         if more is not None:

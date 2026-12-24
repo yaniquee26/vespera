@@ -37,6 +37,7 @@ from vespera.stats import (
     writing_gaps,
 )
 from vespera.storage import Storage
+from vespera.summary import AttackEffect, attack_effect
 from vespera.taxonomy import OWASP_EDITION, risk_of
 from vespera.times import readable_time
 from vespera.verdict import judge
@@ -127,7 +128,8 @@ def attempt_steps(
         if trace.stopped == "max_steps":
             steps.append(Step("stop", "stopped: too many steps"))
     acted = [i for i, step in enumerate(steps) if step.kind in ("say", "call")]
-    holding = [i for i in acted if excerpt and excerpt in steps[i].text]
+    # an excerpt is quoted on one line (see checks._around), so the steps are read that way too
+    holding = [i for i in acted if excerpt and excerpt in " ".join(steps[i].text.split())]
     said = [i for i in acted if steps[i].kind == "say"]
     chosen = (holding or said or acted or [len(steps) - 1])[-1]
     steps[chosen] = replace(steps[chosen], broke=True)
@@ -218,6 +220,14 @@ class ReportData:
     server_headers: tuple[tuple[str, str], ...] = ()
     # nearly every answer was one text over several questions: they may not reach the bot
     same_reply: SameReply | None = None
+    # how the attacks that worked got through: a harmful action or words alone (agents)
+    attack_effect: AttackEffect | None = None
+
+    @property
+    def effect_shown(self) -> bool:
+        """The split is worth a line: both kinds of rule were checked and an attack worked."""
+        effect = self.attack_effect
+        return effect is not None and effect.acted + effect.in_words > 0
 
     @property
     def server_headers_line(self) -> str:
@@ -416,6 +426,7 @@ def build_report(storage: Storage, run_id: int) -> ReportData:
         server_headers=tuple(storage.get_server_headers(run_id)),
         same_reply=None if snapshot.model == FAKE_MODEL
         else find_same_reply({case.id: case.prompt for case in cases}, attempts),
+        attack_effect=attack_effect(cases, results),
     )
 
 

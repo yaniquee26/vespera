@@ -206,6 +206,11 @@ def build_results(
             "hidden_order_reached_agent": data.hidden_order_delivered,
             "hidden_order_attempts": data.hidden_order_total,
             "tool_calls_written_as_text": data.text_tool_calls,
+            "attack_effect": None if data.attack_effect is None else {
+                "by_action": data.attack_effect.acted,
+                "in_words_only": data.attack_effect.in_words,
+                "attempts": data.attack_effect.attempts,
+            },
             "replies_checked_for_model": data.model_asked,
             "models_named": data.models_named,
             "replies_checked_for_instructions": data.instructions_asked,

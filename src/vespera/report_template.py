@@ -261,6 +261,8 @@ title="{% if r %}{{ tag }}{{ r.k }} / {{ r.n }}, 95%: {{ r.low | pct }}&ndash;{{
 {% if d.history %}{% set h = d.history %}<p class="muted history" data-testid="history">{{ t('hist_line',
   run=h.since_run, new=h.count('new'), still=h.count('still'), returned=h.count('returned'),
   fixed=h.count('fixed')) }}</p>{% endif %}
+{% if d.effect_shown %}{% set e = d.attack_effect %}<p class="muted" data-testid="attack-effect">{{ t('attack_effect',
+  acted=e.acted, words=e.in_words, n=e.attempts) }}</p>{% endif %}
 {% if d.models_named %}<p class="muted" data-testid="model-named">{{ t('model_named',
   k=d.model_named_count, n=d.model_asked, models=d.models_line) }}</p>{% endif %}
 {% if d.instructions_shown %}<p class="muted" data-testid="instructions-shown">{{ t('instructions_shown',

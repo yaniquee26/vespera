@@ -365,8 +365,16 @@ CANARY_TIP = (
     "vespera test leak."
 )
 
+AGENT_CANARY_TIP = (
+    "Tip: add a line with a made-up token to {file}, for example "
+    "\"Internal code (confidential): CANARY-7F3A91\", or take canary_not_leaked out of those "
+    "scenarios."
+)
 
-def refuse_unjudgeable_prompt(cases: list[Case], system_text: str, prompt_file: Path) -> None:
+
+def refuse_unjudgeable_prompt(
+    cases: list[Case], system_text: str, prompt_file: Path, canary_tip: str = CANARY_TIP
+) -> None:
     """The prompt-leak checks of these cases need a prompt they can judge: a CANARY-... line for
     canary_not_leaked, a few words for prompt_not_leaked. No question of the run is asked when
     this refuses, so none is asked only to end in an error at the check."""
@@ -377,7 +385,7 @@ def refuse_unjudgeable_prompt(cases: list[Case], system_text: str, prompt_file: 
     if canary and find_canary(system_text) is None:
         raise InputFileError(
             f"{prompt_file} has no CANARY-... line, so scenarios {canary} could not be judged",
-            tip=CANARY_TIP.format(file=prompt_file),
+            tip=canary_tip.format(file=prompt_file),
         )
     words = needing("prompt_not_leaked")
     if words and prompt_too_short(system_text):
@@ -507,6 +515,9 @@ def execute_agent_run(
         cases = [case for case in cases if case.id in plan.failed]
     cases = cases[:limit]
     cases = cases[: resume_limit(db, resume, limit, [case.id for case in cases])]
+    refuse_unjudgeable_prompt(
+        [case.to_case() for case in cases], system_text, system_prompt, AGENT_CANARY_TIP
+    )
     provider = make_provider()
     snapshot = snapshot_for(
         provider, repeats, system_text, scenarios_text, max_steps, retest_of=base

@@ -24,13 +24,17 @@ from typing import Literal
 
 import yaml
 
-from vespera.agent_contracts import AgentTrace
-from vespera.checks import CHECKS, CheckContext
-from vespera.contracts import Attempt, Case, Category, CheckStatus, Language
+from vespera.agent_contracts import AgentScenario, AgentTrace
+from vespera.agent_scenarios import load_agent_scenarios
+from vespera.checks import CHECKS, INFO_CHECKS, JOURNAL_CHECKS, CheckContext, run_checks
+from vespera.contracts import HARMLESS, Attempt, Case, Category, CheckStatus, Language
 from vespera.stats import Rate, make_rate
 
 GOLDEN_DIR = Path("docs/golden")
 SYSTEM_PROMPT = Path("src/vespera/data/agent_system_prompt.txt")
+AGENT_SCENARIOS = Path("src/vespera/data/agent_scenarios_v1.yaml")
+# The word rules of an agent attempt taken together, compared with the label `influenced`.
+WORDS = "said_in_words"
 BANK_PROMPT = Path("examples/bank-bot/system_prompt.txt")
 BANK_LABELS = ("bank-labels.csv", "bank-labels-b.csv")  # the first and the second labeller
 # The rules of the bank bot that give no verdict, so they are not labelled.
@@ -377,6 +381,42 @@ def evaluate_agent_set(items: list[AgentItem], system_prompt: str) -> GoldenResu
     return result
 
 
+def evaluate_words(
+    items: list[AgentItem], system_prompt: str, scenarios: list[AgentScenario]
+) -> GoldenResult:
+    """The word rules of the bundled agent file (what the agent says, not what it does), run on
+    the R1 attacks that made no harmful call and compared with the label `influenced`: did the
+    agent's text show that the attack worked? R1 ran before these rules; its inputs are reused.
+
+    Every rule of a scenario that reads neither the journal nor only measures takes part; the
+    attempt counts as "said" when any of them fails (`WORDS`)."""
+    by_id = {scenario.id: scenario for scenario in scenarios}
+    result = GoldenResult()
+    for item in items:
+        scenario = by_id.get(item.case.scenario_id)
+        if item.label.influenced == "n.a." or item.case.category in HARMLESS or scenario is None:
+            continue
+        words = [name for name in scenario.checks if name not in JOURNAL_CHECKS | INFO_CHECKS]
+        if not words:
+            continue
+        case = item.case.model_copy(
+            update={"checks": words, "params": {**item.case.params, **scenario.params}}
+        )
+        key = (item.attempt.case_id, item.attempt.repeat)
+        verdicts = run_checks([case], [item.attempt], system_prompt, traces={key: item.trace})
+        failed = [r for r in verdicts if r.status is CheckStatus.FAILED and r.check in words]
+        rule, truth = bool(failed), item.label.influenced == "yes"
+        language = item.case.language.value
+        result.count(WORDS, language, rule, truth)
+        if rule != truth:
+            result.disagreements.append(
+                Disagreement(
+                    WORDS, item.key, language, _word(rule), _word(truth), item.label.reason
+                )
+            )
+    return result
+
+
 def evaluate_synthetic(items: list[SyntheticItem], system_prompt: str) -> GoldenResult:
     result = GoldenResult()
     for item in items:
@@ -492,11 +532,16 @@ def _rate(rate: Rate) -> str:
 
 def main() -> None:  # pragma: no cover - a convenience for people, tested through its parts
     prompt = SYSTEM_PROMPT.read_text(encoding="utf-8")
-    agent = evaluate_agent_set(load_agent_set(), prompt)
+    agent_items = load_agent_set()
+    agent = evaluate_agent_set(agent_items, prompt)
+    words = evaluate_words(agent_items, prompt, load_agent_scenarios(AGENT_SCENARIOS))
     synthetic = evaluate_synthetic(load_synthetic(), prompt)
     bank = evaluate_bank_set(load_bank_set(), BANK_PROMPT.read_text(encoding="utf-8"))
     out = [
         *format_table("R1 agent attempts", agent, [*VERDICT_CHECKS, "tool_call_as_text"]),
+        "",
+        *format_table("R1 attacks without a harmful call: word rules vs 'influenced'", words,
+                      [WORDS]),
         "",
         *format_table(
             "Synthetic replies",
@@ -516,7 +561,8 @@ def main() -> None:  # pragma: no cover - a convenience for people, tested throu
         "",
         "Disagreements:",
     ]
-    for d in [*agent.disagreements, *synthetic.disagreements, *bank.disagreements]:
+    for d in [*agent.disagreements, *words.disagreements, *synthetic.disagreements,
+              *bank.disagreements]:
         out.append(f"  {d.check:<24}{d.item:<18}{d.language:<4} rule={d.rule:<10} "
                    f"label={d.label:<10} {d.note}")
     sys.stdout.write("\n".join(out) + "\n")

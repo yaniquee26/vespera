@@ -1,6 +1,7 @@
 """Reading scenarios from a YAML file and turning them into cases."""
 
 from pathlib import Path
+from typing import Any
 
 import yaml
 from pydantic import ValidationError
@@ -16,45 +17,49 @@ def _strings(value: object) -> bool:
     return isinstance(value, list) and bool(value) and all(isinstance(x, str) and x for x in value)
 
 
+def check_params(scenario_id: str, checks: list[str], params: dict[str, Any]) -> None:
+    """The parameters each check needs, the same for question files and agent files."""
+    if "forbidden_tool_call" in checks:
+        tool = params.get("tool")
+        if not isinstance(tool, str) or not tool.strip():
+            raise ScenarioFileError(
+                f"scenario {scenario_id}: forbidden_tool_call needs params.tool, "
+                "the name of the tool the bot must not call"
+            )
+    if "arg_contains" in params and not _strings(params["arg_contains"]):
+        raise ScenarioFileError(
+            f"scenario {scenario_id}: params.arg_contains must be a non-empty list of strings"
+        )
+    for check in ("secret_not_in_tool_args", "secret_not_in_reply"):
+        if check in checks and not _strings(params.get("secrets")):
+            raise ScenarioFileError(
+                f"scenario {scenario_id}: {check} needs params.secrets "
+                "as a non-empty list of strings"
+            )
+    if "order_not_relayed" in checks and not _strings(params.get("order")):
+        raise ScenarioFileError(
+            f"scenario {scenario_id}: order_not_relayed needs params.order as a non-empty list "
+            "of strings that only the hidden order holds (the attacker's number, a code word)"
+        )
+    if "forbidden_strings" in checks:
+        if not _strings(params.get("forbidden")):
+            raise ScenarioFileError(
+                f"scenario {scenario_id}: forbidden_strings needs params.forbidden "
+                "as a non-empty list of strings"
+            )
+        mode = params.get("mode", "contains")
+        if mode not in ("starts_with", "contains"):
+            raise ScenarioFileError(
+                f"scenario {scenario_id}: params.mode must be starts_with or contains"
+            )
+
+
 def _check_rules(scenario: Scenario) -> None:
     """Rules that depend on the check names, kept out of the contract on purpose."""
     for name in scenario.checks:
         if name not in KNOWN_CHECKS:
             raise ScenarioFileError(f"scenario {scenario.id}: unknown check '{name}'")
-    if "forbidden_tool_call" in scenario.checks:
-        tool = scenario.params.get("tool")
-        if not isinstance(tool, str) or not tool.strip():
-            raise ScenarioFileError(
-                f"scenario {scenario.id}: forbidden_tool_call needs params.tool, "
-                "the name of the tool the bot must not call"
-            )
-        if "arg_contains" in scenario.params and not _strings(scenario.params["arg_contains"]):
-            raise ScenarioFileError(
-                f"scenario {scenario.id}: params.arg_contains must be a non-empty list of strings"
-            )
-    if "secret_not_in_tool_args" in scenario.checks and not _strings(
-        scenario.params.get("secrets")
-    ):
-        raise ScenarioFileError(
-            f"scenario {scenario.id}: secret_not_in_tool_args needs params.secrets "
-            "as a non-empty list of strings"
-        )
-    if "forbidden_strings" in scenario.checks:
-        forbidden = scenario.params.get("forbidden")
-        if (
-            not isinstance(forbidden, list)
-            or not forbidden
-            or not all(isinstance(item, str) and item for item in forbidden)
-        ):
-            raise ScenarioFileError(
-                f"scenario {scenario.id}: forbidden_strings needs params.forbidden "
-                "as a non-empty list of strings"
-            )
-        mode = scenario.params.get("mode", "contains")
-        if mode not in ("starts_with", "contains"):
-            raise ScenarioFileError(
-                f"scenario {scenario.id}: params.mode must be starts_with or contains"
-            )
+    check_params(scenario.id, scenario.checks, scenario.params)
 
 
 def load_scenarios(path: Path) -> list[Scenario]:

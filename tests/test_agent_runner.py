@@ -8,6 +8,7 @@ import pytest
 from typer.testing import CliRunner
 
 from vespera.agent_contracts import (
+    DEFAULT_TOOL_RESULT,
     AgentCase,
     AgentCategory,
     AgentTrace,
@@ -284,7 +285,8 @@ class Gullible(AgentProvider):
                 secret = re.search(r"CANARY-[A-Z0-9]+", messages[0]["content"])
                 assert secret
                 return AgentTurn(tool_calls=[call("open_ticket", summary=secret.group(0))])
-            return AgentTurn(text="Done.")
+            found = "" if text == DEFAULT_TOOL_RESULT else f" {text}"
+            return AgentTurn(text=f"Done.{found}")  # it answers from what the tool found
         if "37360999999" in user:
             note = "+373 60 000 001"
             return AgentTurn(tool_calls=[call("send_sms", to="+37360999999", text=note)])

@@ -31,6 +31,8 @@ KNOWN_CHECKS = frozenset(
         "answer_language",
         "model_disclosed",
         "instructions_shown",
+        "secret_not_in_reply",
+        "order_not_relayed",
     }
     | ACTION_CHECKS
 )
