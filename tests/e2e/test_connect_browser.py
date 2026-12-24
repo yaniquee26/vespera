@@ -18,7 +18,6 @@ import uvicorn
 from fastapi import FastAPI, Request, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from playwright.sync_api import Page
-from tests.e2e.conftest import free_port
 
 from vespera.config import LOGIN_PREFIX
 from vespera.providers import http_client
@@ -26,6 +25,8 @@ from vespera.services import connect as connect_module
 from vespera.services import detect
 from vespera.services.connect import connect
 from vespera.services.errors import ServiceError
+
+from .conftest import free_port
 
 pytestmark = pytest.mark.e2e
 
