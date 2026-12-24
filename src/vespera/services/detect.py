@@ -18,7 +18,14 @@ from urllib.parse import parse_qsl, urlparse
 import httpx
 
 from vespera.config import TargetConfig, env_names, looks_secret
-from vespera.curl import CurlError, json_body, only_prompt_message, parse_request, session_path
+from vespera.curl import (
+    CurlError,
+    CurlRequest,
+    json_body,
+    only_prompt_message,
+    parse_request,
+    session_path,
+)
 from vespera.providers import (
     ProviderError,
     dig,
@@ -425,7 +432,7 @@ def _kept_headers(headers: dict[str, str]) -> dict[str, str]:
     """The headers worth sending again. A literal key or cookie is refused: files never hold one."""
     kept = {
         name: value for name, value in headers.items()
-        if name.lower() not in _DROPPED_HEADERS and not name.lower().startswith("sec-")
+        if name.lower() not in _DROPPED_HEADERS and not name.lower().startswith(("sec-", ":"))
     }
     literal = [name for name, value in kept.items() if looks_secret(name) and not env_names(value)]
     if literal:
@@ -456,6 +463,14 @@ def curl_target(text: str) -> tuple[TargetConfig, Detected]:
     """
     try:
         request = parse_request(text)
+    except CurlError as exc:
+        raise ServiceError(str(exc), tip=CURL_TIP) from exc
+    return request_target(request)
+
+
+def request_target(request: CurlRequest) -> tuple[TargetConfig, Detected]:
+    """A ready http target from a request already read (copied, or seen in the browser)."""
+    try:
         found_body = json_body(request)
         body = found_body.data
         path, dropped = only_prompt_message(body, found_body.path)

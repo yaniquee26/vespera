@@ -80,16 +80,18 @@ def short(text: str, limit: int = TRY_SHOWN) -> str:
     return cut.rstrip() + " ..."
 
 
-def found_line(found: Detected) -> str:
-    """What Vespera found out about a bot given by its address or a copied request."""
+def found_line(found: Detected, seen_in_window: bool = False) -> str:
+    """What Vespera found out about a bot given by its address or a copied request (or seen in
+    the browser window of `vespera connect`, where there is no file to put {PROMPT} in)."""
     line = ""
     if found.address:
         line += f"  Address: {found.address} (the request did not say http or https)\n"
     if found.replaced is not None:
+        other = ("change request_field in vespera.yaml" if seen_in_window
+                 else "put {PROMPT} in its place in the file")
         line += (
             f'  Your message was in "{found.request_field}" ({short(found.replaced, 40)!r}): '
-            "each question goes there.\n  To choose another field, put {PROMPT} in its place "
-            "in the file.\n"
+            f"each question goes there.\n  To choose another field, {other}.\n"
         )
     line += (
         f'  The question goes in "{found.request_field}", '
@@ -156,6 +158,8 @@ def print_sent(request: dict[str, Any]) -> None:
 START_STEPS = (
     ("vespera test demo", "try it on a built-in fake bot (no setup)"),
     ("vespera test http://localhost:8000/chat", "your bot, by its web address"),
+    ("vespera connect https://example.md/help",
+     "your bot on a web page: chat with it in a window, no DevTools"),
     ("vespera test --curl request.txt", "your bot, by a request copied from the browser"),
     ("vespera try http://localhost:8000/chat", "send one message first: is the bot connected?"),
     ("vespera init", "answer a few questions to save your bot here"),

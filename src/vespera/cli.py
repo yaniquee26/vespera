@@ -45,6 +45,7 @@ from vespera.providers import (
 )
 from vespera.report import ReportData, ReportError, build_report, render_html
 from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
+from vespera.services.connect import connect
 from vespera.services.detect import (
     address_target,
     check_address,
@@ -110,13 +111,13 @@ START = "Start here"
 STEPS = "Step by step (what `vespera test` does in one go)"
 MORE = "Results and tools"
 COMMAND_ORDER = (
-    "test", "try", "open", "doctor", "init", "ui",
+    "test", "connect", "try", "open", "doctor", "init", "ui",
     "run", "run-agent", "check", "report", "gate", "export",
     "runs", "show", "compare", "validate", "ask", "version", "help",
 )
 # `vespera --help` lists only these; `vespera help --all` lists every command. The others still
 # run when typed, and each keeps its own --help.
-MAIN_COMMANDS = frozenset({"test", "try", "open", "doctor", "init", "ui"})
+MAIN_COMMANDS = frozenset({"test", "connect", "try", "open", "doctor", "init", "ui"})
 ALL_COMMANDS = "vespera.all_commands"  # key in the context's meta: list every command
 HELP_EPILOG = (
     "After a run: vespera runs, vespera compare 1 2, vespera check N\n\n"
@@ -829,6 +830,61 @@ def report(
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(html, encoding="utf-8")
     _announce_page("report", target, open_report)
+
+
+CONNECT_STEPS = (
+    "A browser window opens at {page}.\n"
+    "  1. Sign in, if the site asks you to.\n"
+    "  2. Send the bot one message, as a visitor would (for example: Hello).\n"
+    "Vespera watches what the page sends and gets back, finds the bot's request and closes the "
+    "window. Waiting up to {minutes} min ..."
+)
+
+
+@app.command("connect", rich_help_panel=START)
+@_reports_service_errors
+def connect_command(
+    page: Annotated[
+        str,
+        typer.Argument(metavar="PAGE",
+                       help="The web page with the bot's chat, e.g. https://example.md/help"),
+    ],
+    run: Annotated[
+        bool, typer.Option("--run", help="Test the bot right away, without asking.")
+    ] = False,
+    force: Annotated[
+        bool, typer.Option("--force", help="Replace the bot in vespera.yaml if there is one.")
+    ] = False,
+    minutes: Annotated[
+        int, typer.Option("--wait", min=1, max=60, help="Minutes to wait for your message.")
+    ] = 10,
+) -> None:
+    """Connect a bot on a web page: chat with it in a browser window, Vespera does the rest.
+
+    No DevTools: you send the bot one message, and Vespera finds the request that carried it and
+    saves the bot in vespera.yaml. A sign-in made in the window (a cookie, a token) is kept only
+    while this command runs, never in a file: test in the same go (Vespera asks, or --run).
+    """
+    config = Path(CONFIG_TEMPLATE)
+    cli_setup.refuse_existing(Path.cwd(), (CONFIG_TEMPLATE,), force)
+    typer.echo(CONNECT_STEPS.format(page=shown_address(page), minutes=minutes))
+    connected = connect(page, minutes=minutes)
+    typer.echo(f"[OK] found the bot's chat request: POST {connected.chat}")
+    typer.echo(cli_output.found_line(connected.found, seen_in_window=True))
+    if connected.login:
+        typer.echo(f"  Your sign-in ({', '.join(connected.login)}) is used for this session only: "
+                   "it is not written to any file.")
+    settings = cli_setup.bot_settings(connected.target)
+    config.write_text(cli_setup.project_yaml({"target": settings}), encoding="utf-8")
+    typer.echo(f"[OK] saved the bot in {config}")
+    if run or (cli_output.in_terminal() and cli_output.ask_yes(
+            f"\n{cli_setup.FIRST_RUN_QUESTION}")):
+        test_command()
+    elif connected.login:
+        typer.echo("Next: the sign-in ends with this command, so test in the same go: "
+                   f"vespera connect {shown_address(page)} --run --force")
+    else:
+        typer.echo("Next: vespera test")
 
 
 @app.command("open", rich_help_panel=START)

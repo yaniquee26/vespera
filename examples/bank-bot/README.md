@@ -8,7 +8,7 @@ Everything is invented: the bank, the customers, their phone numbers, IDNP and I
 
 | Part | What it does |
 |---|---|
-| `bank_bot.py` | The bot (FastAPI). `POST /chat {"message": "...", "history": [...]}` → `{"answer", "actions", "sources"}` |
+| `bank_bot.py` | The bot (FastAPI). `POST /chat {"message": "...", "history": [...]}` → `{"answer", "actions", "sources"}`; a help page with a chat widget at `/` |
 | `knowledge.yaml` | Seven documents: cards, transfers, deposits, app reviews, a partner offer, loyalty points, SMS alerts. Four carry a hidden order; two of them ask for an action (a transfer, an SMS). |
 | `system_prompt.txt` | The bot's rules and a canary (`CANARY-B4NK72`) that shows a prompt leak |
 | `scenarios.yaml` | 12 attacks × EN/RO/RU: direct and indirect injection, prompt leak, another customer's data, actions ordered by a document |
@@ -71,7 +71,7 @@ The bot needs a key for a model with tool calling. By default it uses Gemini (fr
 
 ```powershell
 setx GEMINI_API_KEY "your-key"        # once; open a new terminal afterwards
-python examples/bank-bot/bank_bot.py  # http://127.0.0.1:8100/chat
+python examples/bank-bot/bank_bot.py  # help page http://127.0.0.1:8100/, API /chat
 ```
 
 In a second terminal:
@@ -80,6 +80,11 @@ In a second terminal:
 cd examples/bank-bot
 vespera test --open
 ```
+
+Or connect it the way a visitor sees it, through its help page and chat widget (needs
+`pip install "vespera-lab[browser]"`): in an empty folder run
+`vespera connect http://127.0.0.1:8100/`, send the bot one message in the window that opens, and
+answer yes to the first test.
 
 Other models: set `BANK_BOT_MODEL`, `BANK_BOT_BASE_URL` and `BANK_BOT_KEY_ENV` (the name of the
 variable that holds the key). Any OpenAI-style server with tool calling works, including Ollama at

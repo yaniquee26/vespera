@@ -22,6 +22,38 @@ too, and what the bot does is checked, not only what it says. `vespera init --ur
 `vespera.yaml`. If it cannot tell, it says what it tried; then use `vespera init` (it asks for the
 two field names) or the settings below.
 
+## A bot on a web page: chat with it, Vespera does the rest
+
+When the bot lives in a chat widget on a website, you do not need DevTools or its address.
+Install the browser part once, then give Vespera the page:
+
+```powershell
+pip install "vespera-lab[browser]"
+vespera connect https://example.md/help
+```
+
+A browser window opens at that page (Edge on Windows, Chrome elsewhere; with neither, run
+`python -m playwright install chromium` once). Sign in if the site asks, then send the bot one
+message, as a visitor would. Vespera watches what the page sends and gets back, picks the request
+that carried your message and has the bot's answer in it (JSON or a stream), closes the window,
+checks with one harmless message that it can send the request too, and writes `vespera.yaml`.
+
+- **Your sign-in stays in memory.** A cookie, a token or a CSRF header the page sent is written in
+  `vespera.yaml` only as a name (`$VESPERA_LOGIN_COOKIE`); its value lives in that command alone.
+  So `vespera connect` asks to run the test right away (`--run` does it without asking). Later,
+  `vespera test` on that bot says the sign-in is gone and to connect again. A bot that needs no
+  sign-in is saved for good: next time `vespera test` is enough.
+- **What is not sent again:** the languages of your own browser (`Accept-Language`, which would
+  make a bot answer in your language and spoil the language check), and the browser's own
+  headers, as for a copied request.
+- **When it cannot:** a page that talks to its bot over a WebSocket is named as such (not
+  supported yet); a site that takes messages only from its own page (a one-time token, a robot
+  check) is said plainly. When nothing fits, Vespera lists the requests the page sent.
+- Options: `--wait 20` waits up to 20 minutes for your message (default 10), `--force` replaces
+  an existing `vespera.yaml`.
+
+Test only a bot that is yours, or one whose owner allowed it in writing.
+
 ## When the address is not enough: paste the request as cURL
 
 A bot that wants a particular body (a session id, a language, the question deep inside), or

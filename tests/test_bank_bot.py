@@ -227,6 +227,13 @@ def test_settings_come_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> 
 # ---------------------------------------------------------------- the web API
 
 
+def test_the_help_page_has_a_chat_widget_that_posts_to_the_api() -> None:
+    page = TestClient(bot.create_app(FakeModel().model())).get("/")
+    assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+    assert 'fetch("/chat"' in page.text and "JSON.stringify({message: text})" in page.text
+    assert "line.textContent = text" in page.text  # the answer is shown as text, never as HTML
+
+
 def test_the_api_answers_and_reports_problems() -> None:
     fake = FakeModel(
         httpx.Response(200, json=message("Block it in the app or call 1414.")),

@@ -59,6 +59,14 @@ query, keys as `••••••••`), the answer and how long it took. Whe
 not where `reply_field` says, it prints what the bot sent back and the field the answer seems to
 be in. Without a message it sends a plain greeting.
 
+### A bot on a web page, with no DevTools
+
+`vespera connect https://example.md/help` (after `pip install "vespera-lab[browser]"`) opens Edge
+or Chrome at that page. Send the bot one message as a visitor would: Vespera finds the request
+that carried it, closes the window and saves the bot. A sign-in made in the window stays in memory
+for that command only, so it offers to test right away
+([details](connect-your-bot.md#a-bot-on-a-web-page-chat-with-it-vespera-does-the-rest)).
+
 ### By a request copied as cURL
 
 A bot that wants more (a session id, a nested body, its own headers): copy one chat request from
@@ -69,7 +77,7 @@ file), and run `vespera test --curl request.txt`: your message is found by itsel
 multi-turn attacks, put `{SESSION}` where the conversation id was: a bot that hands out its own ids
 gets them back for the rest of the conversation. A bot that streams its answer word by word
 (`text/event-stream`, like most chat widgets) is read to the end: Vespera takes the full answer.
-WebSocket chats are not supported.
+WebSocket chats are not supported (`vespera connect` names them when it sees one).
 
 ### One-word targets
 

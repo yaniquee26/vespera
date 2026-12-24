@@ -18,7 +18,7 @@ import yaml
 from pydantic import ValidationError
 
 from vespera.agent_contracts import AgentTurn
-from vespera.config import TargetConfig, env_names, expand_env, key_problem
+from vespera.config import TargetConfig, env_names, expand_env, is_login_variable, key_problem
 from vespera.demo import DemoProvider
 from vespera.providers import (
     AgentProvider,
@@ -73,7 +73,9 @@ def _usable_key(name: str) -> str | None:
     """The key in `name` without the spaces a copy may add at its ends; a placeholder is refused
     here, before a request fails deep inside the HTTP library."""
     key = os.environ.get(name, "").strip()
-    if key and (problem := key_problem(key)):
+    # a sign-in the browser sent (vespera connect) is taken as it is: a cookie or "Bearer ..."
+    # has spaces, and nobody copied it by hand
+    if key and not is_login_variable(name) and (problem := key_problem(key)):
         raise BadApiKey(name, problem)
     return key or None
 

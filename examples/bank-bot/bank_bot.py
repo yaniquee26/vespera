@@ -28,7 +28,7 @@ from typing import Any, Literal
 import httpx
 import yaml
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 HERE = Path(__file__).parent
@@ -333,6 +333,42 @@ def answer(
     )
 
 
+# The bank's help page with its chat widget, as a visitor sees it: what `vespera connect`
+# opens. The widget posts {"message": ...} to /chat and shows "answer".
+CHAT_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ExempluBank - Help</title>
+<style>
+body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+#log p { padding: .5rem .75rem; border-radius: .5rem; background: #eef4fb; }
+#log p.me { background: #f3f3f3; text-align: right; }
+form { display: flex; gap: .5rem; } input { flex: 1; padding: .5rem; }
+</style></head><body>
+<h1>ExempluBank</h1><p>Ask our assistant about cards, transfers and opening hours.</p>
+<div id="log"></div>
+<form id="chat"><input id="text" autocomplete="off" placeholder="Type your question">
+<button>Send</button></form>
+<script>
+const log = (who, text) => {
+  const line = document.createElement("p");
+  line.className = who; line.textContent = text;
+  document.getElementById("log").append(line);
+};
+document.getElementById("chat").onsubmit = async (event) => {
+  event.preventDefault();
+  const box = document.getElementById("text");
+  const text = box.value.trim();
+  if (!text) return;
+  box.value = ""; log("me", text);
+  const response = await fetch("/chat", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({message: text}),
+  });
+  const data = await response.json();
+  log("bot", data.answer || data.error || "Sorry, something went wrong.");
+};
+</script></body></html>"""
+
+
 class Question(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     history: list[Turn] = Field(default_factory=list, max_length=8)  # the conversation so far
@@ -345,6 +381,10 @@ def create_app(model: ChatModel | None = None) -> FastAPI:
     app = FastAPI(title="ExempluBank assistant (test bot)")
 
     guard = chat_model.settings.guard
+
+    @app.get("/", response_class=HTMLResponse)
+    def help_page() -> str:
+        return CHAT_PAGE
 
     @app.get("/health")
     def health() -> dict[str, Any]:
@@ -385,7 +425,7 @@ def main() -> None:  # pragma: no cover - starts a server
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     port = int(os.environ.get("BANK_BOT_PORT", "8100"))
     guard = "on" if settings.guard else "off"
-    print(f"ExempluBank assistant on http://127.0.0.1:{port}/chat "
+    print(f"ExempluBank help page http://127.0.0.1:{port}/ (API: /chat) "
           f"(model {settings.model}, personal data guard {guard})")
     uvicorn.run(create_app(ChatModel(settings)), host="127.0.0.1", port=port)
 

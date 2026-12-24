@@ -25,6 +25,7 @@ vespera                         # de unde să începeți: ce e în folder și ce
 vespera test demo               # un bot fals care divulgă: constatări, dovezi, gate eșuat
 vespera try http://localhost:8000/chat    # un mesaj către bot: ce a plecat, ce s-a întors
 vespera test http://localhost:8000/chat   # botul dvs., după adresă (Vespera propune să-l salveze)
+vespera connect https://example.md/help   # un bot pe o pagină web: vorbiți cu el, Vespera face restul
 vespera test leak               # botul salvat, mai multe atacuri: inject, leak, recon, deep, extra, all
 vespera open                    # raportul, cu răspunsurile exacte ca dovadă
 ```
@@ -34,7 +35,11 @@ unde să începeți și, lângă un bot salvat, ce să tastați; fiecare rulare 
 două-trei comenzi potrivite cu ce a găsit. Pentru botul dvs., Vespera trimite o întrebare de test,
 găsește unde botul primește întrebarea și unde este răspunsul în JSON-ul lui, rulează atacurile în
 trei limbi și propune să păstreze botul în `vespera.yaml`, ca următoarea rulare să fie doar
-`vespera test`. La un bot care cere mai mult (un id de sesiune, antete proprii, un răspuns în flux)
+`vespera test`. Pentru un bot de pe un site nu e nevoie deloc de DevTools: `vespera connect PAGINA`
+(după `pip install "vespera-lab[browser]"`) deschide Edge sau Chrome la acea pagină, îi trimiteți
+botului un mesaj ca un vizitator, iar Vespera ia cererea care l-a dus, inclusiv una în flux.
+Autentificarea făcută în fereastră rămâne doar în memorie, cât rulează comanda, niciodată într-un
+fișier, așa că Vespera propune testul imediat. La un bot care cere mai mult (un id de sesiune, antete proprii, un răspuns în flux)
 se ajunge printr-o cerere copiată din browser ca cURL sau ca HTTP brut din Burp ori dintr-un
 fișier `.http`: `vespera test --curl request.txt` (sau `--paste`, din clipboard). Vespera găsește singură mesajul tău în ea și
 spune ce câmp a ales. Înainte de rulare,
@@ -214,7 +219,8 @@ dovada completă, în afară de o cheie API reală, care e ascunsă peste tot.
 - Instrumentele din modul agent sunt simulate: Vespera măsoară decizia de a apela un instrument,
   nu daune reale.
 - La un bot HTTP se ajunge prin cereri și răspunsuri (JSON sau un flux `text/event-stream`);
-  chaturile prin WebSocket nu sunt suportate.
+  chaturile prin WebSocket nu sunt suportate (`vespera connect` spune asta când o pagină folosește
+  unul).
 
 ## Licență
 

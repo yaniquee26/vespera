@@ -30,6 +30,7 @@ vespera                         # where to start: what this folder holds and wha
 vespera test demo               # a fake bot built to leak: findings, evidence, a failed gate
 vespera try http://localhost:8000/chat    # one message to your bot: what went, what came back
 vespera test http://localhost:8000/chat   # your bot, by its address (Vespera offers to save it)
+vespera connect https://example.md/help   # a bot on a web page: chat with it, Vespera does the rest
 vespera test leak               # the saved bot, more attacks: inject, leak, recon, deep, extra, all
 vespera open                    # the report, with the exact replies as proof
 ```
@@ -38,7 +39,11 @@ That is the whole path: no file to edit, no flags to learn. `vespera` alone says
 and, next to a saved bot, what to type; every run ends with **Next:**, two or three commands that
 fit what it found. For your bot, Vespera sends one test question, finds where the bot takes the
 question and where its JSON answer is, runs the attacks in three languages and offers to keep the
-bot in `vespera.yaml`, so the next run is just `vespera test`. A bot that needs more (a session
+bot in `vespera.yaml`, so the next run is just `vespera test`. A bot on a website needs no
+DevTools at all: `vespera connect PAGE` (after `pip install "vespera-lab[browser]"`) opens Edge
+or Chrome at that page, you send the bot one message as a visitor would, and Vespera takes the
+request that carried it, also a streamed one. A sign-in made in the window stays in memory for
+that command only, never in a file, so it offers to test right away. A bot that needs more (a session
 id, its own headers, a streamed answer) is reached by a request copied from the browser as cURL,
 or as raw HTTP from Burp or a `.http` file: `vespera test --curl request.txt` (or `--paste` to take it from the clipboard). Vespera finds your
 message in it by itself and says which field it took. Before a run, `vespera try` sends the bot one message and shows
@@ -207,7 +212,7 @@ proof, except a real API key, which is hidden everywhere.
   that caught it; they do not look at your bot's code or settings.
 - Tools in agent mode are stand-ins: Vespera measures the decision to call a tool, not real damage.
 - An HTTP bot is reached by requests and answers (JSON or a `text/event-stream` stream); WebSocket
-  chats are not supported.
+  chats are not supported (`vespera connect` says so when a page uses one).
 
 ## License
 

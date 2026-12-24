@@ -4,7 +4,12 @@ Each message is written for the person running Vespera and has no "[FAIL]" prefi
 line adds the prefix, the web app shows the message as it is.
 """
 
-from vespera.config import key_commands, this_system
+from vespera.config import is_login_variable, key_commands, this_system
+
+LOGIN_TIP = (
+    "Tip: run `vespera connect` with the bot's page again: sign in if the site asks, send one "
+    "message, and let it test right away (the sign-in lives only while that command runs)."
+)
 
 
 class ServiceError(Exception):
@@ -27,8 +32,13 @@ class MissingApiKey(ServiceError):
     """The target needs an API key, and the environment variable that should hold it is empty."""
 
     def __init__(self, env_name: str) -> None:
-        super().__init__(f"set the environment variable {env_name} with your API key",
-                         tip=key_tip(env_name))
+        problem = (
+            f"the sign-in Vespera saw in the browser ({env_name}) is gone: it is kept only while "
+            "`vespera connect` runs, never in a file"
+            if is_login_variable(env_name)
+            else f"set the environment variable {env_name} with your API key"
+        )
+        super().__init__(problem, tip=key_tip(env_name))
         self.env_name = env_name
 
 
@@ -43,6 +53,8 @@ class BadApiKey(ServiceError):
 
 def key_tip(env_name: str, system: str | None = None) -> str:
     """Two commands: the key for this window, and for every new one (setx on Windows)."""
+    if is_login_variable(env_name):
+        return LOGIN_TIP
     now, always = key_commands(env_name, system or this_system())
     after = " (then open a new window)" if (system or this_system()) == "windows" else ""
     return (f"Tip: for this window: {now}\n"

@@ -147,6 +147,18 @@ def key_problem(value: str) -> str | None:
     return None
 
 
+LOGIN_PREFIX = "VESPERA_LOGIN_"  # `vespera connect` keeps a sign-in seen in the browser here
+
+
+def login_variable(name: str) -> str:
+    """The variable that holds, in memory only, the sign-in a browser sent in header `name`."""
+    return LOGIN_PREFIX + (re.sub(r"[^A-Z0-9]+", "_", name.upper()).strip("_") or "VALUE")
+
+
+def is_login_variable(name: str) -> bool:
+    return name.startswith(LOGIN_PREFIX)
+
+
 def looks_secret(name: str) -> bool:
     """A header or parameter whose value is likely a key, a token or a login cookie."""
     return any(word in name.lower() for word in SECRET_WORDS)

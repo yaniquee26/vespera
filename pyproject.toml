@@ -46,6 +46,10 @@ ui = [
     "uvicorn>=0.30",
     "python-multipart>=0.0.9",
 ]
+# `vespera connect`: chat with a bot in a browser window (Edge or Chrome, or Playwright's Chromium)
+browser = [
+    "playwright>=1.45",
+]
 dev = [
     "pytest>=8",
     "pytest-cov>=5",
@@ -101,3 +105,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
 check_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["playwright.*"]  # optional: the browser extra; CI type-checks without it
+ignore_missing_imports = true

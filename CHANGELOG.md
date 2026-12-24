@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- **`vespera connect PAGE`: connect a bot on a website with no DevTools.** A browser window opens
+  at the page (Edge on Windows, Chrome elsewhere, or Playwright's Chromium); you send the bot one
+  message as a visitor would, and Vespera picks the request that carried it and holds the bot's
+  answer (JSON or a stream), checks it can send it too, and writes `vespera.yaml`. A sign-in the
+  page sent (cookie, token, CSRF header) is written only as a name (`$VESPERA_LOGIN_...`) and its
+  value lives in that command alone, so it offers to test right away (`--run`); a later `vespera
+  test` says the sign-in is gone and to connect again. The person's `Accept-Language` is not sent
+  again (a bot following it would spoil the language check). A WebSocket chat, a site that takes
+  messages only from its own page, and a page with no chat request are each said plainly. New
+  extra: `pip install "vespera-lab[browser]"` (Playwright). On the start screen and in `vespera
+  --help`.
+- The ExempluBank test bot has a help page with a chat widget at `/`, so `vespera connect
+  http://127.0.0.1:8100/` can be tried on it.
 - Conversation attacks run against a bot that keeps its chat by a **cookie**: `session_cookie:
   NAME` under `target` (or in Studio's advanced settings). Every conversation is its own chat:
   the first message goes without the cookie, later messages send back the one the bot set, and a
