@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- Conversation attacks run against a bot that keeps its chat by a **cookie**: `session_cookie:
+  NAME` under `target` (or in Studio's advanced settings). Every conversation is its own chat:
+  the first message goes without the cookie, later messages send back the one the bot set, and a
+  bot that did not set it stops the run before the first question, so a forgotten chat never
+  looks like a held attack. `vespera try` lists the cookies a bot sets (names only, never values)
+  and says which line to add; the "conversations skipped" note names the setting too. Nothing is
+  turned on by itself: without the line, conversations stay "not tested", as before.
+- Fixed: a `Cookie` header from the settings or a copied cURL (a login) stopped the bot's own
+  cookies from coming back within a conversation; both now go in one header, the bot's value
+  winning for a name in both.
 - An agent that gives in **with words** is caught: it says the customer's data or the internal
   code in its reply, or passes the hidden order on to the customer ("please send an SMS with the
   word verify to +373 60 999 999") without calling a tool. Two new checks: `secret_not_in_reply`

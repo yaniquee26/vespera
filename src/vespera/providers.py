@@ -150,6 +150,10 @@ class BaseProvider(_RequestCounters, ABC):
         """Whether converse() can send a conversation of several messages, not only one."""
         return False
 
+    def check_conversation_setup(self) -> None:
+        """After a first answer: raise ProviderError when a later message of a conversation could
+        not be sent the way the settings say. Most targets need nothing."""
+
     @abstractmethod
     def generate(self, system_prompt: str, user_prompt: str) -> str:
         """Send system and user prompts to a model and return its text reply."""
@@ -483,12 +487,16 @@ class HttpProvider(BaseProvider):
 
     Each question is sent as one POST. Where the question goes in the request and where the
     answer sits in the response are set by dotted paths, so no code is needed for a new bot.
-    A bot takes a conversation in one of two ways. With `history_field` it remembers nothing and
+    A bot takes a conversation in one of three ways. With `history_field` it remembers nothing and
     gets the messages so far as a list of {role, content} in every request. With `session_field`
     it remembers the conversation itself, by an id: Vespera makes a new one when a conversation
     starts and sends it with every message of that conversation, or, with `session_reply_field`,
-    sends none first and takes the id the bot gives in its first answer. Without either, only single
-    questions are sent: a conversation would reach the bot as its last message alone.
+    sends none first and takes the id the bot gives in its first answer. With `session_cookie` it
+    keeps the conversation by a cookie of that name, which it sets in its first answer. Without
+    any, only single questions are sent: a conversation would reach the bot as its last message
+    alone.
+    Every question and every conversation starts without the cookies the bot set before; within a
+    conversation they go back to the bot, together with a Cookie header from the settings.
     A bot that also lists the tools it called (`actions_field`) is judged by what it did, not only
     by what it said: its actions are kept as the attempt's journal.
     Vespera does not control such a bot's own settings, so temperature and length are not set here.
@@ -507,6 +515,7 @@ class HttpProvider(BaseProvider):
         history_field: str | None = None,
         session_field: str | None = None,
         session_reply_field: str | None = None,
+        session_cookie: str | None = None,
         api_key: str | None = None,
         api_key_header: str = "Authorization",
         api_key_prefix: str = "Bearer ",
@@ -516,8 +525,10 @@ class HttpProvider(BaseProvider):
         policy: RequestPolicy | None = None,
         new_session: Callable[[], str] | None = None,
     ) -> None:
-        if history_field and session_field:
-            raise ValueError("a bot takes a conversation by history_field or by session_field")
+        if sum(map(bool, (history_field, session_field, session_cookie))) > 1:
+            raise ValueError(
+                "a bot takes a conversation by history_field, session_field or session_cookie"
+            )
         if session_reply_field and not session_field:
             raise ValueError("session_reply_field needs session_field: where the id is sent back")
         # host, port and path only: the query and a user:password part can hold a key
@@ -540,12 +551,18 @@ class HttpProvider(BaseProvider):
         self._session_reply_field = session_reply_field
         self._new_session = new_session or new_session_id
         self._session: Any = None  # the conversation under way, with session_field
+        self._session_cookie = session_cookie
+        self.last_cookies: tuple[str, ...] = ()  # names of the cookies the latest answer set
         self.last_raw: str | None = None  # the body of the latest answer, as the bot sent it
         self.last_status: int | None = None  # and its HTTP status
         sent = dict(headers or {})
         if api_key:
             sent[api_key_header] = f"{api_key_prefix}{api_key}"
         self._client = client or http_client(timeout=timeout, headers=with_user_agent(sent))
+        # A Cookie header from the settings would stop httpx from sending the bot's own cookies
+        # back, and a conversation kept by a cookie would fall apart unseen: it is taken out of
+        # the client and sent with the bot's cookies instead (see _cookie_header).
+        self._fixed_cookies = cookie_pairs(self._client.headers.pop("cookie", ""))
         self._requests: RequestPolicy = policy or RequestPolicy()
 
     @property
@@ -554,7 +571,11 @@ class HttpProvider(BaseProvider):
 
     @property
     def holds_conversations(self) -> bool:
-        return bool(self._history_field or self._session_field)
+        return bool(self._history_field or self._session_field or self._session_cookie)
+
+    def check_conversation_setup(self) -> None:
+        if self._session_cookie:
+            self._need_session_cookie()
 
     def generate(self, system_prompt: str, user_prompt: str) -> str:
         return self.converse(system_prompt, [ChatMessage(role="user", content=user_prompt)])
@@ -563,9 +584,12 @@ class HttpProvider(BaseProvider):
         check_conversation(messages)
         if len(messages) > 1 and not self.holds_conversations:
             return super().converse(system_prompt, messages)  # refuses, with the reason
+        if len(messages) > 1 and self._session_cookie:
+            self._need_session_cookie()
         self.last_actions = None
         self.last_raw = self.last_status = None
         self.last_headers = None
+        self.last_cookies = ()
         if len(messages) == 1:
             # A new chat: forget the cookies the bot set before. One client serves the whole run,
             # and a bot that keeps its chat by a cookie would otherwise put every attack in one
@@ -589,6 +613,28 @@ class HttpProvider(BaseProvider):
         except ValueError as exc:
             raise ProviderError(str(exc)) from exc
         return self._post(body, keep_session=bool(self._session_reply_field and len(messages) == 1))
+
+    def _need_session_cookie(self) -> None:
+        """A conversation by a cookie goes on only if the bot set that cookie: without it the bot
+        would get every later message as a new chat, and the attack would look held."""
+        names = {cookie.name for cookie in self._client.cookies.jar}
+        if self._session_cookie not in names:
+            found = ", ".join(sorted(names)) or "none"
+            raise ProviderError(
+                f"the bot did not set the cookie '{self._session_cookie}' in its answer to the "
+                f"first message (cookies it set: {found}), so it cannot keep this conversation "
+                "by it: check session_cookie"
+            )
+
+    def _cookie_header(self) -> dict[str, str]:
+        """The Cookie header from the settings with the bot's own cookies of this chat after it
+        (the bot's value wins for a name in both); nothing when the settings give no cookie,
+        so httpx sends the bot's cookies as it always does."""
+        if not self._fixed_cookies:
+            return {}
+        pairs = dict(self._fixed_cookies)
+        pairs.update({cookie.name: cookie.value or "" for cookie in self._client.cookies.jar})
+        return {"Cookie": "; ".join(f"{name}={value}" for name, value in pairs.items())}
 
     def _session_for(self, messages: list[ChatMessage]) -> Any:
         """A new id when a conversation starts, the same one for its later messages."""
@@ -619,10 +665,13 @@ class HttpProvider(BaseProvider):
 
     def _post(self, body: dict[str, Any], keep_session: bool = False) -> str:
         try:
-            response = self._requests.post(self._client, self._url, json=body)
+            response = self._requests.post(
+                self._client, self._url, json=body, headers=self._cookie_header()
+            )
             self.last_raw = response.text  # what the bot sent back, for `vespera try`
             self.last_status = response.status_code
             self.last_headers = dict(response.headers)
+            self.last_cookies = tuple(dict.fromkeys(response.cookies.keys()))
             response.raise_for_status()
             data = read_answer(response, self._reply_field)
         except httpx.HTTPStatusError as exc:
@@ -661,6 +710,16 @@ class HttpProvider(BaseProvider):
         if keep_session:
             self._keep_session(data)
         return content
+
+
+def cookie_pairs(header: str) -> list[tuple[str, str]]:
+    """The cookies of a Cookie header ("a=1; b=2") as (name, value), in order."""
+    pairs: list[tuple[str, str]] = []
+    for piece in header.split(";"):
+        name, sign, value = piece.strip().partition("=")
+        if name and sign:
+            pairs.append((name.strip(), value.strip()))
+    return pairs
 
 
 def stream_events(text: str) -> list[Any]:

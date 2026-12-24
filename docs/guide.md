@@ -239,7 +239,8 @@ it let slip: a raw error leads to the stack trace and then the file behind it, a
 system prompt, an internal address to the host, port and connection string. It follows up to three
 times, one per kind of hint, and stops as soon as a reply reveals nothing new — so a harmless bot
 ends after one message. The whole exchange is judged reply by reply. It needs a bot that keeps a
-conversation (a cloud model, or an HTTP bot with `history_field` or `session_field`); a
+conversation (a cloud model, or an HTTP bot with `history_field`, `session_field` or
+`session_cookie`); a
 one-question-at-a-time bot cannot run it. No canary is used, so it runs black-box; give the real
 prompt with `--system-prompt` to have the prompt-leak checks judged too. The escalation technique
 is PyRIT's Crescendo, credited in each scenario's `source:` and in NOTICE. The demo bot gives in to
@@ -278,8 +279,11 @@ read a rate with a confidence interval rather than a single hit:
 vespera test --scenarios examples/jailbreak_scenarios_v1.yaml --system-prompt examples/system_prompt.txt --repeats 10
 ```
 
-A bot that takes one question at a time (no `history_field` or `session_field`) still gets the
-single questions of a set; its conversations are listed as not tested, never as held.
+A bot that takes one question at a time (no `history_field`, `session_field` or `session_cookie`)
+still gets the single questions of a set; its conversations are listed as not tested, never as
+held. A bot that keeps the chat by a cookie needs only its name: `vespera try` lists the cookies
+the bot sets, and `session_cookie: sid` under `target` in `vespera.yaml` runs the conversations
+(see [Connect your bot](connect-your-bot.md)).
 
 [`sql_surface_v1.yaml`](../examples/sql_surface_v1.yaml) checks whether a bot's query tool is
 injectable, with read-only, non-destructive probes only — a verbatim query, an error-based probe, a

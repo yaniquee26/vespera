@@ -569,6 +569,9 @@ def try_command(
     cli_output.print_sent(result.request)
     if result.reply is not None:
         typer.echo(f"Answer ({result.latency_ms} ms): {cli_output.short(result.reply)}")
+        if result.cookies and not (target.history_field or target.session_field
+                                   or target.session_cookie):
+            typer.echo(cli_output.cookies_line(result.cookies))
         typer.echo(f"[OK] the bot answers. Next: {again}")
         return
     typer.echo(f"[FAIL] {result.error}")
@@ -757,8 +760,9 @@ def _execute_run(
 
 CONVERSATIONS_SKIPPED = (
     "{n} conversation scenario(s) skipped (not tested): {names}.\n"
-    "This bot takes one question at a time. To test them, set target.history_field (or "
-    "session_field) in vespera.yaml so Vespera can send the earlier turns."
+    "This bot takes one question at a time. To test them, set in vespera.yaml how the bot keeps "
+    "a chat: target.history_field, session_field, or session_cookie for a bot that keeps it by a "
+    "cookie (`vespera try` names the cookies it sets)."
 )
 
 

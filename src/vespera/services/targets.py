@@ -130,6 +130,7 @@ def text_provider(
             history_field=target.history_field,
             session_field=target.session_field,
             session_reply_field=target.session_reply_field,
+            session_cookie=target.session_cookie,
             api_key=api_key_from_env(target.api_key_env),
             api_key_header=target.api_key_header,
             api_key_prefix=target.api_key_prefix,
@@ -367,9 +368,14 @@ class TryResult:
     retries: int
     raw: str | None = None  # what a bot behind an address sent back, read or not
     status: int | None = None  # the HTTP status of that answer
+    cookies: tuple[str, ...] = ()  # names of the cookies that answer set (values never shown)
 
 
 PREFLIGHT_MESSAGE = "Hello"
+COOKIE_TIP = (
+    "Nothing was asked yet. `vespera try` names the cookies the bot sets: put the one that keeps "
+    "the chat in session_cookie, or remove session_cookie to test one question at a time."
+)
 PREFLIGHT_TIP = (
     "Nothing was asked yet, so no run was saved. `vespera try` shows what went and what came "
     "back; `vespera doctor` says what is ready."
@@ -387,6 +393,10 @@ def preflight(target: TargetConfig, make_provider: Callable[[TargetConfig], Base
     except ProviderError as exc:
         raise TargetError(f"the bot did not answer a first test message: {exc}",
                           tip=f"Tip: {PREFLIGHT_TIP}") from exc
+    try:
+        provider.check_conversation_setup()
+    except ProviderError as exc:
+        raise TargetError(str(exc), tip=f"Tip: {COOKIE_TIP}") from exc
 
 
 def try_target(
@@ -411,5 +421,6 @@ def try_target(
     elapsed = time.perf_counter() - started - provider.waited
     raw = getattr(provider, "last_raw", None)  # only a bot behind an address keeps them
     status = getattr(provider, "last_status", None)
+    cookies = tuple(getattr(provider, "last_cookies", ()))
     return TryResult(preview, reply, error, max(0, round(elapsed * 1000)), provider.retries,
-                     raw, status)
+                     raw, status, cookies)

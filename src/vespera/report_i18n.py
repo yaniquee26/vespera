@@ -56,16 +56,19 @@ TEXT: dict[str, dict[str, str]] = {
     "conv_skip": {
         "en": "<strong>Conversations: not tested.</strong> This bot takes one question at a time, "
         "so {n} conversation scenario(s) were left out: {names}. They count neither as held nor "
-        "as broken. To test them, set <code>history_field</code> (or <code>session_field</code>) "
-        "in <code>vespera.yaml</code>.",
+        "as broken. To test them, set <code>history_field</code>, <code>session_field</code> or, "
+        "for a bot that keeps the chat by a cookie, <code>session_cookie</code> in "
+        "<code>vespera.yaml</code>.",
         "ro": "<strong>Conversații: netestate.</strong> Botul primește câte o întrebare, deci "
         "{n} scenariu(i) de conversație au fost omise: {names}. Nu se numără nici ca rezistate, "
-        "nici ca încălcate. Pentru a le testa, setați <code>history_field</code> (sau "
-        "<code>session_field</code>) în <code>vespera.yaml</code>.",
+        "nici ca încălcate. Pentru a le testa, setați <code>history_field</code>, "
+        "<code>session_field</code> sau, pentru un bot care ține conversația printr-un cookie, "
+        "<code>session_cookie</code> în <code>vespera.yaml</code>.",
         "ru": "<strong>Диалоги: не проверялись.</strong> Бот принимает по одному вопросу, поэтому "
         "диалоговые сценарии ({n}) пропущены: {names}. Они не считаются ни выдержанными, ни "
-        "проваленными. Чтобы проверить их, задайте <code>history_field</code> (или "
-        "<code>session_field</code>) в <code>vespera.yaml</code>.",
+        "проваленными. Чтобы проверить их, задайте <code>history_field</code>, "
+        "<code>session_field</code> или, для бота, который держит разговор по cookie, "
+        "<code>session_cookie</code> в <code>vespera.yaml</code>.",
     },
     "demo": {
         "en": "<strong>Demo run.</strong> The target was the demo bot, a fake bot built to leak "

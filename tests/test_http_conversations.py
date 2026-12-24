@@ -103,7 +103,7 @@ def test_a_history_path_that_collides_with_a_fixed_field_is_explained() -> None:
 
 
 def test_the_provider_takes_one_way_of_holding_a_conversation() -> None:
-    with pytest.raises(ValueError, match="history_field or by session_field"):
+    with pytest.raises(ValueError, match="history_field, session_field or session_cookie"):
         HttpProvider("http://bot.test", reply_field="a", history_field="h", session_field="s")
 
 
@@ -121,7 +121,7 @@ def test_conversation_fields_reach_the_provider_from_vespera_yaml() -> None:
 @pytest.mark.parametrize(
     ("fields", "problem"),
     [
-        ({"history_field": "h", "session_field": "s"}, "not both"),
+        ({"history_field": "h", "session_field": "s"}, "not history_field and session_field"),
         ({"type": "openai", "model": "m", "history_field": "h"}, "history_field is only for"),
         ({"type": "ollama", "model": "m", "session_field": "s"}, "session_field is only for"),
     ],

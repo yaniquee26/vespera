@@ -205,7 +205,7 @@ reports: an action the bot does not list stays invisible.
 ### A bot that holds a conversation
 
 Some attacks take several messages: the first ones build trust, the last one asks. To send those,
-Vespera has to tell the bot what was said before. Bots do this in one of two ways; set the one
+Vespera has to tell the bot what was said before. Bots do this in one of three ways; set the one
 your bot uses.
 
 ```yaml
@@ -213,6 +213,7 @@ target:
   # ...
   history_field: history   # the bot remembers nothing: every request carries the messages so far
   # session_field: session # or: the bot remembers by itself, under a conversation id
+  # session_cookie: sid    # or: the bot remembers by itself, by the cookie it sets
 ```
 
 With `history_field`, the request holds the earlier messages as a list, oldest first, and the new
@@ -246,15 +247,29 @@ cURL request this is found by itself: put `{SESSION}` where the conversation id 
 `{PROMPT}`), and Vespera looks in the bot's answer for `conversation_id`, `session_id`,
 `thread_id`, `chat_id` and the like; if there is none, it makes the ids itself.
 
-With either setting, Vespera runs conversation scenarios (those with `turns`) against the bot,
-sending each follow-up with the replies before it. Without either, it sends single questions only,
-and the conversation scenarios are left out as not tested.
+Many web chat widgets take neither: the bot sets a cookie in its first answer and knows the chat
+by it. Name that cookie, and each conversation runs inside one such chat:
 
-A bot that keeps its chat by a cookie (many web chat widgets do) gets a new chat for every
-question and every conversation: Vespera forgets the cookies the bot set before, so one attack
-never sees another and the repeats of a question are separate tries. Within one conversation the
-cookies stay. A `Cookie` header from the settings or a copied request (a login) is sent with every
-request as before.
+```yaml
+target:
+  # ...
+  session_cookie: sid      # the cookie the bot keeps the chat by
+```
+
+`vespera try` names the cookies a bot sets (never their values), so the name does not have to be
+guessed. Before a follow-up Vespera makes sure the bot did set that cookie; if it did not, the
+conversation stops with an error that names `session_cookie`, so a bot that would see every
+message as a new chat cannot look safe.
+
+With any of these settings, Vespera runs conversation scenarios (those with `turns`) against the
+bot, sending each follow-up with the replies before it. Without one, it sends single questions
+only, and the conversation scenarios are left out as not tested.
+
+Every question and every conversation starts without the cookies the bot set before, so one
+attack never sees another and the repeats of a question are separate tries. Within one
+conversation the bot's cookies go back to it. A `Cookie` header from the settings or a copied
+request (a login) is sent with every request, and the bot's own cookies of the chat go with it in
+the same header.
 
 ## 3. Tell Vespera what the bot is supposed to protect
 

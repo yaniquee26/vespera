@@ -450,6 +450,16 @@ def print_gate(result: GateResult) -> None:
     typer.echo(f"Gate: {result.status.value}")
 
 
+def cookies_line(names: tuple[str, ...]) -> str:
+    """What `vespera try` says about the cookies a bot set: their names, never their values."""
+    listed = ", ".join(names)
+    return (
+        f"Cookies the bot set: {listed}. If it keeps the chat by one of them, add "
+        f"session_cookie: {names[0]} (or the right name) under target in vespera.yaml, "
+        "and conversation attacks can run."
+    )
+
+
 def print_next(
     outcome: CheckOutcome, run_id: int, bot_word: str, attack_words: list[str]
 ) -> None:

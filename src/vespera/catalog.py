@@ -73,6 +73,7 @@ TARGET_KINDS: tuple[TargetKind, ...] = (
             "history_field",
             "session_field",
             "session_reply_field",
+            "session_cookie",
             "api_key_env",
             "api_key_header",
             "api_key_prefix",
@@ -124,6 +125,9 @@ FIELD_HELP: dict[str, str] = {
     "For a bot that remembers the conversation itself; Vespera makes a new id for each one.",
     "session_reply_field": "Optional, with the session field: where the bot puts the id it gives "
     "in its first answer (conversation_id). Then Vespera sends none first and that one after.",
+    "session_cookie": "Optional, for conversation tests: the name of the cookie the bot keeps "
+    "the chat by, for a bot that takes neither the history nor an id. `vespera try` names the "
+    "cookies it sets. Each conversation starts without it and keeps it to its end.",
     "api_key_header": "The header that carries the key (default: Authorization).",
     "api_key_prefix": "Text before the key in that header (default: 'Bearer ').",
     "timeout": "Seconds to wait for one answer (default: 60).",
@@ -148,6 +152,7 @@ FIELD_LABELS: dict[str, str] = {
     "history_field": "History field",
     "session_field": "Session field",
     "session_reply_field": "Session id in the answer",
+    "session_cookie": "Session cookie",
     "api_key_header": "Key header",
     "api_key_prefix": "Key prefix",
     "timeout": "Timeout, s",
@@ -163,6 +168,7 @@ ADVANCED_FIELDS = frozenset(
         "history_field",
         "session_field",
         "session_reply_field",
+        "session_cookie",
         "api_key_header",
         "api_key_prefix",
         "timeout",

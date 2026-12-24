@@ -104,8 +104,9 @@ RESUME_TIP = (
 )
 CONV_TIP = (
     "Tip: a cloud model (Gemini, OpenAI, Groq ...) or a local one (Ollama, LM Studio) holds a "
-    "conversation already; for your own HTTP bot, set target.history_field (or session_field) in "
-    "vespera.yaml so Vespera can send the earlier turns."
+    "conversation already; for your own HTTP bot, set in vespera.yaml how it keeps a chat: "
+    "target.history_field, session_field, or session_cookie (`vespera try` names the cookies it "
+    "sets)."
 )
 ACTIONS_TIP = (
     "Tip: for an HTTP bot that lists the tools it called in its reply, set target.actions_field "
