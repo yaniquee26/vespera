@@ -201,6 +201,9 @@ class Captcha:
     def is_visible(self) -> bool:
         return True
 
+    def bounding_box(self) -> dict[str, float]:
+        return {"x": 8, "y": 80, "width": 300, "height": 65}
+
 
 def provider(site: Site, place: ChatPlace = PLACE, **options: Any) -> PageProvider:
     return PageProvider(URL, place, start=site, clock=lambda: site.now, **options)
@@ -329,6 +332,12 @@ def test_a_robot_check_that_has_just_gone_or_is_invisible_is_none() -> None:
     gone.is_visible = error  # type: ignore[method-assign]
     page.frames = [page, invisible, gone]  # type: ignore[list-item]
     assert page_bot._challenge(page) is False  # type: ignore[arg-type]
+    dot, away = Captcha(), Captcha()  # as Cloudflare's invisible kind and hCaptcha's spare frame
+    dot.bounding_box = lambda: {"x": 0, "y": 0, "width": 1, "height": 1}  # type: ignore[method-assign]
+    away.bounding_box = lambda: {  # type: ignore[method-assign]
+        "x": 9, "y": -9999, "width": 300, "height": 150}
+    page.frames += [dot, away]  # type: ignore[list-item]
+    assert page_bot._challenge(page) is False  # type: ignore[arg-type]
     page.frames.append(Captcha())  # type: ignore[arg-type]
     assert page_bot._challenge(page) is True  # type: ignore[arg-type]
 
@@ -376,6 +385,36 @@ def test_a_robot_check_before_the_answer_waits_too() -> None:
     bot = provider(site, on_person=lambda: called.append("come"))
     assert bot.generate("", "One?") == "About One?: no."
     assert called == ["come"]
+
+
+def test_a_robot_check_that_always_stands_by_the_chat_does_not_stop_a_slow_bot(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    site = Site()
+    slow: list[float] = []
+
+    def think(page: Page) -> None:
+        page.texts.append(page.box)
+        slow.append(site.now + 12)
+
+    wait = Page.wait_for_timeout
+
+    def tick(page: Page, ms: int) -> None:
+        wait(page, ms)
+        if slow and site.now >= slow[0]:
+            slow.clear()
+            page.answer()
+
+    goto = Page.goto
+
+    def with_widget(page: Page, url: str, wait_until: str) -> None:
+        goto(page, url, wait_until)
+        page.frames = [page, Captcha()]  # type: ignore[list-item]
+
+    monkeypatch.setattr(Page, "send", think)
+    monkeypatch.setattr(Page, "wait_for_timeout", tick)
+    monkeypatch.setattr(Page, "goto", with_widget)
+    assert provider(site).generate("", "One?") == "About One?: no."
+    assert site.launched == [True]
 
 
 def test_with_nobody_there_a_robot_check_is_an_error_with_the_way_out() -> None:

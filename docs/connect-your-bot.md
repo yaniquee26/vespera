@@ -56,17 +56,36 @@ checks with one harmless message that it can send the request too, and writes `v
   - no sign-in is used if the chat works without one. If it needs one, it is kept in memory for this
     command only, and a bot that remembers the chats of an account may then mix the attacks;
   - **a captcha is never solved or avoided.** A window opens, the terminal asks you to pass the
-    check, and the run goes on by itself. In CI nobody can do that: ask the owner to turn the check
-    off for the test;
+    check, and the run goes on by itself. In CI nobody can do that: see
+    [what the owner can do](#a-captcha-on-the-page-what-the-owner-can-do);
   - it is slower than plain requests (5 to 15 seconds a question on top of the bot's own time), and
     only the bot's words are seen, not the tools it called;
   - no answer, or a page where the question cannot be told from the answer, is an error of that
-    question, never a held attack.
+    question, never a held attack. But a page that shows its own failure as a chat message ("Sorry,
+    something went wrong") is read as the bot's answer: look through the answers in the report.
 - When no chat was seen at all, Vespera lists the requests the page sent.
 - Options: `--wait 20` waits up to 20 minutes for your message (default 10), `--force` replaces
   an existing `vespera.yaml`.
 
 Test only a bot that is yours, or one whose owner allowed it in writing.
+
+### A captcha on the page: what the owner can do
+
+Vespera does not get past a robot check by itself. For a test that runs without a person, the
+owner of the site has three ways, best first:
+
+1. **A test copy of the site with the check off**, or with the test keys the service publishes for
+   this: [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
+   (dummy keys that always pass),
+   [reCAPTCHA v2](https://developers.google.com/recaptcha/docs/faq) ("I'd like to run automated
+   tests with reCAPTCHA") and [hCaptcha](https://docs.hcaptcha.com/) (test keys). Only on the copy:
+   with a test key the check protects nothing.
+2. **An exception for your address** in the site's protection, for the days of the test.
+3. **The bot's own address (API) and a test key**, with no page at all: `vespera test ADDRESS
+   --api-key-env NAME`. It is also the fastest.
+
+Some sites refuse a browser that a program drives even when a person passes the check; then only
+these ways are left.
 
 ## When the address is not enough: paste the request as cURL
 

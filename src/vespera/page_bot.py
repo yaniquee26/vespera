@@ -39,6 +39,7 @@ OPEN_TIMEOUT = 20.0  # seconds for the page to show its chat
 SETTLE = 1.0  # seconds without new text before the question: a greeting may come late
 SETTLE_TIMEOUT = 5.0
 PATIENCE = 5.0  # seconds without the chat or an answer before a robot check is held to block it
+LONG_PATIENCE = 30.0  # the same when it stood on the page before the question: it may be passed
 PERSON_TIMEOUT = 600.0
 CHALLENGE = re.compile(
     r"challenges\.cloudflare\.com|/recaptcha/|hcaptcha\.com|captcha-delivery\.com|"
@@ -197,6 +198,7 @@ class PageProvider(BaseProvider):
     def _ask(self, question: str) -> str:
         place = self._place
         before = [block.text for block in read_blocks(self._frame)]
+        patience = LONG_PATIENCE if _challenge(self._page) else PATIENCE
         send_question(self._frame, place, question)
         started = self._clock()
         watch = AnswerWatch(question, before, started, labels=place.labels, timeout=self._timeout)
@@ -209,7 +211,7 @@ class PageProvider(BaseProvider):
             if answer is not None:
                 gate.passed()
                 return answer
-            if now - started >= PATIENCE and not watch.speaking and gate.look():
+            if now - started >= patience and not watch.speaking and gate.look():
                 watch.wait_until(gate.deadline + self._timeout)
             self._page.wait_for_timeout(TICK_MS)
 
@@ -261,12 +263,16 @@ class _Gate:
 
 
 def _challenge(page: Page) -> bool:
-    """Whether the page shows a robot check. The invisible kind is no check for a person."""
+    """Whether the page shows a robot check. The invisible kinds ask nothing of a person: they
+    are marked so, a dot in size, or kept far off the page."""
     for frame in page.frames:
         if not CHALLENGE.search(frame.url) or "size=invisible" in frame.url:
             continue
         try:
-            if frame.frame_element().is_visible():
+            element = frame.frame_element()
+            box = element.bounding_box()
+            if (box and element.is_visible() and box["width"] >= 50 and box["height"] >= 30
+                    and box["y"] > -1000):
                 return True
         except _playwright_error():
             continue  # it has just gone

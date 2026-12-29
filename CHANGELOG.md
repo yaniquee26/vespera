@@ -19,7 +19,10 @@
   labels around it ("is typing...", names, times); links and pictures keep their addresses. Embedded
   windows and open shadow roots work. A question it cannot recognise on the page, or no answer, is
   an error, never a held attack. A sign-in is used only if the chat needs it, from memory. A captcha
-  is not solved or avoided: a window opens, you pass it, and the run goes on. No new dependency.
+  is not solved or avoided: a window opens, you pass it, and the run goes on. No new dependency. Checked on
+  ExempluBank: 30 of 30 answers read from its page were what the bot had sent.
+- Docs: what the owner of a site can do about a captcha during a test (test keys, an exception, the
+  bot's API): `docs/connect-your-bot.md`.
 - The ExempluBank test bot has a help page with a chat widget at `/`, so `vespera connect
   http://127.0.0.1:8100/` can be tried on it.
 - Conversation attacks run against a bot that keeps its chat by a **cookie**: `session_cookie:
