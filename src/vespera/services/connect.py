@@ -10,17 +10,18 @@ import json
 import os
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qsl, unquote_plus, urlencode, urlparse, urlunparse
 
 import httpx
 
 from vespera.browser import BrowserProblem, Exchange, PlaywrightMissing, Watched, watch
 from vespera.config import TargetConfig, env_names, login_variable, looks_secret
 from vespera.curl import CurlError, CurlRequest, find_message
+from vespera.page_bot import SIGN_INS
 from vespera.page_chat import PageAnswer, PageChatError, PageListener
-from vespera.providers import read_answer
+from vespera.providers import ProviderError, read_answer
 from vespera.services.detect import (
     Detected,
     check_address,
@@ -29,6 +30,7 @@ from vespera.services.detect import (
     shown_address,
 )
 from vespera.services.errors import ServiceError
+from vespera.services.targets import text_provider
 
 BROWSER_INSTALL = 'pip install "vespera-lab[browser]"'
 BROWSER_TIP = (
@@ -75,6 +77,7 @@ class PageConnected:
 
     heard: PageAnswer
     reason: str  # why its requests are no use
+    sign_in: Any = field(default=None, repr=False)  # the browser's cookies and storage then
 
 
 def _json(text: str | None) -> Any:
@@ -250,9 +253,48 @@ def connect(
             reason = f"it talks to its bot over a WebSocket ({shown_address(watched.sockets[0])})"
         else:
             reason = "it sends messages in a way Vespera cannot repeat"
-        return PageConnected(watched.heard, reason)
+        return PageConnected(watched.heard, reason, watched.sign_in)
     if refused:
         raise refused[0]
     if chosen is None:
         raise nothing_found(watched, minutes)
     return _request_of(chosen)
+
+
+def _without_secrets(url: str) -> str:
+    """The page's address as it may be written to a file: no token in it, no name and password."""
+    parts = urlparse(url)
+    kept = [part for part in parts.query.split("&")  # as written: "?help" is not "?help="
+            if not looks_secret(unquote_plus(part.partition("=")[0]))]
+    return urlunparse(parts._replace(netloc=parts.netloc.rpartition("@")[2],
+                                     query="&".join(kept)))
+
+
+def page_target(
+    connected: PageConnected, on_person: Callable[[], None] | None = None
+) -> TargetConfig:
+    """The target for a chat used through its page, checked by asking it once more in a new
+    window: hidden and with no sign-in if that works, so that each attack starts clean."""
+    heard, state = connected.heard, connected.sign_in
+    url = _without_secrets(heard.url)
+    signed_in = bool(state and (state.get("cookies") or state.get("origins")))
+    problem = ""
+    for show in (False, True):
+        for sign_in in (False, True) if signed_in else (False,):
+            place = heard.place.model_copy(update={"show_window": show, "sign_in": sign_in})
+            target = TargetConfig(type="page", url=url, chat=place)
+            if sign_in:
+                SIGN_INS[url] = state
+            provider = text_provider(target, on_person=on_person)
+            try:
+                provider.generate("", heard.question)
+                return target
+            except ProviderError as exc:
+                problem = str(exc)
+                SIGN_INS.pop(url, None)
+            finally:
+                provider.close()
+    raise ServiceError(
+        f"Vespera used the chat once but could not open it again in a new window: {problem}",
+        tip=OTHER_REQUESTS_TIP,
+    )

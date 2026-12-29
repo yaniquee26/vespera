@@ -184,13 +184,16 @@ def create_app(settings: UiSettings) -> FastAPI:
     @app.get("/targets", response_class=HTMLResponse)
     def targets_page(request: Request) -> HTMLResponse:
         rows, trouble = targets_view(settings.workspace)
-        return page(request, "targets.html", targets=rows, problem=trouble, kinds=TARGET_KINDS)
+        return page(request, "targets.html", targets=rows, problem=trouble,
+                    kinds=[kind for kind in TARGET_KINDS if kind.by_hand])
 
     @app.get("/targets/new", response_model=None)
     def new_target(request: Request, type: str = "ollama") -> Response:
         try:
             kind = target_kind(type)
         except KeyError:
+            return not_found(request)
+        if not kind.by_hand:
             return not_found(request)
         return page(
             request,

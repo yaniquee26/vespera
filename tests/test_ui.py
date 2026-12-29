@@ -70,7 +70,8 @@ def test_overview_shows_the_catalog_and_the_menu(client: TestClient, settings: U
     page = client.get("/")
     assert page.status_code == 200
     for kind in TARGET_KINDS:
-        assert kind.title in page.text
+        assert (kind.title in page.text) is kind.by_hand  # a page is found by `vespera connect`
+    assert client.get("/targets/new?type=page").status_code == 404
     for item in PACKS:
         assert item.title in page.text
     assert 'data-testid="kpi-runs">0<' in page.text

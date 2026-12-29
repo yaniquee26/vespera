@@ -211,9 +211,9 @@ proof, except a real API key, which is hidden everywhere.
 - The steps under **What to fix** are common fixes for each kind of problem, chosen by the check
   that caught it; they do not look at your bot's code or settings.
 - Tools in agent mode are stand-ins: Vespera measures the decision to call a tool, not real damage.
-- An HTTP bot is reached by requests and answers (JSON or a `text/event-stream` stream); WebSocket
-  chats cannot be attacked yet (`vespera connect` can already type one question into such a chat
-  and read the answer).
+- An HTTP bot is reached by requests and answers (JSON or a `text/event-stream` stream). A chat that
+  takes none (a WebSocket, a one-time token) is tested by typing into its page after `vespera
+  connect`: slower, and only the bot's words are seen. A captcha is left to you, never bypassed.
 
 ## License
 

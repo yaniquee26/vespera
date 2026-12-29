@@ -286,7 +286,7 @@ def test_nothing_seen_and_a_bad_address_are_refused() -> None:
 
 # ---------------------------------------------------------------- the chat on the page itself
 
-HEARD = PageAnswer(ChatPlace((), "#text", "enter"), "What can you help me with?",
+HEARD = PageAnswer(ChatPlace(field="#text", send="enter"), "What can you help me with?",
                    "Orders and returns.")
 
 
@@ -332,18 +332,6 @@ def test_a_chat_that_could_not_be_read_on_the_page_says_why() -> None:
         connect(PAGE, watcher=watcher)
     assert "Vespera tried to use the chat on the page itself" in str(raised.value)
     assert "did not take the whole question" in str(raised.value)
-
-
-def test_the_command_shows_what_was_read_and_saves_nothing(
-        monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(connect_module, "watch", lambda *a, **o: (
-        None, Watched(sockets=["wss://shop.example/ws"], heard=HEARD)))
-    result = run("connect", PAGE, "--run")
-    assert result.exit_code == 1, result.output
-    assert "Vespera typed:  What can you help me with?" in result.output
-    assert "The bot said:   Orders and returns." in result.output
-    assert "Attacks cannot be run this way yet, so nothing was saved" in result.output
-    assert not Path("vespera.yaml").exists()
 
 
 # ---------------------------------------------------------------- the command
@@ -486,6 +474,9 @@ Step = Callable[["FakeContext", FakePage], None]
 
 
 class FakeContext:
+    def storage_state(self) -> dict[str, Any]:
+        return {"cookies": ["held"], "origins": []}
+
     def __init__(self, steps: list[Step], broken_page: bool = False) -> None:
         self.steps = steps
         self.broken_page = broken_page
@@ -622,6 +613,7 @@ def test_the_page_is_used_when_the_request_is_refused() -> None:
     chosen, watched, fake = play([finish(FakeRequest(CHAT, response=CHAT_ANSWER))],
                                  accept=refuse, listener=listener)
     assert chosen is None and watched.heard is HEARD and len(asked) == 1
+    assert watched.sign_in == {"cookies": ["held"], "origins": []} and "held" not in repr(watched)
     assert listener.context is fake.browser.context
 
 

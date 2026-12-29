@@ -83,6 +83,10 @@ class RequestPolicy:
                 self._on_wait(delay, response.status_code)
             self._pause(delay)
 
+    def pace(self) -> None:
+        """Keep the interval before a question that is not sent by post()."""
+        self._keep_interval()
+
     def _keep_interval(self) -> None:
         now = self._clock()
         if self._last_start is not None:
@@ -153,6 +157,9 @@ class BaseProvider(_RequestCounters, ABC):
     def check_conversation_setup(self) -> None:
         """After a first answer: raise ProviderError when a later message of a conversation could
         not be sent the way the settings say. Most targets need nothing."""
+
+    def close(self) -> None:  # noqa: B027 - most targets hold nothing open
+        """Let go of what the provider holds open, once the run is over."""
 
     @abstractmethod
     def generate(self, system_prompt: str, user_prompt: str) -> str:

@@ -48,10 +48,21 @@ checks with one harmless message that it can send the request too, and writes `v
   headers, as for a copied request.
 - **When the request is no use:** a page may talk to its bot over a WebSocket, or take messages only
   from its own page (a one-time token). Leave the window open until the bot has answered: Vespera
-  then types one harmless question into the chat itself, reads the answer from the page and shows
-  you both. Running attacks this way is not possible yet, so nothing is saved. If it cannot tell
-  its question from the bot's answer on that page, it says so instead of guessing. When no chat was
-  seen at all, Vespera lists the requests the page sent.
+  then types one harmless question into the chat itself and shows you what it read. If that works in
+  a new window too, the bot is saved, and `vespera test` **types every attack into the page**:
+
+  - each attack in a clean hidden window, a conversation in one window; the clicks you made to open
+    the chat (a cookie banner, the chat button) are made again;
+  - no sign-in is used if the chat works without one. If it needs one, it is kept in memory for this
+    command only, and a bot that remembers the chats of an account may then mix the attacks;
+  - **a captcha is never solved or avoided.** A window opens, the terminal asks you to pass the
+    check, and the run goes on by itself. In CI nobody can do that: ask the owner to turn the check
+    off for the test;
+  - it is slower than plain requests (5 to 15 seconds a question on top of the bot's own time), and
+    only the bot's words are seen, not the tools it called;
+  - no answer, or a page where the question cannot be told from the answer, is an error of that
+    question, never a held attack.
+- When no chat was seen at all, Vespera lists the requests the page sent.
 - Options: `--wait 20` waits up to 20 minutes for your message (default 10), `--force` replaces
   an existing `vespera.yaml`.
 

@@ -75,6 +75,9 @@ def test_non_text_content_becomes_provider_error() -> None:
 
 
 class FakeProvider:
+    def close(self) -> None:
+        pass
+
     def __init__(self, model: str, **settings: object) -> None:
         self.model = model
 

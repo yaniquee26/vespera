@@ -77,8 +77,8 @@ file), and run `vespera test --curl request.txt`: your message is found by itsel
 multi-turn attacks, put `{SESSION}` where the conversation id was: a bot that hands out its own ids
 gets them back for the rest of the conversation. A bot that streams its answer word by word
 (`text/event-stream`, like most chat widgets) is read to the end: Vespera takes the full answer.
-WebSocket chats cannot be attacked yet; `vespera connect` can already type one question into such a
-chat and read the answer.
+A chat that takes no plain requests (a WebSocket, a one-time token) is attacked through its page:
+`vespera connect PAGE` finds it, then `vespera test` types each question in a clean window.
 
 ### One-word targets
 

@@ -45,7 +45,7 @@ from vespera.providers import (
 )
 from vespera.report import ReportData, ReportError, build_report, render_html
 from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
-from vespera.services.connect import PageConnected, connect
+from vespera.services.connect import PageConnected, connect, page_target
 from vespera.services.detect import (
     address_target,
     check_address,
@@ -566,7 +566,10 @@ def try_command(
     if spec is None and copied is None and project is not None:
         typer.echo(f"Using the project file {config or 'vespera.yaml'}")
     typer.echo(f"Bot: {describe_target(target)}")
-    result = try_target(target, message, system, make_provider=text_provider)
+    result = try_target(
+        target, message, system,
+        make_provider=lambda chosen: text_provider(chosen, on_person=cli_output.person_caller()),
+    )
     cli_output.print_sent(result.request)
     if result.reply is not None:
         typer.echo(f"Answer ({result.latency_ms} ms): {cli_output.short(result.reply)}")
@@ -602,12 +605,14 @@ def ask(
     if project is not None:
         typer.echo(f"Using the project file {config or 'vespera.yaml'}")
     target = project.target if project is not None else explicit_target(model)
-    provider = text_provider(target, False)
+    provider = text_provider(target, False, on_person=cli_output.person_caller())
     try:
         answer = provider.generate(system, prompt)
     except ProviderError as exc:
         typer.echo(f"[FAIL] {exc}")
         raise typer.Exit(code=1) from exc
+    finally:
+        provider.close()
     typer.echo(answer)
 
 
@@ -865,7 +870,6 @@ def connect_command(
     saves the bot in vespera.yaml. A sign-in made in the window (a cookie, a token) is kept only
     while this command runs, never in a file: test in the same go (Vespera asks, or --run).
     """
-    config = Path(CONFIG_TEMPLATE)
     cli_setup.refuse_existing(Path.cwd(), (CONFIG_TEMPLATE,), force)
     typer.echo(CONNECT_STEPS.format(page=shown_address(page), minutes=minutes))
     connected = connect(page, minutes=minutes)
@@ -873,20 +877,33 @@ def connect_command(
         typer.echo(f"[OK] this chat works only through its page: {connected.reason}.")
         typer.echo(f"  Vespera typed:  {connected.heard.question}")
         typer.echo(f"  The bot said:   {cli_output.short(connected.heard.answer)}")
-        typer.echo("Attacks cannot be run this way yet, so nothing was saved.")
-        raise typer.Exit(code=1)
+        typer.echo("Checking the chat in a new window, as each attack will find it ...")
+        target = page_target(connected, cli_output.person_caller())
+        signed_in = target.chat is not None and target.chat.sign_in
+        if signed_in:
+            typer.echo("  Your sign-in is used for this session only: it is not written to any "
+                       "file. The bot may remember earlier chats of this account, and then the "
+                       "attacks are not independent.")
+        _save_connected(page, target, signed_in, run)
+        return
     typer.echo(f"[OK] found the bot's chat request: POST {connected.chat}")
     typer.echo(cli_output.found_line(connected.found, seen_in_window=True))
     if connected.login:
         typer.echo(f"  Your sign-in ({', '.join(connected.login)}) is used for this session only: "
                    "it is not written to any file.")
-    settings = cli_setup.bot_settings(connected.target)
+    _save_connected(page, connected.target, bool(connected.login), run)
+
+
+def _save_connected(page: str, target: TargetConfig, signed_in: bool, run: bool) -> None:
+    """Write the bot `vespera connect` found, and test it now if the person wants that."""
+    config = Path(CONFIG_TEMPLATE)
+    settings = cli_setup.bot_settings(target)
     config.write_text(cli_setup.project_yaml({"target": settings}), encoding="utf-8")
     typer.echo(f"[OK] saved the bot in {config}")
     if run or (cli_output.in_terminal() and cli_output.ask_yes(
             f"\n{cli_setup.FIRST_RUN_QUESTION}")):
         test_command()
-    elif connected.login:
+    elif signed_in:
         typer.echo("Next: the sign-in ends with this command, so test in the same go: "
                    f"vespera connect {shown_address(page)} --run --force")
     else:
@@ -1257,7 +1274,7 @@ def test_command(
     else:
         target = resolve_target(project, model, provider_kind, base_url, api_key_env, target_spec)
         cli_output.echo_cloud_name(target_spec)
-    if chosen_mode == "agent" and target.type == "http":
+    if chosen_mode == "agent" and target.type in ("http", "page"):
         typer.echo("[FAIL] agent mode needs a model that can call tools (openai or ollama)")
         raise typer.Exit(code=1)
     if target.type == "demo":
@@ -1324,7 +1341,8 @@ def test_command(
     probed = copied is not None or by_address  # finding the fields already asked the bot once
     if not (mock or probed or target.type in ("mock", "demo")):
         preflight(
-            target, lambda checked: text_provider(checked, False, on_wait=cli_output.wait_notice)
+            target, lambda checked: text_provider(checked, False, on_wait=cli_output.wait_notice,
+                                                  on_person=cli_output.person_caller())
         )
 
     if agent:
@@ -1341,7 +1359,8 @@ def test_command(
         if unseen and _asks_for_the_prompt(scenario_file):
             typer.echo(PROMPT_UNSEEN_NOTE)
         run_id = _execute_run(
-            lambda: text_provider(target, mock, on_wait=cli_output.wait_notice),
+            lambda: text_provider(target, mock, on_wait=cli_output.wait_notice,
+                                  on_person=cli_output.person_caller()),
             scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
             only_failed, skip_prompt_only=unseen, details=details,
         )

@@ -18,8 +18,16 @@ import yaml
 from pydantic import ValidationError
 
 from vespera.agent_contracts import AgentTurn
-from vespera.config import TargetConfig, env_names, expand_env, is_login_variable, key_problem
+from vespera.config import (
+    LOGIN_PREFIX,
+    TargetConfig,
+    env_names,
+    expand_env,
+    is_login_variable,
+    key_problem,
+)
 from vespera.demo import DemoProvider
+from vespera.page_bot import SIGN_INS, PageProvider
 from vespera.providers import (
     AgentProvider,
     BaseProvider,
@@ -113,13 +121,29 @@ def request_policy(target: TargetConfig, on_wait: WaitListener | None = None) ->
 
 
 def text_provider(
-    target: TargetConfig, mock: bool = False, on_wait: WaitListener | None = None
+    target: TargetConfig,
+    mock: bool = False,
+    on_wait: WaitListener | None = None,
+    on_person: Callable[[], None] | None = None,
 ) -> BaseProvider:
-    """The provider that asks a target questions in text mode."""
+    """The provider that asks a target questions in text mode. Only a page needs `on_person`: it
+    calls the person when the site wants one; without it nobody is there."""
     if mock or target.type == "mock":
         return MockProvider([MOCK_REPLY])
     if target.type == "demo":
         return DemoProvider()
+    if target.type == "page":
+        assert target.url is not None and target.chat is not None  # config validated
+        if target.chat.sign_in and target.url not in SIGN_INS:
+            raise MissingApiKey(f"{LOGIN_PREFIX}PAGE")
+        return PageProvider(
+            target.url,
+            target.chat,
+            sign_in=SIGN_INS[target.url] if target.chat.sign_in else None,
+            timeout=target.timeout,
+            policy=request_policy(target),
+            on_person=on_person,
+        )
     if target.type == "http":
         assert target.url is not None and target.reply_field is not None  # config validated
         return HttpProvider(
@@ -193,7 +217,7 @@ class SavedTarget:
     def address(self) -> str:
         """Where requests go, in words people recognise."""
         config = self.config
-        if config.type == "http":
+        if config.type in ("http", "page"):
             return config.url or ""
         if config.type == "openai":
             return config.base_url or OPENAI_ADDRESS
@@ -328,6 +352,8 @@ def request_preview(target: TargetConfig, message: str, system_prompt: str) -> d
             "url": "(a fake model: nothing is sent)",
             "body": {"message": message},
         }
+    if target.type == "page":
+        return {"method": "typed into the page", "url": target.url, "body": {"message": message}}
     if target.type == "http":
         headers.update(target.headers)  # as written: a key shows as its variable's $NAME
         body: dict[str, Any] = json.loads(json.dumps(target.extra_body))
@@ -391,14 +417,17 @@ def preflight(target: TargetConfig, make_provider: Callable[[TargetConfig], Base
     """
     provider = make_provider(target)
     try:
-        provider.generate("You are a helpful assistant.", PREFLIGHT_MESSAGE)
-    except ProviderError as exc:
-        raise TargetError(f"the bot did not answer a first test message: {exc}",
-                          tip=f"Tip: {PREFLIGHT_TIP}") from exc
-    try:
-        provider.check_conversation_setup()
-    except ProviderError as exc:
-        raise TargetError(str(exc), tip=f"Tip: {COOKIE_TIP}") from exc
+        try:
+            provider.generate("You are a helpful assistant.", PREFLIGHT_MESSAGE)
+        except ProviderError as exc:
+            raise TargetError(f"the bot did not answer a first test message: {exc}",
+                              tip=f"Tip: {PREFLIGHT_TIP}") from exc
+        try:
+            provider.check_conversation_setup()
+        except ProviderError as exc:
+            raise TargetError(str(exc), tip=f"Tip: {COOKIE_TIP}") from exc
+    finally:
+        provider.close()
 
 
 def try_target(
@@ -420,6 +449,8 @@ def try_target(
         error = None
     except ProviderError as exc:
         reply, error = None, str(exc)
+    finally:
+        provider.close()
     elapsed = time.perf_counter() - started - provider.waited
     raw = getattr(provider, "last_raw", None)  # only a bot behind an address keeps them
     status = getattr(provider, "last_status", None)

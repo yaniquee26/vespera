@@ -294,6 +294,19 @@ def wait_notice(seconds: float, status: int) -> None:
     typer.echo(f"  waiting {seconds:.0f} s: the service asked to slow down (HTTP {status})")
 
 
+def person_notice() -> None:
+    """Call the person to the browser window: the site wants to know that somebody is there."""
+    for progress in SHOWN:
+        progress.close()
+    typer.echo("  The site asks to confirm that a person is there. Do it in the browser window "
+               "that has opened; Vespera then goes on by itself (waiting up to 10 min).")
+
+
+def person_caller() -> Callable[[], None] | None:
+    """`person_notice` when somebody is at the terminal; None in CI, where nobody could come."""
+    return person_notice if in_terminal() else None
+
+
 def print_saved(run_id: int, summary: RunSummary, db: Path) -> int:
     retried = ""
     if summary.retries:

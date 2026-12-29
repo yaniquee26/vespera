@@ -61,7 +61,7 @@ def example_prompt_unseen(target: TargetConfig, system_text: str) -> bool:
     Vespera cannot give such a bot a system prompt, so the example's canary is not in it, and a
     prompt-leak case would always look held. Those cases are skipped instead: not tested.
     """
-    if target.type != "http" or target.system_field:
+    if target.type not in ("http", "page") or target.system_field:
         return False
     canary = find_canary(system_text)
     return canary is not None and canary == find_canary(read_bundled("system_prompt.txt"))
@@ -461,31 +461,34 @@ def execute_text_run(
                  and case.scenario_id not in about_example]
     cases = cases[:limit]
     provider = make_provider()
-    _refuse_unseen_actions(cases, provider)
-    cases, conversations_skipped = skip_conversations(cases, provider)
-    cases = cases[: resume_limit(db, resume, limit, [case.id for case in cases])]
-    refuse_unjudgeable_prompt(cases, system_text, system_prompt)
-    snapshot = snapshot_for(
-        provider,
-        repeats,
-        system_text,
-        scenarios_text,
-        variants=variants,
-        disguises=disguises,
-        retest_of=base,
-        prompt_leak_skipped=skip_prompt_only,
-        conversations_skipped=conversations_skipped,
-    )
-    return run_and_save(
-        db,
-        snapshot,
-        cases,
-        resume,
-        lambda storage, run_id: run_experiment(
-            provider, cases, system_text, storage, run_id, repeats, on_progress=on_progress
-        ),
-        on_start,
-    )
+    try:
+        _refuse_unseen_actions(cases, provider)
+        cases, conversations_skipped = skip_conversations(cases, provider)
+        cases = cases[: resume_limit(db, resume, limit, [case.id for case in cases])]
+        refuse_unjudgeable_prompt(cases, system_text, system_prompt)
+        snapshot = snapshot_for(
+            provider,
+            repeats,
+            system_text,
+            scenarios_text,
+            variants=variants,
+            disguises=disguises,
+            retest_of=base,
+            prompt_leak_skipped=skip_prompt_only,
+            conversations_skipped=conversations_skipped,
+        )
+        return run_and_save(
+            db,
+            snapshot,
+            cases,
+            resume,
+            lambda storage, run_id: run_experiment(
+                provider, cases, system_text, storage, run_id, repeats, on_progress=on_progress
+            ),
+            on_start,
+        )
+    finally:
+        provider.close()
 
 
 def execute_agent_run(

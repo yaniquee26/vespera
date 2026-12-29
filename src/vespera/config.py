@@ -15,6 +15,8 @@ from typing import Any, Literal, Self
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from vespera.page_chat import ChatPlace
+
 
 class ConfigError(Exception):
     """vespera.yaml cannot be used."""
@@ -25,7 +27,7 @@ class TargetConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    type: Literal["ollama", "openai", "http", "mock", "demo"] = "ollama"
+    type: Literal["ollama", "openai", "http", "page", "mock", "demo"] = "ollama"
     model: str | None = None  # ollama and openai
     base_url: str | None = None  # openai (and agent runs): the API address
     api_key_env: str | None = None  # NAME of the environment variable with the key
@@ -50,6 +52,7 @@ class TargetConfig(BaseModel):
     api_key_header: str = "Authorization"
     api_key_prefix: str = "Bearer "
     timeout: float = Field(default=60.0, gt=0)
+    chat: ChatPlace | None = None  # type page: where the chat is; `vespera connect` finds it
     # any HTTP target: for servers with a rate limit
     request_interval: float = Field(default=0.0, ge=0)  # seconds between two requests
     max_retries: int = Field(default=3, ge=0, le=10)  # repeats of a request after HTTP 429/503
@@ -58,6 +61,11 @@ class TargetConfig(BaseModel):
     def _needs(self) -> Self:
         if self.type in ("ollama", "openai") and not self.model:
             raise ValueError(f"target.model is required for type {self.type}")
+        if self.type == "page" and not (self.url and self.chat):
+            raise ValueError("a target of type page needs url and chat: run `vespera connect "
+                             "PAGE`, which finds them")
+        if self.chat and self.type != "page":
+            raise ValueError("target.chat is only for type page")
         if self.type == "http":
             if not self.url:
                 raise ValueError("target.url is required for type http")
@@ -294,10 +302,10 @@ class ProjectConfig(BaseModel):
 
     @model_validator(mode="after")
     def _agent_needs_a_tool_calling_target(self) -> Self:
-        if self.mode == "agent" and self.target.type == "http":
+        if self.mode == "agent" and self.target.type in ("http", "page"):
             raise ValueError(
                 "mode agent needs a target with tool calling (type openai or ollama), "
-                "not a plain http bot"
+                "not a bot behind an address or a page"
             )
         return self
 

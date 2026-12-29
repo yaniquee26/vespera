@@ -54,6 +54,7 @@ class Watched:
     sockets: list[str] = field(default_factory=list)  # WebSocket addresses the page wrote to
     closed: bool = False  # the person closed the window before a chat was found
     heard: PageAnswer | None = None  # the chat used through the page itself
+    sign_in: Any = field(default=None, repr=False)  # and what the browser held then, for memory
 
 
 Picker = Callable[[list[Exchange]], Exchange | None]
@@ -173,6 +174,7 @@ def watch(
                 if listener is not None:
                     watched.heard = listener.look()
                     if watched.heard is not None:
+                        watched.sign_in = context.storage_state()
                         return None, watched
                 if refused_at is not None and (
                         listener is None or not listener.heard_message

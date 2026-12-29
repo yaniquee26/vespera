@@ -35,6 +35,7 @@ class TargetKind:
     needs_key: str  # when an API key is needed, in words
     agent_mode: bool  # can run agent tests (needs tool calling)
     example: str
+    by_hand: bool = True  # can be filled in as a form; a page is found by `vespera connect`
 
 
 TARGET_KINDS: tuple[TargetKind, ...] = (
@@ -86,6 +87,17 @@ TARGET_KINDS: tuple[TargetKind, ...] = (
         example="target: {type: http, url: https://bot.example.com/chat, reply_field: answer}",
     ),
     TargetKind(
+        key="page",
+        title="Your chatbot on a web page",
+        summary="A chat that takes no plain requests (a WebSocket, a one-time token). Vespera "
+        "types each question into the page in a clean browser window and reads the answer.",
+        fields=("url", "chat", "timeout", "request_interval"),
+        needs_key="never; a sign-in is kept in memory while `vespera connect` runs",
+        agent_mode=False,
+        example="vespera connect https://example.md/help",
+        by_hand=False,
+    ),
+    TargetKind(
         key="mock",
         title="Fake model for trying out",
         summary="Answers everything with a polite refusal. No graphics card and no network: a "
@@ -130,6 +142,7 @@ FIELD_HELP: dict[str, str] = {
     "cookies it sets. Each conversation starts without it and keeps it to its end.",
     "api_key_header": "The header that carries the key (default: Authorization).",
     "api_key_prefix": "Text before the key in that header (default: 'Bearer ').",
+    "chat": "Where the chat is on its page; `vespera connect` finds and writes it.",
     "timeout": "Seconds to wait for one answer (default: 60).",
     "request_interval": "Seconds between two requests, for servers with a rate limit "
     "(default: 0).",
@@ -155,6 +168,7 @@ FIELD_LABELS: dict[str, str] = {
     "session_cookie": "Session cookie",
     "api_key_header": "Key header",
     "api_key_prefix": "Key prefix",
+    "chat": "Chat on the page",
     "timeout": "Timeout, s",
     "request_interval": "Pause between requests, s",
     "max_retries": "Retries when busy",

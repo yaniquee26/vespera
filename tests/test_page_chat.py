@@ -3,6 +3,7 @@ label. The page here is a list of text blocks; a real one is driven in
 tests/e2e/test_page_chat_browser.py."""
 
 from collections.abc import Callable
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from vespera import browser
 from vespera.page_chat import (
     CONTROL_QUESTION,
     OTHER_CONTROL_QUESTION,
+    SENT_BINDING,
     AnswerWatch,
     Block,
     PageAnswer,
@@ -53,6 +55,7 @@ def test_the_same_question_and_answer_again_are_still_new() -> None:
         (["You", "First line", "second line", "No."], "First line\n\nsecond **line**", (1, 2)),
         (["You: Where is it? 12:04", "No."], "Where is it?", (0, 0)),  # one block with a label
         (["Happy to help with: Hello, as always, at any time"], "Hello", None),  # an echo
+        (["See this now", "No."], "See [this](https://a.md) now", (0, 0)),  # shown as a link
         (["Sure."], "Where is it?", None),
         (["Sure."], "?!", None),  # nothing to recognise it by
     ],
@@ -86,6 +89,12 @@ def test_a_bot_that_repeats_the_question_word_for_word_has_answered() -> None:
     assert follow(watch, (1, shown("Hi", "Hi")), (3, shown("Hi", "Hi"))) == "Hi"
 
 
+def test_a_place_that_does_not_hold_the_question_is_not_the_chat() -> None:
+    watch = AnswerWatch("Hi", [], started=0)
+    page = [Block("Hi", inside=False), Block("No.", inside=False)]
+    assert follow(watch, (1, page), (3, page)) == "No."
+
+
 def test_known_labels_and_text_outside_the_chat_are_left_out() -> None:
     watch = AnswerWatch("Hi", ["News"], started=0, labels=("Ana",))
     page = [Block("Hi"), Block("Ana"), Block("No."), Block("Sale ends today", inside=False)]
@@ -93,8 +102,8 @@ def test_known_labels_and_text_outside_the_chat_are_left_out() -> None:
 
 
 def test_a_question_the_page_does_not_show_is_an_error_not_an_answer() -> None:
-    watch = AnswerWatch("See [this](https://a.md)", [], started=0)
-    page = shown("See this", "No.")
+    watch = AnswerWatch("See this in <b>bold</b>", [], started=0)
+    page = shown("See this in bold", "No.")
     assert follow(watch, (1, page), (30, page)) is None
     with pytest.raises(PageChatError, match="cannot tell the question from the answer"):
         watch.look(page, 60)
@@ -178,6 +187,10 @@ class FakeFrame:
         self.gone: set[str] = set()
         self.parent_frame: FakeFrame | None = None
         self.page = self
+        self.url = "https://shop.example/help"
+
+    def is_detached(self) -> bool:
+        return False
 
     def wait_for_timeout(self, ms: int) -> None:
         self.now += 1
@@ -205,7 +218,13 @@ class FakeFrame:
 
 class FakeContext:
     def expose_binding(self, name: str, callback: Callable[..., None]) -> None:
-        self.tell = callback
+        if name == SENT_BINDING:
+            self.tell = callback
+        else:
+            self.click = callback
+
+    def on(self, event: str, handler: Callable[..., None]) -> None:
+        self.handlers = {event: handler}
 
     def add_init_script(self, script: str) -> None:
         self.script = script
@@ -217,6 +236,12 @@ def listen(frame: FakeFrame, question: str = "Hi", send: str = "#send") -> PageL
     listener = PageListener(clock=lambda: frame.now)
     listener.attach(context)  # type: ignore[arg-type]
     assert "__chatSent" in context.script and listener.look() is None
+    opened: list[Callable[..., None]] = []
+    page = SimpleNamespace(on=lambda event, handler: opened.append(handler))
+    context.handlers["page"](page)
+    context.click({"frame": frame}, "#sign-in")
+    opened[0](page)  # the sign-in led to a new page: that click opens nothing there
+    context.click({"frame": frame}, "#launcher")
     before = list(frame.texts)
     frame.texts += [question, frame.reply(question)]
     context.tell({"frame": frame}, {"field": "#text", "send": send, "question": question,
@@ -241,6 +266,8 @@ def test_the_control_question_goes_where_the_person_typed() -> None:
     assert answer.answer == f"About {CONTROL_QUESTION}: yes."
     assert (answer.place.frames, answer.place.field, answer.place.send, answer.place.region) == (
         ("#chat-window",), "#text", "#send", "#log")
+    assert [click.path for click in answer.place.open] == ["#launcher"]
+    assert answer.url == "https://shop.example/help"
     assert frame.actions == ["click"]
     assert frame.regions == [[1, 3]]  # the blocks of the two questions
 

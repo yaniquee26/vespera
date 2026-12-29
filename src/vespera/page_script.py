@@ -121,7 +121,7 @@ SCRIPT = r"""
   const note = (send) => {
     if (!field || !field.isConnected || !value(field).trim()) return;
     const text = value(field);
-    window.__chatSent({field: box, send, question: text, opened: performance.timeOrigin,
+    window.__chatSent?.({field: box, send, question: text, opened: performance.timeOrigin,
                        before: blocks("").map((b) => b[0])});
   };
   const target = (event) => event.composedPath()[0];
@@ -136,7 +136,9 @@ SCRIPT = r"""
   document.addEventListener("click", (event) => {
     const path = event.composedPath().filter((el) => el instanceof Element);
     if (!event.isTrusted || !path.length || (field && path.includes(field))) return;
-    note(place(path.find((el) => el.matches("button, a, input, [role=button]")) || path[0]));
+    const pressed = path.find((el) => el.matches("button, a, input, [role=button]")) || path[0];
+    if (field) note(place(pressed));
+    else if (!isField(pressed)) window.__chatClick?.(place(pressed));
   }, true);
 
   Object.defineProperty(window, "__chatPage", {value: {blocks, find, place, region, value}});

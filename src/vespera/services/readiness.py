@@ -144,6 +144,8 @@ def describe_target(target: TargetConfig) -> str:
         return "the built-in fake model"
     if target.type == "http":
         return f"HTTP bot at {shown_address(target.url or '')}"
+    if target.type == "page":
+        return f"the chat on the page {shown_address(target.url or '')}"
     if target.type == "ollama":
         return f"Ollama model {target.model}"
     return f"model {target.model} at {shown_address(target.base_url or '')}"
@@ -186,7 +188,7 @@ def _check_target(target: TargetConfig, probes: Probes, out: _Folder) -> None:
         else:
             out.add("ok", f"Ollama is running and has {target.model}")
         return
-    address = (target.url if target.type == "http" else target.base_url) or ""
+    address = (target.url if target.type in ("http", "page") else target.base_url) or ""
     key_env = target.api_key_env or ("OPENAI_API_KEY" if target.type == "openai" else None)
     local = is_local(address)
     if key_env and (target.type == "http" or not local):
@@ -201,7 +203,10 @@ def _check_target(target: TargetConfig, probes: Probes, out: _Folder) -> None:
             now, always = key_commands(key_env, system)
             out.add("fail", f"{key_env} is not set. For this window: {now}; for every new "
                     f"window too: {always}", f"{now}, then run vespera test")
-    if target.type == "http" or local:
+    if target.chat is not None and target.chat.sign_in:
+        out.add("fail", "this bot needs the sign-in made in the window, which is never saved",
+                f"vespera connect {shown_address(address)} --run --force")
+    if target.type in ("http", "page") or local:
         where = _host_port(address)
         if where is None:
             out.add("fail", f"the address {shown_address(address)} has no host or a bad port",

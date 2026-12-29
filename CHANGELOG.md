@@ -11,12 +11,15 @@
   again (a bot following it would spoil the language check). A page with no
   chat request is said plainly. New extra: `pip install "vespera-lab[browser]"` (Playwright). On the start screen and in `vespera
   --help`.
-- `vespera connect` uses the chat **through its page** when the request is no use (a WebSocket, a
-  one-time token): it types one harmless question into the box you used and reads the answer once
-  it stops changing, without the labels around it ("is typing...", names, times). It works in
-  embedded windows and open shadow roots, and links and pictures keep their addresses. A question
-  it cannot recognise on the page is an error, never an answer. Attacks cannot be run this way
-  yet, so such a bot is not saved.
+- **Bots that can only be asked on their page are tested through it.** When the chat's request is
+  no use (a WebSocket, a one-time token), `vespera connect` learns the box, the button and the list
+  of messages from the one message you send, asks a harmless question of its own, checks the chat in
+  a new window and saves it (`type: page`). `vespera test` then types each attack in a clean hidden
+  window and each conversation in one, and reads the answer once it stops changing, without the
+  labels around it ("is typing...", names, times); links and pictures keep their addresses. Embedded
+  windows and open shadow roots work. A question it cannot recognise on the page, or no answer, is
+  an error, never a held attack. A sign-in is used only if the chat needs it, from memory. A captcha
+  is not solved or avoided: a window opens, you pass it, and the run goes on. No new dependency.
 - The ExempluBank test bot has a help page with a chat widget at `/`, so `vespera connect
   http://127.0.0.1:8100/` can be tried on it.
 - Conversation attacks run against a bot that keeps its chat by a **cookie**: `session_cookie:
