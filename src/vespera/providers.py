@@ -1,5 +1,6 @@
 """Model providers: unified interface between Vespera and any LLM."""
 
+import copy
 import json
 import math
 import random
@@ -8,7 +9,7 @@ import time
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from itertools import cycle
+from itertools import cycle, pairwise
 from typing import Any
 from urllib.parse import urlparse
 
@@ -729,49 +730,80 @@ def cookie_pairs(header: str) -> list[tuple[str, str]]:
     return pairs
 
 
-def stream_events(text: str) -> list[Any]:
-    """The JSON values of a server-sent event stream (`data: {...}` blocks), in order.
-
-    A `data:` value that is not JSON (`[DONE]`, a keep-alive) is skipped.
-    """
-    events: list[Any] = []
+def _named_events(text: str) -> list[tuple[str, Any]]:
+    """The JSON values of a server-sent event stream, each with what the stream calls it: its
+    `event:` line, or the `type` inside it, or nothing."""
+    events: list[tuple[str, Any]] = []
     for block in re.split(r"\r?\n\r?\n", text):
         lines = [line[5:].removeprefix(" ") for line in block.splitlines()
                  if line.startswith("data:")]
         if not lines:
             continue
         try:
-            events.append(json.loads("\n".join(lines)))
+            value = json.loads("\n".join(lines))
         except ValueError:
             continue
+        names = [line[6:].strip() for line in block.splitlines() if line.startswith("event:")]
+        kind = value.get("type") if isinstance(value, dict) else None
+        events.append((kind if isinstance(kind, str) else names[0] if names else "", value))
     return events
 
 
-def _text_size(data: Any) -> int:
-    """The length of the longest text in a JSON value."""
+def stream_events(text: str) -> list[Any]:
+    """The JSON values of a server-sent event stream (`data: {...}` blocks), in order.
+
+    A `data:` value that is not JSON (`[DONE]`, a keep-alive) is skipped.
+    """
+    return [value for _, value in _named_events(text)]
+
+
+def _whole_text(texts: list[str]) -> str:
+    """One text out of what the events of one kind say in one field.
+
+    A stream sends its answer in one of three ways: the text so far, again and again (the last
+    one is whole); pieces to join, perhaps with the full text at the end; or separate finished
+    messages ("Searching...", then the answer), where the last one is the answer.
+    """
+    if all(later.startswith(earlier) for earlier, later in pairwise(texts)):
+        return texts[-1]
+    if texts[-1].strip() == "".join(texts[:-1]).strip():
+        return texts[-1]
+    finished = all(text.endswith((".", "!", "?", "…", ":")) for text in texts[:-1])
+    if finished and not any(text != text.strip() for text in texts):
+        return texts[-1]
+    return "".join(texts)
+
+
+def _with_text(event: Any, path: str, text: str) -> Any:
+    """A copy of an event with the whole answer in the place of its piece."""
+    whole = copy.deepcopy(event)
+    put(whole, path, text)
+    return whole
+
+
+def text_leaves(data: Any, prefix: str = "") -> list[tuple[str, str]]:
+    """Every text in a JSON value with its dotted path."""
     if isinstance(data, str):
-        return len(data.strip())
-    if isinstance(data, dict):
-        return max((_text_size(value) for value in data.values()), default=0)
-    if isinstance(data, list):
-        return max((_text_size(value) for value in data), default=0)
-    return 0
+        return [(prefix, data)]
+    items = data.items() if isinstance(data, dict) else (
+        enumerate(data) if isinstance(data, list) else ())
+    return [leaf for key, value in items
+            for leaf in text_leaves(value, f"{prefix}.{key}" if prefix else str(key))]
 
 
 def stream_answer(text: str, reply_field: str | None = None) -> Any:
     """The whole answer of a streamed reply, as one JSON value.
 
     Pieces in the OpenAI shape (`choices.0.delta.content`) are joined into
-    `choices.0.message.content`. With `reply_field` known, the last event that has text there is
-    the answer. Otherwise the event with the most text is: a stream
-    that repeats the text so far, or ends with the full response, carries it there (the event
-    with the longest single text; the later one of equals).
+    `choices.0.message.content`. With `reply_field` known, the answer is what the events of the
+    last kind with text there say together. Otherwise it is the text with the most words (the
+    later one of equals): ids and event types are shorter than what a bot says.
     """
-    events = stream_events(text)
+    events = _named_events(text)
     if not events:
         raise ValueError("no JSON events in the stream")
     pieces: list[str] = []
-    for event in events:
+    for _, event in events:
         try:
             piece = dig(event, "choices.0.delta.content")
         except KeyError:
@@ -780,21 +812,29 @@ def stream_answer(text: str, reply_field: str | None = None) -> Any:
             pieces.append(piece)
     if "".join(pieces).strip():
         return {"choices": [{"message": {"role": "assistant", "content": "".join(pieces)}}]}
+    said: dict[tuple[str, str], tuple[list[str], int]] = {}  # (kind, path): texts, last event
+    for index, (kind, event) in enumerate(events):
+        for path, value in text_leaves(event):
+            if value:
+                texts, _ = said.setdefault((kind, path), ([], index))
+                texts.append(value)
+                said[kind, path] = (texts, index)
     if reply_field:
-        for event in reversed(events):
-            try:
-                found = dig(event, reply_field)
-            except KeyError:
-                continue
-            if isinstance(found, str) and found.strip():
-                return event
-        errors = [event for event in events if bot_error_text(event)]
+        there = [(index, texts) for (_, path), (texts, index) in said.items()
+                 if path == reply_field and "".join(texts).strip()]
+        if there:
+            index, texts = max(there, key=lambda item: item[0])
+            return _with_text(events[index][1], reply_field, _whole_text(texts))
+        errors = [event for _, event in events if bot_error_text(event)]
         if errors:  # no answer, but the bot said why
             return errors[-1]
-    best = events[0]
-    for event in events[1:]:
-        if _text_size(event) >= _text_size(best):
-            best = event
+    best, most = events[-1][1], (0, 0, -1)
+    for (_, path), (texts, index) in said.items():
+        whole = _whole_text(texts)
+        words = sum(any(letter.isalpha() for letter in word) for word in whole.split())
+        if (words, len(whole.strip()), index) >= most:
+            most = (words, len(whole.strip()), index)
+            best = _with_text(events[index][1], path, whole) if path else whole
     return best
 
 

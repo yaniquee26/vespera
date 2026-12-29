@@ -15,6 +15,8 @@ LOGIN_TIP = (
 class ServiceError(Exception):
     """A problem the user can fix. `tip` is an optional second line with advice."""
 
+    exit_code = 1
+
     def __init__(self, message: str, tip: str | None = None) -> None:
         super().__init__(message)
         self.tip = tip
@@ -82,7 +84,15 @@ class RetestError(ServiceError):
 
 
 class RunStopped(ServiceError):
-    """The run stopped before the end, for example after several errors in a row."""
+    """The run stopped before the end, for example after several errors in a row.
+
+    `run_id` is the run whose answers so far are kept, to be continued with --resume."""
+
+    def __init__(self, message: str, tip: str | None = None, run_id: int | None = None,
+                 exit_code: int = 1) -> None:
+        super().__init__(message, tip)
+        self.run_id = run_id
+        self.exit_code = exit_code
 
 
 class TargetUnreachable(RunStopped):

@@ -107,6 +107,8 @@ class Storage:
             self._db.close()
             if isinstance(exc, sqlite3.DatabaseError) and "not a database" in str(exc):
                 raise NotADatabaseError(f"{path} is not a Vespera database") from exc
+            if "malformed" in str(exc):
+                raise NotADatabaseError(f"{path} is damaged and cannot be read") from exc
             raise
 
     def _add_missing_columns(self) -> None:

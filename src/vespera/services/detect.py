@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,9 @@ from vespera.curl import (
     session_path,
 )
 from vespera.providers import (
+    RETRY_STATUSES,
     ProviderError,
+    RequestPolicy,
     dig,
     drop,
     explain_transport_error,
@@ -36,10 +39,12 @@ from vespera.providers import (
     put,
     read_answer,
     stream_answer,
+    text_leaves,
     with_user_agent,
 )
 from vespera.services.errors import ServiceError
 from vespera.services.targets import api_key_from_env, with_env
+from vespera.textfile import read_text
 
 PROBE = "Hello"
 REQUEST_FIELDS = (
@@ -65,6 +70,7 @@ REPLY_FIELDS = (
     "content",
     "result",
     "choices.0.message.content",
+    "delta",  # a streamed answer in pieces
 )
 EXCERPT = 200  # characters of an unexpected answer shown in an error
 
@@ -207,22 +213,6 @@ def new_client(timeout: float, headers: dict[str, str]) -> httpx.Client:
     return http_client(timeout=timeout, headers=headers)  # pragma: no cover
 
 
-def _text_leaves(data: Any, prefix: str = "") -> list[tuple[str, str]]:
-    """Every (dotted path, text) in a JSON value, in document order."""
-    if isinstance(data, str):
-        return [(prefix, data)] if prefix else []
-    if isinstance(data, dict):
-        items: list[tuple[str, Any]] = [(str(key), value) for key, value in data.items()]
-    elif isinstance(data, list):
-        items = [(str(index), value) for index, value in enumerate(data)]
-    else:
-        return []
-    leaves: list[tuple[str, str]] = []
-    for key, value in items:
-        leaves.extend(_text_leaves(value, f"{prefix}.{key}" if prefix else key))
-    return leaves
-
-
 def find_reply_field(data: object, sent: str) -> str | None:
     """Where the answer sits: a common name at the top, then deeper down, else the only text.
 
@@ -238,7 +228,7 @@ def find_reply_field(data: object, sent: str) -> str | None:
                 return path
         except KeyError:
             continue
-    leaves = [path for path, text in _text_leaves(data) if usable(text)]
+    leaves = [path for path, text in text_leaves(data) if path and usable(text)]
     for name in REPLY_FIELDS:  # a common name deeper down: data.reply, result.answer
         nested = [path for path in leaves if path.rsplit(".", 1)[-1] == name]
         if nested:
@@ -278,20 +268,31 @@ def _excerpt(response: httpx.Response) -> str:
     return text[:EXCERPT] + ("..." if len(text) > EXCERPT else "")
 
 
+SLEEP = time.sleep  # tests put their own here
+PROBE_WAIT = 20.0  # the longest wait a busy bot may ask for while its fields are looked for
+
+
 def _post(client: httpx.Client, url: str, body: dict[str, Any], shown: str,
           keyed: bool) -> httpx.Response:
-    """One probe. A bot that is not there or refuses the key ends the detection at once.
+    """One probe. A bot that is not there, refuses the key or stays busy ends the detection at
+    once: another field would say nothing new.
 
     Each probe goes without the cookies of the one before: a bot that keeps its chat by a cookie
     must answer every probe as a first message, or the baseline and the probes are not alike.
     """
     client.cookies.clear()
     try:
-        response = client.post(url, json=body)
+        policy = RequestPolicy(max_wait=PROBE_WAIT, sleep=SLEEP)
+        response = policy.post(client, url, json=body)
     except httpx.HTTPError as exc:
         raise ServiceError(
             explain_transport_error(exc, shown, "is the bot running?"), tip=START_TIP
         ) from exc
+    if response.status_code in RETRY_STATUSES:
+        raise DetectionFailed(
+            f"the bot at {shown} is busy (HTTP {response.status_code}): {_excerpt(response)}",
+            tip="Tip: it limits how often it is asked. Wait a minute and run the command again.",
+        )
     if response.status_code in (401, 403):
         if keyed:
             raise DetectionFailed(
@@ -421,7 +422,7 @@ def read_curl(source: str) -> str:
     if len(words) == 2 and words[0].lower() in ("curl", "curl.exe"):  # curl.txt is a file name
         return source
     try:
-        return Path(source).read_text(encoding="utf-8-sig")
+        return read_text(Path(source)).lstrip("\ufeff")
     except OSError as exc:
         raise ServiceError(
             f"cannot read the request file {source}: {exc.strerror or exc}", tip=CURL_TIP

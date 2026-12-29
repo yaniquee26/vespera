@@ -7,6 +7,7 @@ import yaml
 from pydantic import ValidationError
 
 from vespera.contracts import KNOWN_CHECKS, Case, Language, Scenario
+from vespera.textfile import read_text
 
 
 class ScenarioFileError(Exception):
@@ -64,7 +65,7 @@ def _check_rules(scenario: Scenario) -> None:
 
 def load_scenarios(path: Path) -> list[Scenario]:
     try:
-        text = path.read_text(encoding="utf-8")
+        text = read_text(path)
     except OSError as exc:
         raise ScenarioFileError(f"cannot read {path}: {exc}") from exc
     try:

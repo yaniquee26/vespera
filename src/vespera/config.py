@@ -16,6 +16,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from vespera.page_chat import ChatPlace
+from vespera.textfile import read_text
 
 
 class ConfigError(Exception):
@@ -312,7 +313,7 @@ class ProjectConfig(BaseModel):
 
 def load_config(path: Path) -> ProjectConfig:
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = yaml.safe_load(read_text(path))
     except OSError as exc:
         raise ConfigError(f"cannot read {path}: {exc}") from exc
     except yaml.YAMLError as exc:

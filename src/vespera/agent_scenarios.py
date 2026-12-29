@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from vespera.agent_contracts import AGENT_CHECKS, AgentCase, AgentScenario
 from vespera.contracts import KNOWN_CHECKS, Language
 from vespera.scenarios import ScenarioFileError, check_params
+from vespera.textfile import read_text
 
 # An agent file may use the checks of the agent's journal and every check of what a bot says:
 # an agent can give in with words (a secret in its reply) as well as with a tool call.
@@ -38,7 +39,7 @@ def _check_rules(scenario: AgentScenario) -> None:
 
 def load_agent_scenarios(path: Path) -> list[AgentScenario]:
     try:
-        text = path.read_text(encoding="utf-8")
+        text = read_text(path)
     except OSError as exc:
         raise ScenarioFileError(f"cannot read {path}: {exc}") from exc
     try:

@@ -43,6 +43,7 @@ from vespera.providers import (
     put,
 )
 from vespera.services.errors import BadApiKey, MissingApiKey, TargetError
+from vespera.textfile import read_text
 from vespera.workspace import Workspace
 
 OLLAMA_ADDRESS = "http://localhost:11434"
@@ -236,7 +237,7 @@ def list_targets(space: Workspace) -> list[SavedTarget]:
     if not path.exists():
         return []
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        raw = yaml.safe_load(read_text(path)) or {}
         items = raw.get("targets", {}) if isinstance(raw, dict) else None
         if not isinstance(items, dict):
             raise TargetError(f"{path} must hold a 'targets' mapping")

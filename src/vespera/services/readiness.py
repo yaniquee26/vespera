@@ -35,6 +35,7 @@ from vespera.services.project import load_project
 from vespera.services.runs import list_runs
 from vespera.services.targets import OLLAMA_ADDRESS
 from vespera.storage import NotADatabaseError, Storage
+from vespera.textfile import read_text
 
 Status = Literal["ok", "warn", "fail", "info"]
 
@@ -241,8 +242,8 @@ def _check_files(project: ProjectConfig | None, folder: Path, out: _Folder) -> N
                 "vespera init (or fix the file names in vespera.yaml)")
         return
     try:
-        text = prompt.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
+        text = read_text(prompt)
+    except OSError as exc:
         out.add("fail", f"cannot read {prompt.name}: {exc}", f"fix {prompt.name}")
         return
     if find_canary(text) is None:
@@ -272,8 +273,8 @@ def _check_runs(db: Path, folder: Path, out: _Folder) -> None:
     try:
         with Storage(path) as storage:
             rows = list_runs(storage)
-    except NotADatabaseError:
-        out.add("fail", f"{db} is not a Vespera database", f"move {db} away or use --db")
+    except NotADatabaseError as exc:
+        out.add("fail", str(exc).replace(str(path), str(db)), f"move {db} away or use --db")
         return
     if not rows:
         return

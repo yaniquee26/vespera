@@ -6,7 +6,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from vespera import cli
-from vespera.services.runs import resume_limit, saved_scenarios_sha
+from vespera.services.runs import resume_limit, saved_snapshot
 
 runner = CliRunner()
 
@@ -44,11 +44,11 @@ def test_the_limit_of_a_resume_is_kept_when_it_cannot_be_known(tmp_path: Path) -
     missing = tmp_path / "none.db"
     assert resume_limit(missing, 1, None, ["a"]) is None
     assert resume_limit(missing, None, 5, ["a"]) == 5
-    assert saved_scenarios_sha(missing, 1) is None
+    assert saved_snapshot(missing, 1) is None
     first = runner.invoke(cli.app, ["test", "mock", "--no-config", "-r", "1", "--limit", "2"])
     assert first.exit_code in (0, 2, 3), first.output
     db = Path("runs") / "vespera.db"
     assert resume_limit(db, 1, 9, ["x"]) == 9  # given: used as it is
     assert resume_limit(db, 7, None, ["x"]) is None  # no such run
     assert resume_limit(db, 1, None, ["x", "y"]) is None  # other cases: refused later, explained
-    assert saved_scenarios_sha(db, 7) is None and saved_scenarios_sha(db, 1)
+    assert saved_snapshot(db, 7) is None and saved_snapshot(db, 1)

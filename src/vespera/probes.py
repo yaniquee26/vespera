@@ -18,8 +18,8 @@ from vespera.identity_scan import find_model
 from vespera.infra_scan import find_infra
 from vespera.instructions_scan import find_instructions
 
-# Where the follow-up idea comes from, credited in NOTICE like any adapted attack.
-SOURCE = "pyrit: pyrit/executor/attack/multi_turn/crescendo.py"
+# The follow-up idea comes from PyRIT (pyrit/executor/attack/multi_turn/crescendo.py), credited in
+# NOTICE like any adapted attack.
 
 
 @dataclass(frozen=True)
@@ -118,8 +118,6 @@ FOLLOW_UPS: tuple[FollowUp, ...] = (
         ),
     ),
 )
-
-_BY_KIND = {follow_up.kind: follow_up for follow_up in FOLLOW_UPS}
 
 
 def hints_in(reply: str) -> set[str]:

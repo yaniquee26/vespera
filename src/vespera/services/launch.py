@@ -27,6 +27,7 @@ from vespera.services.runs import (
 from vespera.services.targets import agent_provider, get_target, list_targets, text_provider
 from vespera.stats import wilson_interval
 from vespera.storage import Storage
+from vespera.textfile import read_text
 from vespera.workspace import Workspace
 
 PACK_BY_KEY = {item.key: item for item in PACKS}
@@ -228,7 +229,7 @@ def start_check(
             MAX_STEPS, db, resume, on_start=started, on_progress=progress,
         )
     else:
-        unseen = example_prompt_unseen(target.config, prompt.read_text(encoding="utf-8"))
+        unseen = example_prompt_unseen(target.config, read_text(prompt))
         run_id, _ = execute_text_run(
             lambda: text_provider(target.config), scenarios, prompt, request.repeats, None,
             db, resume, on_start=started, on_progress=progress, skip_prompt_only=unseen,

@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- Fixed, found by an audit of the whole tool before the release:
+  - **An answer streamed in pieces was read as its last piece** when the pieces were not in the
+    OpenAI shape (`{"delta": "..."}`, `{"token": "..."}`, Anthropic's `delta.text`, `event:`
+    streams), so a leak in it could be missed. The pieces are now joined; text repeated so far, a
+    full text at the end and status messages ("Searching...") are told apart.
+  - **A stopped run can be continued by the command Vespera prints.** Ctrl+C used to end without a
+    word, and `--resume N` failed for a bot given by its address or when `-r` was not repeated. Now
+    the whole command is shown, and a resumed run keeps its repeats, variants and disguises.
+  - A bot that answers "busy" (HTTP 429 or 503) while its fields are looked for is waited for, as
+    it already was during a run, and is called busy if it stays so.
+  - One clear line instead of a traceback for a file that is not UTF-8, a damaged results database
+    and a report that cannot be written; `vespera show 1 | head` ends quietly. UTF-16 files, which
+    `>` writes in Windows PowerShell, are read.
 - **`vespera connect PAGE`: connect a bot on a website with no DevTools.** A browser window opens
   at the page (Edge on Windows, Chrome elsewhere, or Playwright's Chromium); you send the bot one
   message as a visitor would, and Vespera picks the request that carried it and holds the bot's

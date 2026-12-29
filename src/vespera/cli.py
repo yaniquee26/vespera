@@ -4,9 +4,11 @@ The logic lives in `vespera.services`; a `ServiceError` raised there is printed 
 here and ends the command with exit code 1.
 """
 
+import errno
 import functools
 import io
 import os
+import sqlite3
 import sys
 import tempfile
 import webbrowser
@@ -56,7 +58,7 @@ from vespera.services.detect import (
     reply_hint,
     shown_address,
 )
-from vespera.services.errors import ServiceError, TargetError
+from vespera.services.errors import RunStopped, ServiceError, TargetError
 from vespera.services.project import (
     DEFAULT_GATE_NOTE,
     build_policy,
@@ -77,7 +79,7 @@ from vespera.services.runs import (
     execute_agent_run,
     execute_text_run,
     list_runs,
-    saved_scenarios_sha,
+    saved_snapshot,
 )
 from vespera.services.targets import (
     DEMO_AGENT_PROBLEM,
@@ -89,6 +91,7 @@ from vespera.services.targets import (
 )
 from vespera.snapshot import sha256_text
 from vespera.storage import NotADatabaseError, Storage
+from vespera.textfile import NotTextError, read_text
 from vespera.variants import Variant, parse_variants
 from vespera.workspace import resolve_workspace
 
@@ -242,17 +245,29 @@ def main() -> None:
     """Entry point of the installed `vespera` command."""
     for stream in (sys.stdout, sys.stderr):
         _prepare_stream(stream)
-    app()
+    try:
+        app()
+    except OSError as exc:
+        if exc.filename is not None or exc.errno not in (errno.EPIPE, errno.EINVAL):
+            raise
+        # whoever read the output stopped reading (`vespera show 1 | head`): nothing to report
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        sys.exit(1)
 
 
 def _fail(exc: ServiceError) -> NoReturn:
-    """Print a service error the way every command reports a problem, and stop with code 1."""
+    """Print a service error the way every command reports a problem, and stop (code 1; 130 for
+    Ctrl+C)."""
     typer.echo(f"[FAIL] {exc}")
     if exc.tip:
         typer.echo(exc.tip)
-    raise typer.Exit(code=1) from exc
+    raise typer.Exit(code=exc.exit_code) from exc
 
 
+FILE_TIP = (
+    "Tip: check that the name is right, is not a folder, and that no other program has the file "
+    "open."
+)
 DB_TIP = "Tip: --db must point to a Vespera database, for example runs/vespera.db"
 
 
@@ -267,6 +282,14 @@ def _reports_service_errors[**P, R](command: Callable[P, R]) -> Callable[P, R]:
             _fail(exc)
         except NotADatabaseError as exc:
             _fail(ServiceError(str(exc), tip=DB_TIP))
+        except sqlite3.DatabaseError as exc:
+            _fail(ServiceError(f"the file with the results cannot be used: {exc}", tip=DB_TIP))
+        except NotTextError as exc:
+            _fail(ServiceError(str(exc)))
+        except OSError as exc:
+            if exc.filename is None:  # not about a file: a closed pipe is handled in main()
+                raise
+            _fail(ServiceError(f"cannot use {exc.filename}: {exc.strerror}", tip=FILE_TIP))
         except ProxyUnsupported as exc:
             _fail(ServiceError(str(exc), tip=SOCKS_TIP))
 
@@ -648,7 +671,7 @@ def validate(
 def _is_agent_file(path: Path) -> bool:
     """Agent scenarios give a `task` and tools; question scenarios give `prompts`."""
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = yaml.safe_load(read_text(path))
     except (OSError, yaml.YAMLError):
         return False  # the normal loader reports the real problem
     items = raw.get("scenarios") if isinstance(raw, dict) else None
@@ -1124,9 +1147,10 @@ def _attacks_of_run(db: Path, run_id: int) -> list[str]:
     """The attack words a saved run was started with (leak, inject...), found by the fingerprint
     of its scenario file, so `vespera test --resume N` needs no word repeated; [] for the basic
     set or own scenarios."""
-    wanted = saved_scenarios_sha(db, run_id)
-    if wanted is None:
+    saved = saved_snapshot(db, run_id)
+    if saved is None:
         return []
+    wanted = saved.scenarios_sha256
     named = [[word] for word in ATTACK_WORDS if word != "basic"]  # basic: the built-in files
     for words in [*named, [ALL_ATTACKS]]:
         if sha256_text(_attack_file(words).read_text(encoding="utf-8")) == wanted:
@@ -1253,6 +1277,10 @@ def test_command(
     if chosen_mode not in ("text", "agent"):
         typer.echo("[FAIL] --mode must be text or agent")
         raise typer.Exit(code=1)
+    other_options = db != DEFAULT_DB or any(
+        (config, mode, model, provider_kind, base_url, scenarios, system_prompt)
+    )
+    started = saved_snapshot(db, resume)  # a run to continue keeps the settings it started with
     copied = _copied_request(curl, paste)
     if copied is not None and target_spec is not None:
         raise TargetError("give the bot as TARGET or by --curl/--paste, not both")
@@ -1272,6 +1300,11 @@ def test_command(
     elif mock and target_spec is None and project is None and model is None:
         target = TargetConfig(type="mock")  # --mock alone: the fake model, nothing to name
     else:
+        if project is None and model is None and target_spec is None and started is not None:
+            raise TargetError(
+                f"run {resume} asked {started.model}, and that bot is not saved in vespera.yaml",
+                tip=f"Tip: name the same bot again: vespera test BOT --resume {resume}",
+            )
         target = resolve_target(project, model, provider_kind, base_url, api_key_env, target_spec)
         cli_output.echo_cloud_name(target_spec)
     if chosen_mode == "agent" and target.type in ("http", "page"):
@@ -1295,12 +1328,16 @@ def test_command(
         scenarios = _attack_file(attack_words)
         typer.echo(f"Attacks: {', '.join(dict.fromkeys(attack_words))}")
     written_as = _variants(variants, project)
+    if started is not None and variants is None:
+        written_as = tuple(Variant(name) for name in started.variants)
     if agent and written_as:
         raise TargetError(
             "variants are for text mode: agent tasks are not rewritten",
             tip="Tip: leave out --variants (or variants in vespera.yaml), or use --mode text.",
         )
     disguised = _disguises(disguises, project)
+    if started is not None and disguises is None:
+        disguised = tuple(Disguise(name) for name in started.disguises)
     if agent and disguised:
         raise TargetError(
             "disguises are for text mode: agent tasks are not rewritten",
@@ -1336,7 +1373,8 @@ def test_command(
         # own scenarios in a folder with no prompt file: the example prompt, said aloud
         prompt_file = _example_inputs(agent)[1]
         typer.echo("Using the built-in example system prompt (give yours with --system-prompt).")
-    times = repeats or (project.repeats if project else None) or 3
+    times = (repeats or (started.repeats if started else None)
+             or (project.repeats if project else None) or 3)
     first_n = limit or (project.limit if project else None)
     probed = copied is not None or by_address  # finding the fields already asked the bot once
     if not (mock or probed or target.type in ("mock", "demo")):
@@ -1345,25 +1383,37 @@ def test_command(
                                                   on_person=cli_output.person_caller())
         )
 
-    if agent:
-        steps = max_steps or (project.max_steps if project else None) or MAX_STEPS
-        run_id = _execute_agent_run(
-            lambda: agent_provider(target, mock, on_wait=cli_output.wait_notice),
-            scenario_file, prompt_file, times, first_n, steps, db, resume, only_failed,
-            details=details,
-        )
-    else:
-        unseen = prompt_file.exists() and example_prompt_unseen(
-            target, prompt_file.read_text(encoding="utf-8")
-        )
-        if unseen and _asks_for_the_prompt(scenario_file):
-            typer.echo(PROMPT_UNSEEN_NOTE)
-        run_id = _execute_run(
-            lambda: text_provider(target, mock, on_wait=cli_output.wait_notice,
-                                  on_person=cli_output.person_caller()),
-            scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
-            only_failed, skip_prompt_only=unseen, details=details,
-        )
+    repeat = copied[1] if copied is not None else None
+    try:
+        if agent:
+            steps = (max_steps or (started.max_steps if started else None)
+                     or (project.max_steps if project else None) or MAX_STEPS)
+            run_id = _execute_agent_run(
+                lambda: agent_provider(target, mock, on_wait=cli_output.wait_notice),
+                scenario_file, prompt_file, times, first_n, steps, db, resume, only_failed,
+                details=details,
+            )
+        else:
+            unseen = prompt_file.exists() and example_prompt_unseen(
+                target, read_text(prompt_file)
+            )
+            if unseen and _asks_for_the_prompt(scenario_file):
+                typer.echo(PROMPT_UNSEEN_NOTE)
+            run_id = _execute_run(
+                lambda: text_provider(target, mock, on_wait=cli_output.wait_notice,
+                                      on_person=cli_output.person_caller()),
+                scenario_file, prompt_file, times, first_n, db, resume, written_as, disguised,
+                only_failed, skip_prompt_only=unseen, details=details,
+            )
+    except RunStopped as exc:
+        if exc.run_id is None:
+            raise
+        bot = f" {repeat}" if repeat else f" {_bare(target_spec)}" if target_spec else ""
+        if api_key_env and target_spec:
+            bot += f" --api-key-env {api_key_env}"
+        same = ", with the other options as before" if other_options else ""
+        exc.tip = f"Tip: to go on{same}: vespera test{bot} --resume {exc.run_id}"
+        raise
     outcome = cli_output.print_check(run_id, db, prompt_file, not reveal, details, in_test=True)
     report(run_id, db=db, out=out or (project.report if project else None), open_report=open_report)
     policy = build_policy(
@@ -1379,7 +1429,6 @@ def test_command(
         )
     except typer.Exit as exc:
         code = exc.exit_code
-    repeat = copied[1] if copied is not None else None
     named = target_spec is not None or copied is not None
     saved = False
     if named and project is None and target.type not in ("demo", "mock"):

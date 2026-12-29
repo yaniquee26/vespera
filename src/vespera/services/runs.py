@@ -47,6 +47,7 @@ from vespera.stats import (
 )
 from vespera.storage import Storage
 from vespera.summary import Summary, summarize
+from vespera.textfile import read_text
 from vespera.variants import Variant, parse_variants, with_variants
 from vespera.verdict import Verdict, judge
 
@@ -128,8 +129,8 @@ def read_inputs[T](
     """
     try:
         loaded = load(scenarios)
-        system_text = system_prompt.read_text(encoding="utf-8")
-        scenarios_text = scenarios.read_text(encoding="utf-8")
+        system_text = read_text(system_prompt)
+        scenarios_text = read_text(scenarios)
     except (ScenarioFileError, OSError) as exc:
         missing = not scenarios.exists() or not system_prompt.exists()
         raise InputFileError(str(exc), tip=tip if missing else None) from exc
@@ -189,12 +190,12 @@ def resume_limit(db: Path, resume: int | None, limit: int | None, asked: list[st
     return len(saved) if asked[: len(saved)] == saved else limit
 
 
-def saved_scenarios_sha(db: Path, run_id: int) -> str | None:
-    """The fingerprint of the scenario file a saved run asked, or None when there is no such run."""
-    if not db.exists():
+def saved_snapshot(db: Path, run_id: int | None) -> Snapshot | None:
+    """The conditions a saved run was started with, or None when there is no such run."""
+    if run_id is None or not db.exists():
         return None
     with Storage(db) as storage:
-        return storage.get_snapshot(run_id).scenarios_sha256 if storage.run_exists(run_id) else None
+        return storage.get_snapshot(run_id) if storage.run_exists(run_id) else None
 
 
 def _refuse_other_cases(storage: Storage, run_id: int, cases: list[Case]) -> None:
@@ -327,9 +328,15 @@ def run_and_save(
             summary = execute(storage, run_id)
         except RunAborted as exc:
             if resumed or storage.answered_count(run_id):
-                raise RunStopped(str(exc)) from exc
+                raise RunStopped(str(exc), run_id=run_id) from exc
             storage.delete_run(run_id)  # nothing was learned: no empty run left in the list
             raise _no_answer(run_id, exc.last_error) from exc
+        except KeyboardInterrupt as exc:
+            raise RunStopped(
+                f"stopped with Ctrl+C; answers saved so far in run {run_id}: "
+                f"{storage.answered_count(run_id)}",
+                run_id=run_id, exit_code=130,
+            ) from exc
         if not resumed and summary.attempted and not storage.answered_count(run_id):
             # A short run can fail every attempt before the run is stopped for errors in a row.
             error = storage.last_error(run_id) or "unknown"
@@ -567,7 +574,7 @@ def default_prompt_text(storage: Storage, run_id: int, expected_sha256: str) -> 
     """
     path = default_prompt_file(storage, run_id)
     try:
-        text: str | None = path.read_text(encoding="utf-8")
+        text: str | None = read_text(path)
     except OSError:
         text = None
     if text is not None and sha256_text(text) == expected_sha256:
@@ -608,7 +615,7 @@ def check_saved_run(storage: Storage, run_id: int, prompt_path: Path | None) -> 
         system_text = default_prompt_text(storage, run_id, snapshot.system_prompt_sha256)
     else:
         try:
-            system_text = prompt_path.read_text(encoding="utf-8")
+            system_text = read_text(prompt_path)
         except OSError as exc:
             raise CheckError(f"cannot read {prompt_path}: {exc}") from exc
     if sha256_text(system_text) != snapshot.system_prompt_sha256:
