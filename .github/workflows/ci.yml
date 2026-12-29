@@ -29,6 +29,10 @@ jobs:
         # the coverage floor lives here, not in pyproject.toml, so running one test file
         # locally does not fail on coverage
         run: pytest --cov-fail-under=98 --junitxml=junit.xml
+      - name: Name the failed tests
+        # as annotations, which can be read without signing in to GitHub
+        if: failure() && hashFiles('junit.xml') != ''
+        run: python .github/annotate_failures.py junit.xml
       - name: Smoke test of the installed command
         # the real `vespera` entry point, the files shipped in the package and the gate,
         # against the fake model: no Ollama and no network on the CI machine

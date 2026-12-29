@@ -280,8 +280,7 @@ def test_a_saved_target_can_be_chosen(space: Workspace) -> None:
 def test_studio_runs_the_check_on_a_background_thread(space: Workspace) -> None:
     jobs = CheckJobs()  # the real thread
     jobs.start(space, CheckRequest("demo", TEXT, repeats=1))
-    for _ in range(500):
-        if not jobs.current().active:
-            break
+    deadline = time.monotonic() + 60  # every answer is saved to disk, slow on a busy CI machine
+    while jobs.current().active and time.monotonic() < deadline:
         time.sleep(0.01)
     assert jobs.current().state == "finished"

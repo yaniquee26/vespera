@@ -20,4 +20,5 @@ def annotations(path: str) -> list[str]:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")  # a Windows console may lack ă, ș or Cyrillic
     print("\n".join(annotations(sys.argv[1])))
