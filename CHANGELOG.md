@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 (2026-12-29)
 - **More bots connect by their address alone.** A bot that answers with plain text (or a bare JSON
   string, or a stream of pieces of text) is found and tested; in `vespera.yaml` that is
   `reply_field: whole-answer`. A web page, JSON or a bare "OK" in its place is an error, never an

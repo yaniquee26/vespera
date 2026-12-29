@@ -15,7 +15,7 @@ The package is `vespera-lab`; the command and the Python module are `vespera`.
 put both in one environment. The same release without PyPI, as a zip (no Git needed):
 
 ```powershell
-pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.4.0.zip
+pip install https://github.com/yaniquee26/vespera/archive/refs/tags/v1.5.0.zip
 ```
 
 Python 3.12 or newer. No model comes with Vespera, and none is needed to try it.
