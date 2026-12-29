@@ -8,10 +8,15 @@
   page sent (cookie, token, CSRF header) is written only as a name (`$VESPERA_LOGIN_...`) and its
   value lives in that command alone, so it offers to test right away (`--run`); a later `vespera
   test` says the sign-in is gone and to connect again. The person's `Accept-Language` is not sent
-  again (a bot following it would spoil the language check). A WebSocket chat, a site that takes
-  messages only from its own page, and a page with no chat request are each said plainly. New
-  extra: `pip install "vespera-lab[browser]"` (Playwright). On the start screen and in `vespera
+  again (a bot following it would spoil the language check). A page with no
+  chat request is said plainly. New extra: `pip install "vespera-lab[browser]"` (Playwright). On the start screen and in `vespera
   --help`.
+- `vespera connect` uses the chat **through its page** when the request is no use (a WebSocket, a
+  one-time token): it types one harmless question into the box you used and reads the answer once
+  it stops changing, without the labels around it ("is typing...", names, times). It works in
+  embedded windows and open shadow roots, and links and pictures keep their addresses. A question
+  it cannot recognise on the page is an error, never an answer. Attacks cannot be run this way
+  yet, so such a bot is not saved.
 - The ExempluBank test bot has a help page with a chat widget at `/`, so `vespera connect
   http://127.0.0.1:8100/` can be tried on it.
 - Conversation attacks run against a bot that keeps its chat by a **cookie**: `session_cookie:

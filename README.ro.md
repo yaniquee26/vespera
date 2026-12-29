@@ -219,8 +219,8 @@ dovada completă, în afară de o cheie API reală, care e ascunsă peste tot.
 - Instrumentele din modul agent sunt simulate: Vespera măsoară decizia de a apela un instrument,
   nu daune reale.
 - La un bot HTTP se ajunge prin cereri și răspunsuri (JSON sau un flux `text/event-stream`);
-  chaturile prin WebSocket nu sunt suportate (`vespera connect` spune asta când o pagină folosește
-  unul).
+  chaturile prin WebSocket nu pot fi încă atacate (`vespera connect` poate deja să scrie o întrebare
+  într-un astfel de chat și să citească răspunsul).
 
 ## Licență
 

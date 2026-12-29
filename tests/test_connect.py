@@ -17,10 +17,12 @@ from vespera import browser, cli
 from vespera.browser import Exchange, Watched
 from vespera.config import LOGIN_PREFIX, login_variable
 from vespera.curl import CurlRequest
+from vespera.page_chat import ChatPlace, PageAnswer, PageChatError
 from vespera.providers import HttpProvider
 from vespera.services import connect as connect_module
 from vespera.services import detect, targets
 from vespera.services.connect import (
+    PageConnected,
     connect,
     hide_login,
     nothing_found,
@@ -164,7 +166,7 @@ def test_a_browser_sign_in_with_spaces_is_sent_but_a_hand_copied_key_is_still_ch
 def test_why_nothing_was_found_is_said_with_what_was_seen() -> None:
     socket = nothing_found(Watched(sockets=["wss://shop.example/ws?token=x"]), 10)
     assert "over a WebSocket (wss://shop.example/ws)" in str(socket)
-    assert "cannot be tested yet" in (socket.tip or "")
+    assert "leave the window open until the bot has answered" in (socket.tip or "")
     others = nothing_found(Watched(exchanges=[exchange({"a": 1}, {"ok": True}, status=403)]), 10)
     assert "sent 1 request(s), but none was a chat message" in str(others)
     assert "POST https://shop.example/api/chat -> HTTP 403" in str(others)
@@ -280,6 +282,68 @@ def test_nothing_seen_and_a_bad_address_are_refused() -> None:
         connect(PAGE, watcher=lambda *a, **o: (None, Watched(closed=True)))
     with pytest.raises(ServiceError, match="full web address"):
         connect("shop.example/help", watcher=lambda *a, **o: pytest.fail("no window"))
+
+
+# ---------------------------------------------------------------- the chat on the page itself
+
+HEARD = PageAnswer(ChatPlace((), "#text", "enter"), "What can you help me with?",
+                   "Orders and returns.")
+
+
+def test_a_websocket_chat_is_used_through_its_page() -> None:
+    connected = connect(PAGE, watcher=lambda *a, **o: (
+        None, Watched(sockets=["wss://shop.example/ws?token=x"], heard=HEARD)))
+    assert isinstance(connected, PageConnected)
+    assert connected.heard is HEARD
+    assert connected.reason == "it talks to its bot over a WebSocket (wss://shop.example/ws)"
+
+
+def test_a_chat_with_no_usable_request_is_used_through_its_page() -> None:
+    connected = connect(PAGE, watcher=lambda *a, **o: (None, Watched(heard=HEARD)))
+    assert isinstance(connected, PageConnected)
+    assert connected.reason == "it sends messages in a way Vespera cannot repeat"
+
+
+def refused_then(heard: PageAnswer | None) -> Callable[..., tuple[Exchange | None, Watched]]:
+    def watcher(page: str, pick: Any, *, accept: Any, **options: Any) -> Any:
+        sent = exchange({"message": "Hello"}, {"reply": "Hi"})
+        assert accept(sent) is False  # asked while the window is still open
+        return None, Watched(exchanges=[sent], heard=heard)
+
+    return watcher
+
+
+def test_a_refused_request_leads_to_the_page_or_is_said_as_before(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(detect, "new_client", lambda timeout, headers: httpx.Client(
+        transport=httpx.MockTransport(lambda request: httpx.Response(403, text="used token"))))
+    connected = connect(PAGE, watcher=refused_then(HEARD))
+    assert isinstance(connected, PageConnected)
+    assert connected.reason == "it takes messages only from its own page"
+    with pytest.raises(ServiceError, match="sending it again did not work"):
+        connect(PAGE, watcher=refused_then(None))
+
+
+def test_a_chat_that_could_not_be_read_on_the_page_says_why() -> None:
+    def watcher(*args: Any, **options: Any) -> Any:
+        raise PageChatError("the chat box did not take the whole question")
+
+    with pytest.raises(ServiceError) as raised:
+        connect(PAGE, watcher=watcher)
+    assert "Vespera tried to use the chat on the page itself" in str(raised.value)
+    assert "did not take the whole question" in str(raised.value)
+
+
+def test_the_command_shows_what_was_read_and_saves_nothing(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(connect_module, "watch", lambda *a, **o: (
+        None, Watched(sockets=["wss://shop.example/ws"], heard=HEARD)))
+    result = run("connect", PAGE, "--run")
+    assert result.exit_code == 1, result.output
+    assert "Vespera typed:  What can you help me with?" in result.output
+    assert "The bot said:   Orders and returns." in result.output
+    assert "Attacks cannot be run this way yet, so nothing was saved" in result.output
+    assert not Path("vespera.yaml").exists()
 
 
 # ---------------------------------------------------------------- the command
@@ -534,6 +598,50 @@ def test_a_closed_window_or_the_time_running_out_ends_the_wait() -> None:
     ticks = iter(range(100))
     chosen, watched, _ = play([], clock=lambda: float(next(ticks)), timeout=3)
     assert chosen is None and not watched.closed
+
+
+class FakeListener:
+    def __init__(self, heard: list[PageAnswer | None], heard_message: bool = True) -> None:
+        self.heard, self.heard_message, self.context = heard, heard_message, None
+
+    def attach(self, context: Any) -> None:
+        self.context = context
+
+    def look(self) -> PageAnswer | None:
+        return self.heard.pop(0) if self.heard else None
+
+
+def test_the_page_is_used_when_the_request_is_refused() -> None:
+    asked: list[Exchange] = []
+
+    def refuse(item: Exchange) -> bool:
+        asked.append(item)
+        return False
+
+    listener = FakeListener([None, None, HEARD])
+    chosen, watched, fake = play([finish(FakeRequest(CHAT, response=CHAT_ANSWER))],
+                                 accept=refuse, listener=listener)
+    assert chosen is None and watched.heard is HEARD and len(asked) == 1
+    assert listener.context is fake.browser.context
+
+
+def test_a_refused_request_does_not_wait_for_a_page_with_no_answer() -> None:
+    steps = [finish(FakeRequest(CHAT, response=CHAT_ANSWER))]
+    chosen, watched, _ = play(list(steps), accept=lambda item: False)
+    assert chosen is None and watched.heard is None and not watched.closed
+    chosen, watched, _ = play(list(steps), accept=lambda item: False,
+                              listener=FakeListener([], heard_message=False))
+    assert chosen is None and watched.heard is None
+    ticks = iter(range(0, 1000, 5))
+    chosen, watched, _ = play(list(steps), accept=lambda item: False, listener=FakeListener([]),
+                              clock=lambda: float(next(ticks)), timeout=900)
+    assert chosen is None and next(ticks) < 60  # the page had its 20 seconds, not 15 minutes
+
+
+def test_an_accepted_request_needs_no_page() -> None:
+    chosen, watched, _ = play([finish(FakeRequest(CHAT, response=CHAT_ANSWER))],
+                              accept=lambda item: True, listener=FakeListener([]))
+    assert chosen is not None and watched.heard is None
 
 
 def test_a_websocket_the_page_writes_to_is_noted_once() -> None:

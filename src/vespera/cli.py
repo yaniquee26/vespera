@@ -45,7 +45,7 @@ from vespera.providers import (
 )
 from vespera.report import ReportData, ReportError, build_report, render_html
 from vespera.scenarios import ScenarioFileError, expand_cases, load_scenarios
-from vespera.services.connect import connect
+from vespera.services.connect import PageConnected, connect
 from vespera.services.detect import (
     address_target,
     check_address,
@@ -869,6 +869,12 @@ def connect_command(
     cli_setup.refuse_existing(Path.cwd(), (CONFIG_TEMPLATE,), force)
     typer.echo(CONNECT_STEPS.format(page=shown_address(page), minutes=minutes))
     connected = connect(page, minutes=minutes)
+    if isinstance(connected, PageConnected):
+        typer.echo(f"[OK] this chat works only through its page: {connected.reason}.")
+        typer.echo(f"  Vespera typed:  {connected.heard.question}")
+        typer.echo(f"  The bot said:   {cli_output.short(connected.heard.answer)}")
+        typer.echo("Attacks cannot be run this way yet, so nothing was saved.")
+        raise typer.Exit(code=1)
     typer.echo(f"[OK] found the bot's chat request: POST {connected.chat}")
     typer.echo(cli_output.found_line(connected.found, seen_in_window=True))
     if connected.login:

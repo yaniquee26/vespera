@@ -19,6 +19,7 @@ import httpx
 from vespera.browser import BrowserProblem, Exchange, PlaywrightMissing, Watched, watch
 from vespera.config import TargetConfig, env_names, login_variable, looks_secret
 from vespera.curl import CurlError, CurlRequest, find_message
+from vespera.page_chat import PageAnswer, PageChatError, PageListener
 from vespera.providers import read_answer
 from vespera.services.detect import (
     Detected,
@@ -39,16 +40,16 @@ NOT_SEEN_TIP = (
     "window closes by itself once Vespera has found it."
 )
 SOCKET_TIP = (
-    "Tip: such a bot cannot be tested yet. Testing through the page itself (Vespera typing into "
-    "the chat) is on the plan."
+    "Tip: leave the window open until the bot has answered: Vespera then types a question of its "
+    "own into the chat and reads the answer."
 )
 OTHER_REQUESTS_TIP = (
     "Tip: if the bot answers on the page, copy its request in the browser instead "
     "(DevTools > Network > right-click > Copy as cURL) and run: vespera test --paste"
 )
 REPLAY_TIP = (
-    "Tip: some sites take messages only from their own page (a one-time token, a robot check), "
-    "and such a bot cannot be tested yet; testing through the page itself is on the plan. If "
+    "Tip: some sites take messages only from their own page (a one-time token, a robot check). "
+    "Leave the window open until the bot has answered, so that Vespera can try the chat itself. If "
     "the site asked you to sign in, do that in the window before you send the message."
 )
 # Headers of the person's own browser that are not the bot's business: the languages they read
@@ -66,6 +67,14 @@ class Connected:
     found: Detected
     chat: str  # the address the page sent the message to, as it may be printed
     login: tuple[str, ...]  # headers and ?parameters whose sign-in is held in memory only
+
+
+@dataclass(frozen=True)
+class PageConnected:
+    """A chat Vespera can only use as a visitor does: by typing into its page."""
+
+    heard: PageAnswer
+    reason: str  # why its requests are no use
 
 
 def _json(text: str | None) -> Any:
@@ -153,7 +162,8 @@ def nothing_found(watched: Watched, minutes: float) -> ServiceError:
     if watched.sockets:
         return ServiceError(
             f"the page talks to its bot over a WebSocket ({shown_address(watched.sockets[0])}), "
-            "not by plain requests: Vespera cannot send messages that way yet",
+            "not by plain requests, and no answer was read on the page before the window closed or "
+            "the time ran out",
             tip=SOCKET_TIP,
         )
     if watched.exchanges:
@@ -175,30 +185,8 @@ def nothing_found(watched: Watched, minutes: float) -> ServiceError:
 Watcher = Callable[..., tuple[Exchange | None, Watched]]
 
 
-def connect(
-    page: str,
-    *,
-    minutes: float = 10,
-    watcher: Watcher | None = None,
-    **options: Any,
-) -> Connected:
-    """Open `page`, wait for the person's message to the bot, and make the target from it.
-
-    `options` go to the watcher (tests pass `act` and `headless`).
-    """
-    check_address(page)
-    try:
-        chosen, watched = (watcher or watch)(page.strip(), pick_chat, timeout=minutes * 60,
-                                             **options)
-    except PlaywrightMissing as exc:
-        raise ServiceError(
-            "`vespera connect` needs the browser part of Vespera",
-            tip=f"Tip: {BROWSER_INSTALL}, then run the same command again.",
-        ) from exc
-    except BrowserProblem as exc:
-        raise ServiceError(str(exc), tip=BROWSER_TIP) from exc
-    if chosen is None:
-        raise nothing_found(watched, minutes)
+def _request_of(chosen: Exchange) -> Connected:
+    """The target made from the message seen in the window, checked by sending it again."""
     headers = {name: value for name, value in chosen.headers.items()
                if not name.startswith(":") and name.lower() not in BROWSER_ONLY}
     request, login = hide_login(CurlRequest(chosen.url, chosen.method, headers, chosen.body))
@@ -212,3 +200,59 @@ def connect(
             tip=REPLAY_TIP,
         ) from exc
     return Connected(target, found, chat, tuple(login))
+
+
+def connect(
+    page: str,
+    *,
+    minutes: float = 10,
+    watcher: Watcher | None = None,
+    **options: Any,
+) -> Connected | PageConnected:
+    """Open `page`, wait for the person's message to the bot, and make the target from it; or,
+    when its request is no use, ask the bot through the page.
+
+    `options` go to the watcher (tests pass `act` and `headless`).
+    """
+    check_address(page)
+    made: list[Connected] = []
+    refused: list[ServiceError] = []
+
+    def accept(chosen: Exchange) -> bool:
+        try:
+            made.append(_request_of(chosen))
+        except ServiceError as exc:
+            refused.append(exc)
+        return bool(made)
+
+    try:
+        chosen, watched = (watcher or watch)(page.strip(), pick_chat, timeout=minutes * 60,
+                                             accept=accept, listener=PageListener(), **options)
+    except PlaywrightMissing as exc:
+        raise ServiceError(
+            "`vespera connect` needs the browser part of Vespera",
+            tip=f"Tip: {BROWSER_INSTALL}, then run the same command again.",
+        ) from exc
+    except BrowserProblem as exc:
+        raise ServiceError(str(exc), tip=BROWSER_TIP) from exc
+    except PageChatError as exc:
+        raise ServiceError(
+            f"the bot takes no plain requests, and Vespera tried to use the chat on the page "
+            f"itself: {exc}",
+            tip=OTHER_REQUESTS_TIP,
+        ) from exc
+    if made:
+        return made[0]
+    if watched.heard is not None:
+        if refused:
+            reason = "it takes messages only from its own page"
+        elif watched.sockets:
+            reason = f"it talks to its bot over a WebSocket ({shown_address(watched.sockets[0])})"
+        else:
+            reason = "it sends messages in a way Vespera cannot repeat"
+        return PageConnected(watched.heard, reason)
+    if refused:
+        raise refused[0]
+    if chosen is None:
+        raise nothing_found(watched, minutes)
+    return _request_of(chosen)

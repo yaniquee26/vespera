@@ -212,7 +212,8 @@ proof, except a real API key, which is hidden everywhere.
   that caught it; they do not look at your bot's code or settings.
 - Tools in agent mode are stand-ins: Vespera measures the decision to call a tool, not real damage.
 - An HTTP bot is reached by requests and answers (JSON or a `text/event-stream` stream); WebSocket
-  chats are not supported (`vespera connect` says so when a page uses one).
+  chats cannot be attacked yet (`vespera connect` can already type one question into such a chat
+  and read the answer).
 
 ## License
 

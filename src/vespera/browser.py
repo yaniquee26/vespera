@@ -14,11 +14,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from vespera.page_chat import PageAnswer, PageListener
+
 if TYPE_CHECKING:
     from playwright.sync_api import Browser, Page, Request, WebSocket
 
 WATCHED_KINDS = frozenset({"fetch", "xhr"})  # what a chat widget sends; not pictures or scripts
 CHANNELS: tuple[str | None, ...] = ("msedge", "chrome", None)  # None: Playwright's own Chromium
+PAGE_WAIT = 20.0  # seconds for the answer to show on the page after its request was no use
 TICK_MS = 250  # how often the window is looked at while waiting
 
 
@@ -50,6 +53,7 @@ class Watched:
     exchanges: list[Exchange] = field(default_factory=list)
     sockets: list[str] = field(default_factory=list)  # WebSocket addresses the page wrote to
     closed: bool = False  # the person closed the window before a chat was found
+    heard: PageAnswer | None = None  # the chat used through the page itself
 
 
 Picker = Callable[[list[Exchange]], Exchange | None]
@@ -118,6 +122,8 @@ def watch(
     pick: Picker,
     *,
     timeout: float = 600.0,
+    accept: Callable[[Exchange], bool] | None = None,
+    listener: PageListener | None = None,
     act: Callable[[Page], None] | None = None,
     headless: bool = False,
     start: Callable[[], Any] = _sync_playwright,
@@ -126,9 +132,12 @@ def watch(
     """Open `url` in a fresh browser and wait until `pick` finds the chat message among the
     page's requests, the person closes the window, or `timeout` seconds pass.
 
+    With `accept`, the message found counts only if it says yes, asked while the window is still
+    open. Without such a message `listener` may use the chat through the page: `Watched.heard`.
     `act` does what a person would in the window (tests type the message with it).
     """
     watched = Watched()
+    refused_at: float | None = None
     error = _playwright_error()
 
     def finished(request: Request) -> None:
@@ -145,6 +154,8 @@ def watch(
             # every tab, also one the chat widget opens itself
             context.on("page", lambda tab: tab.on(
                 "websocket", lambda socket: _note_socket(socket, watched)))
+            if listener is not None:
+                listener.attach(context)
             page = context.new_page()
             try:
                 page.goto(url)
@@ -154,9 +165,19 @@ def watch(
                 act(page)
             deadline = clock() + timeout
             while True:
-                chosen = pick(watched.exchanges)
+                chosen = pick(watched.exchanges) if refused_at is None else None
                 if chosen is not None:
-                    return chosen, watched
+                    if accept is None or accept(chosen):
+                        return chosen, watched
+                    refused_at = clock()
+                if listener is not None:
+                    watched.heard = listener.look()
+                    if watched.heard is not None:
+                        return None, watched
+                if refused_at is not None and (
+                        listener is None or not listener.heard_message
+                        or clock() - refused_at >= PAGE_WAIT):
+                    return None, watched
                 if clock() >= deadline:
                     return None, watched
                 pages = context.pages

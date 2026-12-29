@@ -46,9 +46,12 @@ checks with one harmless message that it can send the request too, and writes `v
 - **What is not sent again:** the languages of your own browser (`Accept-Language`, which would
   make a bot answer in your language and spoil the language check), and the browser's own
   headers, as for a copied request.
-- **When it cannot:** a page that talks to its bot over a WebSocket is named as such (not
-  supported yet); a site that takes messages only from its own page (a one-time token, a robot
-  check) is said plainly. When nothing fits, Vespera lists the requests the page sent.
+- **When the request is no use:** a page may talk to its bot over a WebSocket, or take messages only
+  from its own page (a one-time token). Leave the window open until the bot has answered: Vespera
+  then types one harmless question into the chat itself, reads the answer from the page and shows
+  you both. Running attacks this way is not possible yet, so nothing is saved. If it cannot tell
+  its question from the bot's answer on that page, it says so instead of guessing. When no chat was
+  seen at all, Vespera lists the requests the page sent.
 - Options: `--wait 20` waits up to 20 minutes for your message (default 10), `--force` replaces
   an existing `vespera.yaml`.
 

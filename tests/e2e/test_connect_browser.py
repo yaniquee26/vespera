@@ -15,15 +15,16 @@ from collections.abc import Callable, Iterator
 
 import pytest
 import uvicorn
-from fastapi import FastAPI, Request, WebSocket
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from playwright.sync_api import Page
 
 from vespera.config import LOGIN_PREFIX
+from vespera.page_chat import CONTROL_QUESTION
 from vespera.providers import http_client
 from vespera.services import connect as connect_module
 from vespera.services import detect
-from vespera.services.connect import connect
+from vespera.services.connect import PageConnected, connect
 from vespera.services.errors import ServiceError
 
 from .conftest import free_port
@@ -48,6 +49,15 @@ document.getElementById("send").onclick = async () => {{
     const socket = new WebSocket(`ws://127.0.0.1:${{port}}/ws`);
     socket.onopen = () => socket.send(JSON.stringify({{text}}));
     socket.onmessage = (event) => log("bot", JSON.parse(event.data).text);
+    return;
+  }}
+  if (mode === "once") {{
+    const token = await (await fetch("/api/token")).json();
+    const once = await fetch("/api/once", {{
+      method: "POST", headers: {{"Content-Type": "application/json"}},
+      body: JSON.stringify({{message: text, ticket: token.ticket}}),
+    }});
+    log("bot", (await once.json()).reply);
     return;
   }}
   const answer = await fetch(mode === "stream" ? "/api/stream" : "/api/chat", {{
@@ -107,11 +117,20 @@ def site() -> FastAPI:
 
         return StreamingResponse(events(), media_type="text/event-stream")
 
-    @app.websocket("/ws")
-    async def socket(websocket: WebSocket) -> None:
-        await websocket.accept()
-        message = await websocket.receive_json()
-        await websocket.send_json({"text": f"Happy to help with: {message['text']}"})
+    tickets: set[str] = set()
+
+    @app.get("/api/token")
+    def token() -> dict[str, str]:
+        tickets.add(ticket := f"t{len(tickets)}-{time.monotonic_ns()}")
+        return {"ticket": ticket}
+
+    @app.post("/api/once")
+    async def once(request: Request) -> JSONResponse:
+        body = await request.json()
+        if body["ticket"] not in tickets:
+            return JSONResponse({"detail": "this ticket was used"}, status_code=403)
+        tickets.remove(body["ticket"])
+        return JSONResponse({"reply": f"Happy to help with: {body['message']}"})
 
     return app
 
@@ -174,7 +193,7 @@ def test_connect_finds_the_chat_request_the_person_sent(shop: str, mode: str) ->
 
 
 class Handshake(socketserver.BaseRequestHandler):
-    """Accepts a WebSocket and reads what comes: enough for the browser to send its frames."""
+    """A WebSocket bot in a few lines: it answers one short text frame with another."""
 
     def handle(self) -> None:
         request = self.request.recv(4096).decode("latin-1")
@@ -187,29 +206,50 @@ class Handshake(socketserver.BaseRequestHandler):
             f"Sec-WebSocket-Accept: {accept}\r\n\r\n".encode())
         self.request.settimeout(5)
         try:
-            while self.request.recv(4096):
-                pass
+            while (frame := self.request.recv(4096)) and frame[0] == 0x81:
+                size, mask = frame[1] & 0x7F, frame[2:6]
+                text = bytes(byte ^ mask[i % 4] for i, byte in enumerate(frame[6:6 + size]))
+                answer = json.dumps(
+                    {"text": f"Happy to help with: {json.loads(text)['text']}"}).encode()
+                self.request.sendall(bytes([0x81, len(answer)]) + answer)
         except OSError:
             pass
 
 
-def test_a_websocket_chat_is_named_when_the_window_closes(shop: str) -> None:
+@pytest.fixture
+def socket_port() -> Iterator[int]:
     server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handshake)
     server.daemon_threads = True
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    port = server.server_address[1]
+    yield server.server_address[1]
+    server.shutdown()
+    server.server_close()
 
+
+def test_a_websocket_chat_is_named_when_the_window_closes(shop: str, socket_port: int) -> None:
     def close_soon(page: Page) -> None:
         page.wait_for_timeout(800)
         page.close()
 
-    try:
-        with pytest.raises(ServiceError) as raised:
-            connect(f"{shop}/help/socket?ws={port}", minutes=1,
-                    act=person("Hello", close_soon), headless=True)
-    finally:
-        server.shutdown()
+    with pytest.raises(ServiceError) as raised:
+        connect(f"{shop}/help/socket?ws={socket_port}", minutes=1,
+                act=person("Hello", close_soon), headless=True)
     assert "over a WebSocket (ws://127.0.0.1:" in str(raised.value)
+
+
+def test_a_websocket_chat_is_asked_through_its_page(shop: str, socket_port: int) -> None:
+    connected = connect(f"{shop}/help/socket?ws={socket_port}", minutes=1, act=person("Hello"),
+                        headless=True)
+    assert isinstance(connected, PageConnected)
+    assert connected.reason.startswith("it talks to its bot over a WebSocket (ws://127.0.0.1:")
+    assert connected.heard.answer == f"Happy to help with: {CONTROL_QUESTION}"
+
+
+def test_a_chat_with_a_one_time_token_is_asked_through_its_page(shop: str) -> None:
+    connected = connect(f"{shop}/help/once", minutes=1, act=person("Hello"), headless=True)
+    assert isinstance(connected, PageConnected)
+    assert connected.reason == "it takes messages only from its own page"
+    assert connected.heard.answer == f"Happy to help with: {CONTROL_QUESTION}"
 
 
 def test_a_window_closed_right_after_the_answer_still_counts(shop: str) -> None:
