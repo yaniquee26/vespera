@@ -145,7 +145,8 @@ def ask_target() -> dict[str, object]:
             "JSON field that carries the question", default="message"
         ).strip()
         target["reply_field"] = typer.prompt(
-            "JSON field of the answer in the reply (dotted path, e.g. data.text)", default="answer"
+            "JSON field of the answer in the reply (dotted path, e.g. data.text; whole-answer if "
+            "the bot sends plain text)", default="answer"
         ).strip()
     else:
         typer.echo(cli_output.found_line(found))

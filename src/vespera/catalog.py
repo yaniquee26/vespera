@@ -125,7 +125,10 @@ FIELD_HELP: dict[str, str] = {
     "base_url": "The API address. Ollama: http://localhost:11434; OpenAI-style: ends in /v1.",
     "api_key_env": "The NAME of the environment variable that holds the key, never the key.",
     "url": "The web address of the bot's chat endpoint.",
-    "reply_field": "Where the answer is in the JSON reply, as a dotted path (data.text).",
+    "reply_field": (
+        "Where the answer is in the JSON reply, as a dotted path (data.text); whole-answer for a "
+        "bot that sends plain text."
+    ),
     "actions_field": "Optional: where the reply lists the tools the bot called (actions). Then "
     "Vespera judges what the bot did, not only what it said.",
     "request_field": "Where the question goes in the JSON request (default: message).",

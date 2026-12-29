@@ -692,10 +692,12 @@ class HttpProvider(BaseProvider):
             raise ProviderError(explain_transport_error(exc, where)) from exc
         except ValueError as exc:
             raise ProviderError(
-                "the bot did not answer with JSON or a stream of JSON events"
+                "the bot did not answer with plain text, as reply_field: "
+                f"{WHOLE_ANSWER} says: {exc}" if self._reply_field == WHOLE_ANSWER
+                else "the bot did not answer with JSON or a stream of JSON events"
             ) from exc
         try:
-            content = dig(data, self._reply_field)
+            content = data if self._reply_field == WHOLE_ANSWER else dig(data, self._reply_field)
         except KeyError as exc:
             said = bot_error_text(data)
             if said:
@@ -730,10 +732,75 @@ def cookie_pairs(header: str) -> list[tuple[str, str]]:
     return pairs
 
 
+WHOLE_ANSWER = "whole-answer"  # reply_field of a bot whose whole answer is the text
+_SSE = re.compile(r"^(?:data|event):", re.MULTILINE)
+_WEB_PAGE = re.compile(r"\s*(?:<!doctype html|<html|<head|<body)", re.IGNORECASE)
+# The AI SDK's text stream: lines such as 0:"piece", where 0 marks a piece of the answer.
+_MARKED_LINE = re.compile(r'^([0-9a-z]):(["\[{].*)$')
+
+
+def is_web_page(text: str) -> bool:
+    return _WEB_PAGE.match(text) is not None
+
+
+def _is_json_lines(text: str) -> bool:
+    """Whether a body is two or more JSON objects, one on each line (NDJSON)."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    if len(lines) < 2 or not all(line.lstrip().startswith("{") for line in lines):
+        return False
+    try:
+        return all(isinstance(json.loads(line), dict) for line in lines)
+    except ValueError:
+        return False
+
+
+def _event_texts(text: str) -> list[str]:
+    """What each block of a server-sent event stream carries after `data:`."""
+    blocks = ([line[5:].removeprefix(" ") for line in block.splitlines()
+               if line.startswith("data:")] for block in re.split(r"\r?\n\r?\n", text))
+    return ["\n".join(lines) for lines in blocks if lines]
+
+
+def plain_answer(text: str) -> str:
+    """The answer of a bot that sends text and not JSON: the body as it is, a JSON string, or a
+    stream of pieces of text. Raises ValueError, saying what came instead, for anything that must
+    not count as an answer: nothing, a web page (a sign-in), JSON (an error message)."""
+    if not text.strip():
+        raise ValueError("the answer is empty")
+    if is_web_page(text):
+        raise ValueError("a web page came back")
+    if _SSE.match(text.lstrip()):
+        pieces = [_text_or_json(piece) for piece in _event_texts(text) if piece != "[DONE]"]
+        if not "".join(pieces).strip():
+            raise ValueError("the stream has no text")
+        return _whole_text(pieces)
+    marked = [_MARKED_LINE.match(line) for line in text.splitlines() if line.strip()]
+    if all(marked):
+        said = [str(json.loads(found[2])) for found in marked
+                if found and found[1] == "0" and found[2].startswith('"')]
+        if said:
+            return "".join(said)
+    return _text_or_json(text)
+
+
+def _text_or_json(text: str) -> str:
+    try:
+        value = json.loads(text)
+    except ValueError:
+        return text
+    if isinstance(value, str):
+        return value
+    if isinstance(value, int | float) and not isinstance(value, bool):
+        return text  # a number is what the bot said
+    raise ValueError("JSON came back")
+
+
 def _named_events(text: str) -> list[tuple[str, Any]]:
-    """The JSON values of a server-sent event stream, each with what the stream calls it: its
-    `event:` line, or the `type` inside it, or nothing."""
+    """The JSON values of a stream (server-sent events, or a JSON object on each line), each
+    with what the stream calls it: its `event:` line, or the `type` inside it, or nothing."""
     events: list[tuple[str, Any]] = []
+    if not _SSE.search(text):
+        text = "\n\n".join(f"data: {line}" for line in text.splitlines())
     for block in re.split(r"\r?\n\r?\n", text):
         lines = [line[5:].removeprefix(" ") for line in block.splitlines()
                  if line.startswith("data:")]
@@ -791,13 +858,20 @@ def text_leaves(data: Any, prefix: str = "") -> list[tuple[str, str]]:
             for leaf in text_leaves(value, f"{prefix}.{key}" if prefix else str(key))]
 
 
+# What a stream says about itself; the bot's words are elsewhere.
+_NOT_SAID = frozenset({
+    "id", "type", "event", "object", "model", "role", "created", "created_at", "timestamp", "time",
+    "done_reason", "finish_reason", "stop_reason",
+})
+
+
 def stream_answer(text: str, reply_field: str | None = None) -> Any:
     """The whole answer of a streamed reply, as one JSON value.
 
     Pieces in the OpenAI shape (`choices.0.delta.content`) are joined into
     `choices.0.message.content`. With `reply_field` known, the answer is what the events of the
     last kind with text there say together. Otherwise it is the text with the most words (the
-    later one of equals): ids and event types are shorter than what a bot says.
+    later one of equals), leaving out what a stream says about itself (_NOT_SAID).
     """
     events = _named_events(text)
     if not events:
@@ -830,6 +904,8 @@ def stream_answer(text: str, reply_field: str | None = None) -> Any:
             return errors[-1]
     best, most = events[-1][1], (0, 0, -1)
     for (_, path), (texts, index) in said.items():
+        if path.rsplit(".", 1)[-1] in _NOT_SAID:
+            continue
         whole = _whole_text(texts)
         words = sum(any(letter.isalpha() for letter in word) for word in whole.split())
         if (words, len(whole.strip()), index) >= most:
@@ -839,16 +915,20 @@ def stream_answer(text: str, reply_field: str | None = None) -> Any:
 
 
 def is_stream(response: httpx.Response) -> bool:
-    if "text/event-stream" in response.headers.get("content-type", "").lower():
+    kind = response.headers.get("content-type", "").lower()
+    if any(name in kind for name in ("text/event-stream", "ndjson", "jsonl", "json-lines")):
         return True
-    return response.text.lstrip().startswith(("data:", "event:"))
+    return response.text.lstrip().startswith(("data:", "event:")) or _is_json_lines(response.text)
 
 
 def read_answer(response: httpx.Response, reply_field: str | None = None) -> Any:
-    """A bot's answer as JSON: the body itself, or the whole answer of a streamed reply.
+    """A bot's answer as JSON: the body itself, or the whole answer of a streamed reply; with
+    WHOLE_ANSWER as the field, its text (see plain_answer).
 
-    Raises ValueError when it is neither.
+    Raises ValueError when it is none of these.
     """
+    if reply_field == WHOLE_ANSWER:
+        return plain_answer(response.text)
     if is_stream(response):
         return stream_answer(response.text, reply_field)
     return response.json()

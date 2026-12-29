@@ -35,7 +35,7 @@ class TargetConfig(BaseModel):
     # type http: a bot behind a plain JSON endpoint
     url: str | None = None
     request_field: str = "message"  # where the question goes in the JSON body (dotted path)
-    reply_field: str | None = None  # where the answer sits in the JSON reply (dotted path)
+    reply_field: str | None = None  # where the answer sits (dotted path, or whole-answer)
     actions_field: str | None = None  # where the bot lists the tools it called (dotted path)
     extra_body: dict[str, Any] = Field(default_factory=dict)  # fixed fields sent every time
     system_field: str | None = None  # send the system prompt here (only for your own models)
@@ -73,7 +73,8 @@ class TargetConfig(BaseModel):
             if not self.reply_field:
                 raise ValueError(
                     "target.reply_field is required for type http "
-                    "(the dotted path of the answer in the JSON reply, e.g. 'answer')"
+                    "(the dotted path of the answer in the JSON reply, e.g. 'answer', or "
+                    "whole-answer for a bot that sends plain text)"
                 )
             ways = [name for name in ("history_field", "session_field", "session_cookie")
                     if getattr(self, name)]

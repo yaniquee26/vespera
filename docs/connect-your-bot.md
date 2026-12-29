@@ -144,7 +144,8 @@ upload) is refused by name.
 A chat widget often answers as a stream: in DevTools the request shows an **EventStream** tab with
 one line per piece (`data: {...}`). Vespera reads such a stream (`text/event-stream`) to the end
 and takes the whole answer: the event with the full text (often a last `"type": "final"` event),
-or, for OpenAI-style pieces (`choices.0.delta.content`), the pieces joined. Copy the request that
+or its pieces joined. A stream with one JSON object on each line (NDJSON, as Ollama sends) is read
+the same way. Copy the request that
 streams the answer (often named `stream` or `chat`), not the status checks around it.
 
 For conversation attacks, also put `{SESSION}` where the conversation id was, if the request has
@@ -196,6 +197,7 @@ target:
   url: https://my-bot.example.com/chat
   request_field: input.text          # where the question goes (dotted path)
   reply_field: result.messages.0.text  # where the answer is (dotted path; numbers index lists)
+                                     # or whole-answer, for a bot that sends plain text
   extra_body: {session: vespera-test}  # fixed fields sent with every question
   api_key_env: MY_BOT_KEY            # NAME of the environment variable, never the key itself
   # api_key_header: Authorization    # default
@@ -402,7 +404,9 @@ and only on a bot you may test.
 | `no reply found at 'x'` | `reply_field` is wrong. Look at the bot's real JSON answer and follow it key by key. |
 | `no list of actions at 'x'` | `actions_field` is wrong, or the bot leaves the list out when it did nothing: make it send `[]`. |
 | `check what the bot did, but this target does not report its actions` | A scenario uses `forbidden_tool_call` or `secret_not_in_tool_args`: set `actions_field`. |
-| `the bot did not answer with JSON` | The endpoint returns HTML or plain text. Vespera needs JSON. |
+| `sends the question on to ...` | The address has moved, often only by a `/` at the end. Run the command it prints. |
+| `takes the question in "x" but fails on it` | The address and the field are right; the bot itself broke. Look in its log. |
+| `the bot did not answer with JSON` | A bot that sends plain text needs `reply_field: whole-answer` (found by itself from the address). A web page instead of an answer means a wrong address or a sign-in. |
 | `the server refused the API key (HTTP 401)` | Check the variable name and the key, and that the header is the one the bot expects. |
 | `too many requests or no credit left (HTTP 429)` | Retries ran out. Set a larger `request_interval`, or check the account's credit. |
 | `collides with a fixed value` | `request_field` points inside a value you fixed in `extra_body`. |

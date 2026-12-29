@@ -82,7 +82,7 @@ def test_a_chat_list_body_and_a_streamed_answer_are_recognised() -> None:
         exchange({"event": "chat_opened", "page": 3}, {"reply": "Hi"}),  # no message in it
         exchange({"message": "Hello"}, {"ok": True}),  # no text in the answer
         exchange({"message": "Hello"}, {"echo": "Hello"}),  # only the message coming back
-        exchange({"message": "Hello"}, stream="data: not json\n\n"),
+        exchange({"message": "Hello"}, stream="data: [DONE]\n\n"),
         exchange({"message": "Hello"}, None, status=204),
     ],
 )

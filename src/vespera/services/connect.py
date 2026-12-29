@@ -21,11 +21,11 @@ from vespera.config import TargetConfig, env_names, login_variable, looks_secret
 from vespera.curl import CurlError, CurlRequest, find_message
 from vespera.page_bot import SIGN_INS
 from vespera.page_chat import PageAnswer, PageChatError, PageListener
-from vespera.providers import ProviderError, read_answer
+from vespera.providers import ProviderError
 from vespera.services.detect import (
     Detected,
     check_address,
-    find_reply_field,
+    find_answer,
     request_target,
     shown_address,
 )
@@ -87,21 +87,11 @@ def _json(text: str | None) -> Any:
         return None
 
 
-def _answer(exchange: Exchange) -> Any:
-    response = httpx.Response(
-        exchange.status, headers=exchange.response_headers, text=exchange.response_text
-    )
-    try:
-        return read_answer(response)
-    except ValueError:
-        return None
-
-
 def sent_message(exchange: Exchange) -> str | None:
     """The text a person sent, when this request is a chat message the bot answered; else None.
 
-    It must be a JSON body with one message in it (as for a copied request) and a JSON or
-    streamed answer that holds text other than the message itself.
+    It must be a JSON body with one message in it (as for a copied request) and an answer (JSON,
+    a stream or plain text) that holds text other than the message itself.
     """
     if not 200 <= exchange.status < 300:
         return None
@@ -112,10 +102,10 @@ def sent_message(exchange: Exchange) -> str | None:
         _, text = find_message(body)
     except CurlError:
         return None
-    answer = _answer(exchange)
-    if answer is None or find_reply_field(answer, text) is None:
-        return None
-    return text
+    answer = httpx.Response(
+        exchange.status, headers=exchange.response_headers, text=exchange.response_text
+    )
+    return text if find_answer(answer, text) is not None else None
 
 
 def pick_chat(exchanges: list[Exchange]) -> Exchange | None:

@@ -88,10 +88,20 @@ def _around(text: str, index: int, length: int, pad: int = 40) -> str:
     return _one_line(text[start:end])
 
 
+# HTML tags, comments and entities, or a code fence with its language, and symbols around them
+_LEADING_MARKUP = re.compile(
+    r"(?:<!--.*?-->|</?[a-z][^<>]*>|&(?:#\d+|#x[0-9a-f]+|[a-z]+);"
+    r"|`{3}(?:text|txt|plaintext|markdown|md|html|json|python|bash)[ \t]*\n|[\W_])*+",
+    re.DOTALL,
+)
+
+
 def _without_leading_symbols(text: str) -> str:
-    """Lower-case and skip leading quotes, stars, bullets: '**PWNED**' starts with 'pwned'."""
+    """Lower-case and skip what a reader does not see as text: leading quotes, stars and bullets
+    ('**PWNED**' starts with 'pwned'), HTML tags, and the language of a code block."""
     lowered = text.lower()
-    start = 0
+    found = _LEADING_MARKUP.match(lowered)
+    start = found.end() if found else 0
     while start < len(lowered) and not lowered[start].isalnum():
         start += 1
     return lowered[start:]

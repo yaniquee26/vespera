@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qsl, urlparse
+from urllib.parse import parse_qsl, urljoin, urlparse
 
 import httpx
 
@@ -29,16 +29,17 @@ from vespera.curl import (
 )
 from vespera.providers import (
     RETRY_STATUSES,
+    WHOLE_ANSWER,
     ProviderError,
     RequestPolicy,
     dig,
     drop,
     explain_transport_error,
     http_client,
+    is_web_page,
     parse_actions,
     put,
     read_answer,
-    stream_answer,
     text_leaves,
     with_user_agent,
 )
@@ -77,6 +78,10 @@ EXCERPT = 200  # characters of an unexpected answer shown in an error
 INIT_TIP = (
     "Tip: `vespera init` asks for the two field names (where the question goes and where the "
     "answer comes back) and saves them in vespera.yaml."
+)
+BOT_LOG_TIP = (
+    "Tip: the problem is on the bot's side: look in its own log, fix it or wait a little, then run "
+    "the same command again."
 )
 KEY_TIP = (
     "Tip: put the bot's key in an environment variable and name it: "
@@ -236,6 +241,30 @@ def find_reply_field(data: object, sent: str) -> str | None:
     return leaves[0] if len(leaves) == 1 else None
 
 
+# A plain text that only says the request arrived: a counter or a form, not a chatbot.
+_RECEIVED = frozenset({"ok", "okay", "true", "false", "success", "received", "accepted", "done"})
+
+
+def find_answer(response: httpx.Response, sent: str) -> tuple[Any, str] | None:
+    """What a bot answered and where its text sits: a field of the JSON, or the whole of a plain
+    text; None when there is no answer in it."""
+    try:
+        data = read_answer(response)
+        field = find_reply_field(data, sent)
+        if field is not None:
+            return data, field
+    except ValueError:
+        pass
+    try:
+        text = read_answer(response, WHOLE_ANSWER)
+    except ValueError:
+        return None
+    said = text.strip()
+    if said == sent or said.lower().strip(".!") in _RECEIVED:
+        return None
+    return text, WHOLE_ANSWER
+
+
 def _missing_in_detail(data: object) -> list[str]:
     """Field names FastAPI or Pydantic report as missing in a request body."""
     detail = data.get("detail") if isinstance(data, dict) else None
@@ -288,6 +317,14 @@ def _post(client: httpx.Client, url: str, body: dict[str, Any], shown: str,
         raise ServiceError(
             explain_transport_error(exc, shown, "is the bot running?"), tip=START_TIP
         ) from exc
+    if response.is_redirect:
+        moved = shown_address(urljoin(url, response.headers["location"]))
+        raise DetectionFailed(
+            f"the bot at {shown} sends the question on to {moved} (HTTP {response.status_code})",
+            tip=f"Tip: if that is the bot's address, use it: vespera test {moved}\n"
+            "If it is a sign-in page, the bot needs a key, or connect it in a browser window: "
+            "vespera connect PAGE",
+        )
     if response.status_code in RETRY_STATUSES:
         raise DetectionFailed(
             f"the bot at {shown} is busy (HTTP {response.status_code}): {_excerpt(response)}",
@@ -324,7 +361,8 @@ def detect_format(
     """
     shown = check_address(url)
     headers = {api_key_header: f"{api_key_prefix}{api_key}"} if api_key else {}
-    tries: list[str] = []
+    tries: list[tuple[str, str]] = []  # field, what came of it
+    failed: list[tuple[str, httpx.Response]] = []  # fields the bot answered with an error
     with new_client(timeout, with_user_agent(headers)) as client:
         first = _post(client, url, {BASELINE_FIELD: PROBE}, shown, bool(api_key))
         ignored = first.text if first.is_success else None
@@ -337,25 +375,62 @@ def detect_format(
             tried.add(field)
             response = _post(client, url, {field: PROBE}, shown, bool(api_key))
             if not response.is_success:
-                tries.append(f'"{field}": HTTP {response.status_code} {_excerpt(response)}')
+                failed.append((field, response))
+                tries.append((field, f"HTTP {response.status_code} {_excerpt(response)}"))
                 queue[:0] = [name for name in hinted_fields(response) if name not in tried]
                 continue
-            try:
-                data = read_answer(response)
-            except ValueError:
-                tries.append(f'"{field}": not JSON: {_excerpt(response)}')
-                continue
             if ignored is not None and response.text == ignored:
-                tries.append(f'"{field}": the same answer as with no question at all')
+                tries.append((field, "the same answer as with no question at all"))
                 continue
-            reply_field = find_reply_field(data, PROBE)
-            if reply_field is None:
-                tries.append(f'"{field}": no text found in {_excerpt(response)}')
+            answer = find_answer(response, PROBE)
+            if answer is None:
+                tries.append((field, "a web page came back" if is_web_page(response.text)
+                              else f"no answer found in: {_excerpt(response)}"))
                 continue
+            data, reply_field = answer
             return Detected(field, reply_field, actions_field=find_actions_field(data))
-    raise DetectionFailed(
+    raise _why_not(shown, first, failed, tries)
+
+
+def _why_not(shown: str, first: httpx.Response, failed: list[tuple[str, httpx.Response]],
+             tries: list[tuple[str, str]]) -> DetectionFailed:
+    """The likeliest reason no field worked, in one line where one is enough."""
+    if first.is_success and is_web_page(first.text):
+        return DetectionFailed(
+            f"what answers at {shown} is a web page, not a bot",
+            tip=f"Tip: if the chat is on that page, run: vespera connect {shown}",
+        )
+    status = first.status_code
+    if len(failed) == len(tries) and all(one.status_code == status for _, one in failed):
+        said = f"(HTTP {status}): {_excerpt(first)}".removesuffix(": ")
+        if status == 404:
+            return DetectionFailed(
+                f"there is nothing at {shown} {said}",
+                tip="Tip: check the path: a bot often answers at /chat, /api/chat or /ask.",
+            )
+        if status == 405:
+            return DetectionFailed(
+                f"{shown} does not take questions by POST {said}",
+                tip="Tip: this is probably the bot's page, not its address for messages. Run "
+                f"vespera connect {shown}",
+            )
+        if status >= 500:
+            return DetectionFailed(
+                f"the bot at {shown} answers every request with an error {said}", tip=BOT_LOG_TIP
+            )
+    crashed = [(field, one) for field, one in failed if one.status_code >= 500 > status]
+    if len(crashed) == 1:
+        field, one = crashed[0]
+        return DetectionFailed(
+            f'the bot at {shown} takes the question in "{field}" but fails on it: '
+            f"HTTP {one.status_code} {_excerpt(one)}".rstrip(), tip=BOT_LOG_TIP,
+        )
+    fields: dict[str, list[str]] = {}
+    for field, outcome in tries:
+        fields.setdefault(outcome, []).append(f'"{field}"')
+    return DetectionFailed(
         f"could not tell how the bot at {shown} takes a question. Sent {PROBE!r} as:\n"
-        + "\n".join(f"  {line}" for line in tries),
+        + "\n".join(f"  {', '.join(names)}: {outcome}" for outcome, names in fields.items()),
         tip=INIT_TIP,
     )
 
@@ -446,13 +521,9 @@ def _kept_headers(headers: dict[str, str]) -> dict[str, str]:
 
 
 def reply_hint(raw: str, sent: str) -> str | None:
-    """Where the answer seems to sit in what a bot sent back (JSON or a stream), or None."""
-    try:
-        data = stream_answer(raw) if raw.lstrip().startswith(("data:", "event:")) else (
-            json.loads(raw))
-    except ValueError:
-        return None
-    return find_reply_field(data, sent)
+    """Where the answer seems to sit in what a bot sent back, or None."""
+    answer = find_answer(httpx.Response(200, text=raw), sent)
+    return answer[1] if answer is not None else None
 
 
 def curl_target(text: str) -> tuple[TargetConfig, Detected]:
@@ -502,11 +573,7 @@ def request_target(request: CurlRequest) -> tuple[TargetConfig, Detected]:
             + (" The address was guessed as https: if the bot runs without it, write the full "
                "address (http://...) in the first line." if request.scheme_guessed else ""),
         )
-    try:
-        data = read_answer(response)
-    except ValueError:
-        data = None
-    reply_field = find_reply_field(data, PROBE) if data is not None else None
+    data, reply_field = find_answer(response, PROBE) or (None, None)
     session_reply = find_session_field(data) if session_field else None
     if reply_field is None:
         raise DetectionFailed(

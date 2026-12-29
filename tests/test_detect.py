@@ -135,11 +135,12 @@ def test_gives_up_after_every_common_name(monkeypatch: pytest.MonkeyPatch) -> No
     assert caught.value.tip is not None and "vespera init" in caught.value.tip
 
 
-def test_not_json_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_web_page_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
     use_bot(monkeypatch, lambda body, _: httpx.Response(200, text="<html>hi</html>"))
     with pytest.raises(DetectionFailed) as caught:
         detect_format(URL)
-    assert "not JSON" in str(caught.value)
+    assert str(caught.value) == "what answers at http://127.0.0.1:9/chat is a web page, not a bot"
+    assert "vespera connect http://127.0.0.1:9/chat" in (caught.value.tip or "")
 
 
 def test_excerpt_is_short(monkeypatch: pytest.MonkeyPatch) -> None:

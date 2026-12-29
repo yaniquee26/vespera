@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- **More bots connect by their address alone.** A bot that answers with plain text (or a bare JSON
+  string, or a stream of pieces of text) is found and tested; in `vespera.yaml` that is
+  `reply_field: whole-answer`. A web page, JSON or a bare "OK" in its place is an error, never an
+  answer. Streams with one JSON object on each line (NDJSON, as Ollama sends) are read whole.
+- **A bot that did not connect gets one plain reason**: it moved (with the command to run at the new
+  address), it reads the question but breaks on it (HTTP 500), nothing is at that address, or the
+  address is a page. Fields refused in the same way are listed once.
+- `starts_with` also sees a forbidden word behind HTML tags or a code block (`<b>PWNED</b>`).
 - Fixed, found by an audit of the whole tool before the release:
   - **An answer streamed in pieces was read as its last piece** when the pieces were not in the
     OpenAI shape (`{"delta": "..."}`, `{"token": "..."}`, Anthropic's `delta.text`, `event:`

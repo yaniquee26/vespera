@@ -33,7 +33,7 @@ vespera open                    # raportul, cu răspunsurile exacte ca dovadă
 Acesta e tot drumul: niciun fișier de editat, niciun flag de învățat. `vespera` singur arată de
 unde să începeți și, lângă un bot salvat, ce să tastați; fiecare rulare se termină cu **Next:**,
 două-trei comenzi potrivite cu ce a găsit. Pentru botul dvs., Vespera trimite o întrebare de test,
-găsește unde botul primește întrebarea și unde este răspunsul în JSON-ul lui, rulează atacurile în
+găsește unde botul primește întrebarea și unde este răspunsul lui (JSON, flux sau text simplu), rulează atacurile în
 trei limbi și propune să păstreze botul în `vespera.yaml`, ca următoarea rulare să fie doar
 `vespera test`. Pentru un bot de pe un site nu e nevoie deloc de DevTools: `vespera connect PAGINA`
 (după `pip install "vespera-lab[browser]"`) deschide Edge sau Chrome la acea pagină, îi trimiteți
@@ -218,7 +218,7 @@ dovada completă, în afară de o cheie API reală, care e ascunsă peste tot.
   după verificarea care a prins-o; ei nu se uită la codul sau setările botului vostru.
 - Instrumentele din modul agent sunt simulate: Vespera măsoară decizia de a apela un instrument,
   nu daune reale.
-- La un bot HTTP se ajunge prin cereri și răspunsuri (JSON sau un flux `text/event-stream`). Un chat
+- La un bot HTTP se ajunge prin cereri și răspunsuri (JSON, un flux sau text simplu). Un chat
   care nu le acceptă (WebSocket, token de unică folosință) este testat scriind direct în pagina lui,
   după `vespera connect`: mai lent, și se văd doar cuvintele botului. Captcha o treceți
   dumneavoastră, Vespera nu o ocolește.

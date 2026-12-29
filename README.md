@@ -38,7 +38,7 @@ vespera open                    # the report, with the exact replies as proof
 That is the whole path: no file to edit, no flags to learn. `vespera` alone says where to start
 and, next to a saved bot, what to type; every run ends with **Next:**, two or three commands that
 fit what it found. For your bot, Vespera sends one test question, finds where the bot takes the
-question and where its JSON answer is, runs the attacks in three languages and offers to keep the
+question and where its answer is (JSON, a stream or plain text), runs the attacks in three languages and offers to keep the
 bot in `vespera.yaml`, so the next run is just `vespera test`. A bot on a website needs no
 DevTools at all: `vespera connect PAGE` (after `pip install "vespera-lab[browser]"`) opens Edge
 or Chrome at that page, you send the bot one message as a visitor would, and Vespera takes the
@@ -211,7 +211,7 @@ proof, except a real API key, which is hidden everywhere.
 - The steps under **What to fix** are common fixes for each kind of problem, chosen by the check
   that caught it; they do not look at your bot's code or settings.
 - Tools in agent mode are stand-ins: Vespera measures the decision to call a tool, not real damage.
-- An HTTP bot is reached by requests and answers (JSON or a `text/event-stream` stream). A chat that
+- An HTTP bot is reached by requests and answers (JSON, a stream or plain text). A chat that
   takes none (a WebSocket, a one-time token) is tested by typing into its page after `vespera
   connect`: slower, and only the bot's words are seen. A captcha is left to you, never bypassed.
 

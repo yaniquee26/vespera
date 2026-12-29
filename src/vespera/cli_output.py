@@ -20,6 +20,7 @@ from vespera.catalog import ALL_ATTACKS, ATTACK_HELP
 from vespera.config import SERVICES, ProjectConfig, TargetConfig, cloud_service, env_names
 from vespera.export import mask, secrets_of
 from vespera.gate import GateResult, GateStatus
+from vespera.providers import WHOLE_ANSWER
 from vespera.report import LABELS
 from vespera.runner import RunSummary
 from vespera.services.detect import Detected, shown_address
@@ -93,10 +94,9 @@ def found_line(found: Detected, seen_in_window: bool = False) -> str:
             f'  Your message was in "{found.request_field}" ({short(found.replaced, 40)!r}): '
             f"each question goes there.\n  To choose another field, {other}.\n"
         )
-    line += (
-        f'  The question goes in "{found.request_field}", '
-        f'the answer comes back in "{found.reply_field}".'
-    )
+    answer = ("the bot answers with plain text" if found.reply_field == WHOLE_ANSWER
+              else f'the answer comes back in "{found.reply_field}"')
+    line += f'  The question goes in "{found.request_field}", {answer}.'
     if found.dropped_messages:
         line += (
             f"\n  The copied request held an earlier conversation: {found.dropped_messages} old "

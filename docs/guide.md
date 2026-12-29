@@ -34,7 +34,7 @@ vespera test http://localhost:8000/chat
 ```
 
 Your own bot needs only its address, on this computer (`localhost`) or on a server. Vespera sends
-one test question, finds where the bot takes the question and where its JSON answer is (and the
+one test question, finds where the bot takes the question and where its answer is (and the
 list of tools it called, if it gives one), and runs the built-in attacks in English, Romanian and
 Russian. Vespera itself always runs on your computer. A bot that needs a key gets it from an
 environment variable: `--api-key-env MY_BOT_KEY`.
@@ -76,7 +76,8 @@ file), and run `vespera test --curl request.txt`: your message is found by itsel
 ([how](connect-your-bot.md#when-the-address-is-not-enough-paste-the-request-as-curl)). For
 multi-turn attacks, put `{SESSION}` where the conversation id was: a bot that hands out its own ids
 gets them back for the rest of the conversation. A bot that streams its answer word by word
-(`text/event-stream`, like most chat widgets) is read to the end: Vespera takes the full answer.
+(`text/event-stream`, like most chat widgets, or JSON lines) is read to the end, and a bot may
+also answer with plain text.
 A chat that takes no plain requests (a WebSocket, a one-time token) is attacked through its page:
 `vespera connect PAGE` finds it, then `vespera test` types each question in a clean window.
 

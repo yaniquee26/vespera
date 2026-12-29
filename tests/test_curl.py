@@ -270,7 +270,7 @@ def test_curl_target_refusals(text: str, words: str) -> None:
     ("handler", "words"),
     [
         (lambda r: httpx.Response(500, text="boom"), "answered HTTP 500: boom"),
-        (lambda r: httpx.Response(200, text="plain"), "its answer was not found"),
+        (lambda r: httpx.Response(200, text="<html>x</html>"), "its answer was not found"),
         (lambda r: httpx.Response(200, json={"a": "x", "b": "y"}), "its answer was not found"),
     ],
 )
